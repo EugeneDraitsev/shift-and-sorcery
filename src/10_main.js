@@ -34,7 +34,7 @@ function wake() { auInit(); if (['title', 'select', 'issues'].includes(G.state) 
 addEventListener('pointerdown', () => { if (!AU.on || !MUS.on) wake(); }, true);
 addEventListener('mouseup', e => { if (e.button === 0) IN.fire = false; });
 addEventListener('contextmenu', e => e.preventDefault());
-const hudFit = () => { $('hud').style.zoom = clamp(Math.min(innerWidth / 1280, innerHeight / 720), 0.72, 2); };
+const hudFit = () => { $('hud').style.zoom = IN.touch ? 1 : clamp(Math.min(innerWidth / 1280, innerHeight / 720), 0.72, 2); };   // a phone's HUD stays at full size
 addEventListener('resize', () => { if (R.gl) glResize(); hudFit(); }); hudFit();
 
 function onShiftPress() {
@@ -70,11 +70,14 @@ $('results').addEventListener('click', () => { if (G.time - G.resAt > 0.7) nextI
 document.querySelectorAll('.char').forEach(el => { el.addEventListener('click', () => choose(el.dataset.c)); el.addEventListener('pointerenter', () => { if (G.state === 'select' && lim('hov', 60)) SFX.key(); }); });
 $('bChar').onclick = () => { SFX.ui(); toSelect(); };
 $('bPlay').onclick = () => playNext();
-$('rIssues').onclick = () => toIssues(); $('rRetry').onclick = () => restart(); $('rNext').onclick = () => nextIssue();
+$('rIssues').onclick = e => { e.stopPropagation(); toIssues(); }; $('rRetry').onclick = e => { e.stopPropagation(); restart(); }; $('rNext').onclick = e => { e.stopPropagation(); nextIssue(); };
+$('dIssues').onclick = e => { e.stopPropagation(); toIssues(); };
+// the splash has one sound switch: loud, quiet, silent (the sliders are in the pause menu)
+$('mSound').onclick = e => { e.stopPropagation(); auInit(); const lv = AU.vol.mus > 50 ? [40, 45] : AU.vol.mus > 0 ? [0, 0] : [80, 90]; auVol('mus', lv[0]); auVol('sfx', lv[1]); volSync(); SFX.ui(); };
 $('pResume').onclick = () => pause(false); $('pRestart').onclick = () => { pause(false); restart(); }; $('pIssues').onclick = () => { pause(false); toIssues(); };
 $('pMenu').onclick = () => { pause(false); toTitle(); };
 // music + sounds sliders (main menu and pause share them)
-function volSync() { document.querySelectorAll('input[data-vol]').forEach(el => { const v = AU.vol[el.dataset.vol]; el.value = v; el.style.setProperty('--p', v + '%'); el.nextElementSibling.textContent = v; }); }
+function volSync() { document.querySelectorAll('input[data-vol]').forEach(el => { const v = AU.vol[el.dataset.vol]; el.value = v; el.style.setProperty('--p', v + '%'); el.nextElementSibling.textContent = v; }); $('mSound').textContent = 'sound ' + (AU.vol.mus > 50 ? '●●' : AU.vol.mus > 0 ? '●○' : '○○'); }
 document.querySelectorAll('input[data-vol]').forEach(el => { el.addEventListener('input', () => {
   const k = el.dataset.vol; auInit(); auVol(k, +el.value); volSync();
   if (k === 'sfx' && lim('volp', 80)) SFX.ui();
@@ -156,7 +159,8 @@ function levelComplete() {
   const par = 10 + G.total * 2.4, tb = Math.round((par - G.lt) * 40), final = Math.max(0, G.score + tb);
   const ratio = final / Math.max(1, G.total * 300);
   const grade = ratio >= 2.6 ? 'S' : ratio >= 1.8 ? 'A' : ratio >= 1.2 ? 'B' : ratio >= 0.7 ? 'C' : 'D';
-  G.resCount = { to: final, t: 0, txt: `  ·  ${G.lt.toFixed(1)}s  ·  ${G.maxCombo}x` }; $('rStats').textContent = '0' + G.resCount.txt;   // the score counts up under the grade
+  $('rTitle').textContent = G.L.num + ' · ' + G.L.name.toLowerCase();
+  G.resCount = { to: final, t: 0, txt: ` pts  ·  ${G.lt.toFixed(1)} s  ·  ×${G.maxCombo} combo` }; $('rStats').textContent = '0' + G.resCount.txt;   // the score counts up under the grade
   $('rGrade').textContent = grade; $('rGrade').style.color = { S: '#ffcf5a', A: '#7fe07a', B: '#5fd7ff', C: '#c08cff', D: '#ff4a5a' }[grade];
   const prev = G.done[G.lvl], best = !prev || final > prev.s; if (best) { G.done[G.lvl] = { g: grade, s: final }; store.set('done', G.done); }
   $('rBest').textContent = best && prev ? 'new best' : prev && !best ? 'best ' + fmtInt(prev.s) + ' · ' + prev.g : '';
@@ -240,7 +244,7 @@ function camUpdate(rdt) {
   if (live || G.state === 'intro') {
     tx = P.x; ty = P.y;
     if (G.state === 'play' && P.alive) { tx += clamp(IN.wx - P.x, -14, 14) * 0.28; ty += clamp(IN.wy - P.y, -9, 9) * 0.28; }
-    const B = G.boss; if (B && !B.dead && B.state !== 'dying' && P.alive && live) { const dx = B.x - P.x, dy = B.y - P.y; if (dx * dx + dy * dy < 22 * 22) { tx += clamp(dx, -10, 10) * 0.3; ty += clamp(dy, -8, 8) * 0.3; } }
+    const B = G.boss; if (B && !B.dead && B.state !== 'dying' && P.alive && live) { const dx = B.x - P.x, dy = B.y - P.y; if (dx * dx + dy * dy < 22 * 22) { const k = innerHeight < 520 ? 0.45 : 0.3; tx += clamp(dx, -10, 10) * k; ty += clamp(dy, -10, 10) * k; } }
   } else { tx = WD.w / 2 + Math.sin(G.time * 0.11) * WD.w * 0.28; ty = WD.h / 2 + Math.sin(G.time * 0.07 + 1) * WD.h * 0.22; }
   { const hw = R.W / 2 / (c.zoom || 60), hh = R.H / 2 / (c.zoom || 60), m = 2.2;
     tx = WD.w + 2 * m < hw * 2 ? WD.w / 2 : clamp(tx, hw - m, WD.w - hw + m);
@@ -250,7 +254,7 @@ function camUpdate(rdt) {
   c.trauma = Math.max(0, c.trauma - rdt * 1.5); const s = c.trauma * c.trauma;
   c.sx = vnoise(G.time * 28) * s * 0.7; c.sy = vnoise(G.time * 28 + 50) * s * 0.7; const sr = vnoise(G.time * 22 + 90) * s * 0.06;
   c.kx = smooth(c.kx, 0, 10, rdt); c.ky = smooth(c.ky, 0, 10, rdt); c.punch = smooth(c.punch, 0, 7, rdt);
-  const rows = innerHeight < 520 ? 14 : 16.5, fit = Math.min(R.H / rows, R.W / 13);   // at least 13 tiles across in portrait
+  const rows = innerHeight < 520 ? (G.L.boss ? 18 : 14) : 16.5, fit = Math.min(R.H / rows, R.W / 13);   // at least 13 tiles across in portrait
   const base = fit * (P.upper && G.char === 'b' ? 0.85 : 1) * (live ? 1 : 0.88) * (G.inc ? 0.9 : 1) * (G.slowT > 0 && G.cleared ? 1.08 : 1) * (!P.alive && live ? 1.18 : 1);
   c.zb = smooth(c.zb || base, base, 4, rdt); c.zoom = c.zb * (1 + c.punch);
   c.rotT = smooth(c.rotT, (G.state === 'play' ? clamp(-P.vx * 0.0035, -0.025, 0.025) : 0) + Math.sin(G.time * 0.5) * 0.008, 2.5, rdt);
@@ -301,11 +305,14 @@ function hudUpdate(rdt) {
   });
   const b = G.boss;
   hset('boss', b && !b.gone && b.state !== 'intro' ? Math.round(Math.max(0, b.hp) / b.maxhp * 200) : -1, v => { const el = $('hBoss'); el.style.display = v >= 0 ? 'block' : 'none'; if (v >= 0) el.firstChild.style.width = (v / 2) + '%'; });
-  hset('caps', G.L.boss && G.capsOn ? 1 : 0, v => { const el = $('hCaps'); el.style.display = v ? 'block' : 'none'; el.textContent = IN.touch ? 'CAPS LOCK · hold ⇧ to be small and hurt it' : 'CAPS LOCK · hold ⇧ to be small and hurt it'; });
+  hset('caps', G.L.boss && G.capsOn ? 1 : 0, v => { const el = $('hCaps'); el.style.display = v ? 'block' : 'none'; el.textContent = IN.touch ? 'CAPS LOCK · hold ⇧ to be small' : 'CAPS LOCK · hold ⇧ to be small and hurt it'; });
   G.msgT = (G.msgT || 0) - rdt;
   hset('msg', G.msgT > 0 ? G.msg : '', v => { const el = $('hMsg'); if (v) { el.textContent = v; const c = G.msgCol || YEL; el.style.color = `rgb(${c[0] * 255},${c[1] * 255},${c[2] * 255})`; } el.classList.toggle('on', !!v); });
-  let hint = '';   // the whole tutorial: two prompts, gone for good once you have let go of ⇧ once
-  if (G.state === 'play' && P.alive && !G.inc && !P.upper) {
+  let hint = '';   // the whole tutorial: two prompts, gone for good once you have let go of ⇧ once; and roll, the first time arrows fly
+  if (G.state === 'play' && P.alive && !G.tutRoll && G.bullets.some(b => b.own === 'e' && dist(b.x, b.y, P.x, P.y) < 4)) G.rollHint = G.time;
+  if (P.roll > 0 && G.rollHint) { G.tutRoll = true; store.set('tutRoll', true); }
+  if (G.state === 'play' && P.alive && G.rollHint && !G.tutRoll && G.time - G.rollHint < 3) hint = IN.touch ? '» rolls through arrows' : 'space · roll through arrows';
+  else if (G.state === 'play' && P.alive && !G.inc && !P.upper) {
     const done = G.char === 'c' ? G.tutCast : G.tutUp;
     if (!done) hint = G.lvl === 0 && G.kills === 0 && G.lt < 8 ? (IN.touch ? 'left thumb: move · right thumb: strike' : 'WASD · click') : IN.touch ? 'hold ⇧ · drag to aim · let go' : G.char === 'c' ? 'hold ⇧ · let go to cast' : 'hold ⇧ · let go';
   }
@@ -395,7 +402,7 @@ function loop(now) {
     const inc = !!G.inc && G.state === 'play';
     const still = G.L.timeMech && G.state === 'play' && P.alive && !P.upper ? clamp(1 - G.ts, 0, 1) * 0.55 : 0;   // the Temple: frozen time drains the colour and ticks
     if (still > 0.4 && lim('tick', 520)) SFX.tick();
-    G.desat = smooth(G.desat, !P.alive && G.state !== 'title' ? 0.6 : inc ? 0.5 : still, inc ? 14 : 4, rdt); G.vig = smooth(G.vig, inc ? 1.75 : 1.15, 10, rdt);
+    G.desat = smooth(G.desat, !P.alive && G.state !== 'title' ? 0.6 : inc ? 0.5 : ['title', 'select', 'issues'].includes(G.state) ? 0.45 : still, inc ? 14 : 4, rdt); G.vig = smooth(G.vig, inc ? 1.75 : 1.15, 10, rdt);
     { const a = G.L.amb, la = (a[0] + a[1] + a[2]) / 3, up = P.up || 0, lc = G.L.P.c.LampC, sh = G.L.P.c.Sh, k = 0.13 + 0.5 * la; for (let i = 0; i < 3; i++) G.sky[i] = lerp(k * (0.6 + 0.4 * lc[i]), sh[i] * 0.45, up * 0.6); }
     musMix(P.upper && P.alive && G.state === 'play', G.ts, G.state === 'paused' || inc, !P.alive && ['play', 'dead'].includes(G.state));
     hudUpdate(rdt); padDraw();

@@ -5,7 +5,7 @@ const PAD = { move: null, aim: null, sh: null, wx: 0, wy: 0, ox: 4, oy: 0, aimT:
 const STICK_R = () => clamp(Math.min(innerWidth, innerHeight) * 0.15, 46, 78);
 function buzz(ms) { try { if (IN.touch && navigator.vibrate) navigator.vibrate(ms); } catch (e) { } }
 function padShow() {
-  document.body.classList.toggle('touch', IN.touch);
+  document.body.classList.toggle('touch', IN.touch); hudFit();
   $('pad').classList.toggle('on', IN.touch && G.state === 'play');
   PAD.dirty = true; HUD.hint = undefined; HUD.caps = undefined;
 }
@@ -42,10 +42,10 @@ cv_.addEventListener('pointerdown', e => {
   try { cv_.setPointerCapture(e.pointerId); } catch (er) { }
   const x = e.clientX, y = e.clientY, id = e.pointerId, R = padRects();
   if (padHit('tPause', x, y)) { pause(true); return; }
-  if (!PAD.sh && padHit('tShift', x, y)) { PAD.sh = { id, x0: R.tShift.x, y0: R.tShift.y, x, y, drag: false, t: G.time }; buzz(12); shiftPress(); return; }
+  if (!PAD.sh && padHit('tShift', x, y)) { PAD.sh = { id, x0: R.tShift.x, y0: R.tShift.y, x, y, drag: false, t: G.time }; padAim(); buzz(12); shiftPress(); return; }
   if (padHit('tRoll', x, y)) { IN.rollP = true; buzz(8); $('tRoll').classList.add('on'); setTimeout(() => $('tRoll').classList.remove('on'), 120); return; }
   if (x < innerWidth * 0.45) { if (!PAD.move) PAD.move = { id, x0: x, y0: y, x, y }; }
-  else if (!PAD.aim) { PAD.aim = { id, x0: x, y0: y, x, y, drag: false, t: G.time }; IN.fire = true; IN.fireP = true; }
+  else if (!PAD.aim) { PAD.aim = { id, x0: x, y0: y, x, y, drag: false, t: G.time }; padAim(); IN.fire = true; IN.fireP = true; }   // aim before the strike: a tap hits the nearest foe, wherever it is
 }, { passive: false });
 cv_.addEventListener('pointermove', e => {
   if (e.pointerType !== 'touch') return;
@@ -68,6 +68,7 @@ function padUpdate() {
     const k = l < R * 0.14 ? 0 : Math.min(1, (l / R - 0.14) / 0.6); IN.mvx = l ? dx / l * k : 0; IN.mvy = l ? dy / l * k : 0;
   } else { IN.mvx = IN.mvy = 0; }
   if (PAD.aim && !IN.fire) IN.fire = true;
+  padAim();
 }
 // where the touch aim is: ⇧ while held (drag = direction and reach), else the right stick, else the last aim carried along with you
 function padAim() {
@@ -78,7 +79,7 @@ function padAim() {
     if (l > dead) s.drag = true;
     if (l > dead) {
       const ux = dx / l, uy = dy / l, reach = s === PAD.sh ? lerp(2.2, 9, clamp((l - dead) / (R * 1.1), 0, 1)) : 6;
-      const e = padAssist(ux, uy, s === PAD.sh ? 0.28 : 0.42, s === PAD.sh ? reach + 1.5 : 11);
+      const e = padAssist(ux, uy, s === PAD.sh ? 0.45 : 0.42, s === PAD.sh ? reach + 2 : 11);
       if (e) { tx = e.x; ty = e.y; PAD.target = e; } else { tx = P.x + ux * reach; ty = P.y + uy * reach; }
     } else if (!s.drag) {   // a tap or a held ⇧ without a drag: the nearest foe in reach
       const e = padAssist(0, 0, 0, s === PAD.sh ? 9 : 11);
@@ -102,7 +103,8 @@ function padDraw() {
   const sb = $('tShift'), mage = G.char === 'c', ready = P.meter >= upMin() || G.capsOn, m = Math.round(P.meter);
   if (PADV.m !== m) { PADV.m = m; sb.style.setProperty('--m', m); }
   const cls = (k, v) => { if (PADV[k] !== v) { PADV[k] = v; sb.classList.toggle(k, v); } };
-  cls('ready', ready); cls('up', P.upper || !!G.inc); cls('drag', !!(PAD.sh && PAD.sh.drag));
+  cls('ready', ready); cls('up', P.upper || !!G.inc); cls('drag', !!(PAD.sh && PAD.sh.drag)); cls('teach', ready && !(mage ? G.tutCast : G.tutUp) && G.lt > 4);
+  const R2 = Math.round(STICK_R() * 2); if (PADV.r2 !== R2) { PADV.r2 = R2; $('pad').style.setProperty('--sr2', R2 + 'px'); }
   if (PAD.sh && PAD.sh.drag) { const R = STICK_R(), dx = PAD.sh.x - PAD.sh.x0, dy = PAD.sh.y - PAD.sh.y0, l = Math.hypot(dx, dy), q = l > R ? R / l : 1; sb.lastChild.style.transform = `translate(${dx * q}px,${dy * q}px)`; }
   else sb.lastChild.style.transform = '';
   if (mage !== PADV.mage) { PADV.mage = mage; sb.firstChild.textContent = '⇧'; }
