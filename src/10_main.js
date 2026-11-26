@@ -147,6 +147,7 @@ function toDead() { G.state = 'dead'; G.deadAt = G.time; G.msgT = 0; G.inc = nul
 function openExit() {
   G.exitOpen = true; figBurst(P.x, P.y - 2.6, 'CLEAR', 0.26, [1, 1, 0.7], [1, 0.6, 0.1], 1.6); SFX.clear(); G.slowT = Math.max(G.slowT, 1.1); flash(0.35, [1, 1, 0.8]);
   punch(0.16); shake(0.5); aberr(10); ripple(P.x, P.y, 0.08); speedLines(P.x, P.y, 26, G.L.P.c.Acc, 5); banner('the way out is open', G.L.P.c.Acc.concat(1), 1.8);
+  if (G.inc) incClose(false);
   if (P.upper) goLower(false);
 }
 function levelComplete() {
@@ -155,7 +156,7 @@ function levelComplete() {
   const par = 10 + G.total * 2.4, tb = Math.round((par - G.lt) * 40), final = Math.max(0, G.score + tb);
   const ratio = final / Math.max(1, G.total * 300);
   const grade = ratio >= 2.6 ? 'S' : ratio >= 1.8 ? 'A' : ratio >= 1.2 ? 'B' : ratio >= 0.7 ? 'C' : 'D';
-  $('rStats').textContent = `${fmtInt(final)}  ·  ${G.lt.toFixed(1)}s  ·  ${G.maxCombo}x`;
+  G.resCount = { to: final, t: 0, txt: `  ·  ${G.lt.toFixed(1)}s  ·  ${G.maxCombo}x` }; $('rStats').textContent = '0' + G.resCount.txt;   // the score counts up under the grade
   $('rGrade').textContent = grade; $('rGrade').style.color = { S: '#ffcf5a', A: '#7fe07a', B: '#5fd7ff', C: '#c08cff', D: '#ff4a5a' }[grade];
   const prev = G.done[G.lvl], best = !prev || final > prev.s; if (best) { G.done[G.lvl] = { g: grade, s: final }; store.set('done', G.done); }
   $('rBest').textContent = best && prev ? 'new best' : prev && !best ? 'best ' + fmtInt(prev.s) + ' · ' + prev.g : '';
@@ -387,6 +388,7 @@ function loop(now) {
     if (G.state === 'play') { if (!G.frozen) gameUpdate(rdt); }
     else if (['title', 'select', 'issues', 'intro'].includes(G.state)) demoUpdate(rdt);
     else if (G.state === 'dead' || G.state === 'results') { partsUpdate(rdt * 0.3); waveUpdate(rdt); }
+    if (G.state === 'results' && G.resCount && G.resCount.t < 1) { const C = G.resCount; C.t = Math.min(1, C.t + rdt / 0.7); $('rStats').textContent = fmtInt(C.to * outCubic(C.t)) + C.txt; if (C.t < 1 && lim('cnt', 45)) SFX.key(); }
     camUpdate(rdt); fxUpdate(rdt);
     G.ab = smooth(G.ab, 0, 5, rdt); G.flash = Math.max(0, G.flash - rdt * 2.6); G.inv = Math.max(0, G.inv - rdt * 3);
     G.speed = smooth(G.speed, G.state === 'play' && P.alive ? (P.dash || P.bite ? 0.9 : P.upper ? 0.5 : 0) : 0, 8, rdt);

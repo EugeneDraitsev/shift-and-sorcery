@@ -29,7 +29,7 @@ const LEVELS = [
   { name: 'THE ALCHEMIST\'S CELLAR', num: 'VI', mech: 'POWDER KEGS', style: 5, void: 5, amb: [0.26, 0.21, 0.16], runes: true,
     pal: { paper: '#0b0805', ink: '#030201', fa: '#b89062', fb: '#6a5034', wall: '#22160c', wallInk: '#9a6a44', acc: '#ffcf5a', acc2: '#8a5a2a', sh: '#ff6a2a', va: '#4a3826', vb: '#140e08', lamp: '#ffa84a', door: '#7a5030' },
     narr: 'Powder kegs, potion racks and a nest of fire imps. *Footnote: everything down here explodes.',
-    teach: 'kegs chain-explode · imps burst: kill them from afar',
+    teach: 'kegs chain-explode · an imp you strike down bursts on its friends; one that reaches you bursts on you',
     music: M_(132, 55, 'hm', [0, 6, 5, 4], 'x...x...x...x.x.', '....x.......x...', '..x...x...x...xx', 'xxOxxxOxxxOxxxOx', '0...2...1...3...', { lp: 2400 }) },
   { name: 'THE TEMPLE OF HOURS', num: 'VII', mech: 'TIME FOLLOWS YOU', style: 6, void: 6, amb: [0.4, 0.36, 0.32], timeMech: true, runes: true,
     pal: { paper: '#0d0a0a', ink: '#030202', fa: '#9a8866', fb: '#6a5e44', wall: '#3a0e0e', wallInk: '#e85a44', acc: '#ff5a4a', acc2: '#7a4a2a', sh: '#ff3a3a', va: '#7a7a92', vb: '#e8e8f4', lamp: '#fff0c8', door: '#6a2a1a' },
