@@ -130,7 +130,7 @@ function toIssues() {
 }
 function playNext() { let i = LEVELS.findIndex((_, k) => !G.done[k]); if (i < 0) i = 0; toIntro(i); }
 function toIntro(i) {   // no briefing card: load the chapter and play; its name slams in over the action for a moment
-  loadLevel(i); G.state = 'play'; G.paused = false; show(null); auInit(); musPlay(G.L.music); SFX.ui(); IN.fire = false; P.upCd = 0.4; G.titleT = G.char === 'c' && bookNew().length ? 4.2 : 2.6;
+  loadLevel(i); G.state = 'play'; G.paused = false; show(null); auInit(); musPlay(G.L.music); SFX.ui(); IN.fire = false; P.upCd = 0.4; G.titleT = G.char === 'c' && bookNew().length ? 5.5 : 4.5;
   flash(0.35, G.L.P.c.Acc); shake(0.25); punch(-0.12);
   if (LEVELS[i + 1]) musPreload(LEVELS[i + 1].music);
 }
@@ -150,9 +150,10 @@ function openExit() {
 }
 function levelComplete() {
   G.state = 'results'; G.inc = null; G.resAt = G.time; padReset();
-  const par = 18 + G.total * 4.5, tb = Math.max(0, Math.round((par - G.lt) * 40)), final = G.score + tb;
+  // par: 10 s plus 2.4 s a foe; every second under par is worth 40, every second over costs 40. Combos are where the points are.
+  const par = 10 + G.total * 2.4, tb = Math.round((par - G.lt) * 40), final = Math.max(0, G.score + tb);
   const ratio = final / Math.max(1, G.total * 300);
-  const grade = ratio >= 2.1 ? 'S' : ratio >= 1.6 ? 'A' : ratio >= 1.15 ? 'B' : ratio >= 0.8 ? 'C' : 'D';
+  const grade = ratio >= 2.6 ? 'S' : ratio >= 1.8 ? 'A' : ratio >= 1.2 ? 'B' : ratio >= 0.7 ? 'C' : 'D';
   $('rStats').textContent = `${fmtInt(final)}  ·  ${G.lt.toFixed(1)}s  ·  ${G.maxCombo}x`;
   $('rGrade').textContent = grade; $('rGrade').style.color = { S: '#ffcf5a', A: '#7fe07a', B: '#5fd7ff', C: '#c08cff', D: '#ff4a5a' }[grade];
   const prev = G.done[G.lvl], best = !prev || final > prev.s; if (best) { G.done[G.lvl] = { g: grade, s: final }; store.set('done', G.done); }
@@ -175,14 +176,14 @@ function loadLevel(i) {
   Object.assign(G, { enemies: [], bullets: [], parts: [], fxs: [], dyn: [], delayed: [], shocks: [], rips: [], runes: [], spells: [], inc: null, freeCaps: 0, lastWord: '', killer: '', casts: 0, runeCd: 0, linger: 0, stopT: 0, castT: 0, lamps: info.lamps, boss: null, capsOn: false, cleared: false, exitOpen: false, score: 0, combo: 0, comboT: 0, maxCombo: 0, kills: 0, lt: 0, ups: 0, slowT: 0, hitstop: 0, endT: 0, flowDirty: true, ts: 1, deadT: 0, msgT: 0 });
   for (const s of info.spawns) { if (s.k === 'boss') bossInit(s.x, s.y); else spawnEnemy(s.k, s.x, s.y); }
   G.total = G.enemies.filter(e => e.kind !== 'boss').length;
-  for (const e of G.enemies) if (e.kind !== 'boss' && dist(e.x, e.y, info.start.x, info.start.y) < 9) { e.ang = Math.atan2(e.y - info.start.y, e.x - info.start.x); e.tang = e.ang; }
+  for (const e of G.enemies) if (e.kind !== 'boss' && dist(e.x, e.y, info.start.x, info.start.y) < 9) { e.ang = Math.atan2(e.y - info.start.y, e.x - info.start.x); e.tang = e.ang; if (e.kind !== 'watch') e.pat = 'idle'; }   // foes near the start look away and stay put
   doorsInit(info.doors); barrelsInit(info.barrels);
   playerReset(info.start.x, info.start.y);
   G.cam.x = info.start.x; G.cam.y = info.start.y; G.cam.trauma = 0; G.cam.punch = 0; G.camSnap = true;
   glUpload(R.mapTex, WD.w, WD.h, WD.u8); glUpload(R.decalTex, WD.dW, WD.dH, WD.dec); WD.mapDirty = WD.decDirty = false;
   if (G.L.boss) G.total = 0;
   const learnt = G.char === 'c' ? bookNew() : [];   // the Conjurer learns a spell in some chapters: it is announced with the chapter's name
-  $('hTitle').innerHTML = `<span class="n">${escH(G.L.num)}</span><span class="t">${escH(G.L.name.toLowerCase())}</span><span class="m">${escH(G.L.mech.toLowerCase())}</span>` + learnt.map(s => `<span class="ns">new word ▸ ${s.w} · ${escH(s.tag)}</span>`).join('');
+  $('hTitle').innerHTML = `<span class="n">${escH(G.L.num)}</span><span class="t">${escH(G.L.name.toLowerCase())}</span><span class="m">${escH(G.L.teach)}</span>` + learnt.map(s => `<span class="ns">new word ▸ ${s.w} · ${escH(s.tag)}</span>`).join('');
   G.titleT = 0; for (const k in HUD) delete HUD[k];
 }
 function playerLit() {
@@ -190,7 +191,7 @@ function playerLit() {
   let L = 0;
   for (const l of G.lamps) { const d = dist(l.x, l.y, P.x, P.y); if (d < 7.5 && los(l.x, l.y, P.x, P.y)) L += (1 - d / 7.5) ** 2 * 1.4; }
   for (const d of G.dyn) { const dd = dist(d.x, d.y, P.x, P.y); if (dd < d.rad) L += (1 - dd / d.rad) * d.int * (1 - d.t / d.life); }
-  for (const e of G.enemies) if (!e.dead && e.kind === 'watch' && e.state !== 'stun') { const dx = P.x - e.x, dy = P.y - e.y, d = Math.hypot(dx, dy); if (d < 9.5 && Math.abs(angN(Math.atan2(dy, dx) - e.ang)) < 0.42 && los(e.x, e.y, P.x, P.y)) L += 1.2; }
+  for (const e of G.enemies) if (!e.dead && e.kind === 'watch' && e.state !== 'stun') { const dx = P.x - e.x, dy = P.y - e.y, d = Math.hypot(dx, dy); if (d < LANTERN.r && Math.abs(angN(Math.atan2(dy, dx) - e.ang)) < LANTERN.a && los(e.x, e.y, P.x, P.y)) L += 1.2; }
   if (P.upper) L += 1.5;
   return L;
 }
@@ -362,7 +363,7 @@ function render() {
   glFrame({
     cx: c.vx, cy: c.vy, zoom: c.zoom, rot: c.rot, time: G.time, beat: MUS.beat, exit: G.cleared && !G.L.boss ? 1 : 0,
     wave: [WAVE.x, WAVE.y, WAVE.r, WAVE.state, WAVE.prev], amb: G.L.amb, pal: G.L.P, sky: G.sky, air: G.L.air || 0.026,
-    post: { ab: 0.5 + G.ab, flash: G.flash, flashCol: G.flashCol, inv: G.inv, speed: G.speed, fx: f[0], fy: f[1], desat: G.desat, vig: G.vig, bloom: 1.05, thr: 0.42, scan: 0.12 }
+    post: { ab: 0.5 + Math.min(G.ab, 11), flash: G.flash, flashCol: G.flashCol, inv: G.inv, speed: G.speed, fx: f[0], fy: f[1], desat: G.desat, vig: G.vig, bloom: 1.05, thr: 0.42, scan: 0.12 }
   });
 }
 let last = performance.now(), errs = 0;
@@ -379,7 +380,9 @@ function loop(now) {
     G.ab = smooth(G.ab, 0, 5, rdt); G.flash = Math.max(0, G.flash - rdt * 2.6); G.inv = Math.max(0, G.inv - rdt * 3);
     G.speed = smooth(G.speed, G.state === 'play' && P.alive ? (P.dash || P.bite ? 0.9 : P.upper ? 0.5 : 0) : 0, 8, rdt);
     const inc = !!G.inc && G.state === 'play';
-    G.desat = smooth(G.desat, !P.alive && G.state !== 'title' ? 0.6 : inc ? 0.5 : 0, inc ? 14 : 4, rdt); G.vig = smooth(G.vig, inc ? 1.75 : 1.15, 10, rdt);
+    const still = G.L.timeMech && G.state === 'play' && P.alive && !P.upper ? clamp(1 - G.ts, 0, 1) * 0.55 : 0;   // the Temple: frozen time drains the colour and ticks
+    if (still > 0.4 && lim('tick', 520)) SFX.tick();
+    G.desat = smooth(G.desat, !P.alive && G.state !== 'title' ? 0.6 : inc ? 0.5 : still, inc ? 14 : 4, rdt); G.vig = smooth(G.vig, inc ? 1.75 : 1.15, 10, rdt);
     { const a = G.L.amb, la = (a[0] + a[1] + a[2]) / 3, up = P.up || 0, lc = G.L.P.c.LampC, sh = G.L.P.c.Sh, k = 0.13 + 0.5 * la; for (let i = 0; i < 3; i++) G.sky[i] = lerp(k * (0.6 + 0.4 * lc[i]), sh[i] * 0.45, up * 0.6); }
     musMix(P.upper && P.alive && G.state === 'play', G.ts, G.state === 'paused' || inc, !P.alive && ['play', 'dead'].includes(G.state));
     hudUpdate(rdt); padDraw();

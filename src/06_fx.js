@@ -177,8 +177,9 @@ function fxDraw() {
     } else if (f.k === 'imp') {
       const s = f.size * (1.15 + k * 0.5); gspr(2, f.slot, f.x, f.y, s, 0, [1, 1, 1], 1 - k, f.col, 1 - k, 2, 1);
     } else if (f.k === 'tele') {
-      const n = clamp(Math.round(TAU * f.r / 0.5), 8, 60), pu = 0.5 + 0.5 * Math.sin(G.time * 20);
-      for (let i = 0; i < n; i++) { const an = i / n * TAU; spr(0, f.x + Math.cos(an) * f.r, f.y + Math.sin(an) * f.r, 0.6, 0.6, 0, sAct('×'), f.col, 0.4 + 0.6 * k * pu, ink, 0.5, 0.8); }
+      const pu = 0.5 + 0.5 * Math.sin(G.time * 20), al = 0.4 + 0.6 * k * pu;
+      if (f.w) { const nx = Math.round(f.w * 2 / 0.5), ny = Math.round(f.h * 2 / 0.5); for (let i = 0; i <= nx; i++) for (const sy of [-1, 1]) spr(0, f.x - f.w + i * f.w * 2 / nx, f.y + sy * f.h, 0.6, 0.6, 0, sAct('×'), f.col, al, ink, 0.5, 0.8); for (let i = 1; i < ny; i++) for (const sx of [-1, 1]) spr(0, f.x + sx * f.w, f.y - f.h + i * f.h * 2 / ny, 0.6, 0.6, 0, sAct('×'), f.col, al, ink, 0.5, 0.8); spr(0, f.x, f.y, f.w * 2, f.h * 2, 0, SLOT.SOLID, f.col, 0.08 + 0.12 * k, ink, 0, 0); }
+      else { const n = clamp(Math.round(TAU * f.r / 0.5), 8, 60); for (let i = 0; i < n; i++) { const an = i / n * TAU; spr(0, f.x + Math.cos(an) * f.r, f.y + Math.sin(an) * f.r, 0.6, 0.6, 0, sAct('×'), f.col, al, ink, 0.5, 0.8); } }
     }
   }
 }
@@ -206,7 +207,7 @@ function collectLights() {
     if (P.alive) add(P.x, P.y, P.upper ? 8 : 3, P.upper ? mix3(ch.col, L.P.c.Sh, 0.4) : ch.col, P.upper ? 1.4 : 0.5);
     for (const e of G.enemies) {
       if (e.dead) continue;
-      if (e.kind === 'watch' && e.state !== 'stun') add(e.x, e.y, 9.5, [1, 0.85, 0.55], 1.5, Math.cos(e.ang), Math.sin(e.ang), Math.cos(0.42), 1);
+      if (e.kind === 'watch' && e.state !== 'stun') add(e.x, e.y, LANTERN.r, [1, 0.85, 0.55], 1.6, Math.cos(e.ang), Math.sin(e.ang), Math.cos(LANTERN.a), 1);
       else if (e.kind === 'ghost' && e.vis) add(e.x, e.y, 3.5, hex('#b388ff'), 0.9);
       else if (e.kind === 'bomber') add(e.x, e.y, e.arm > 0 ? 3.5 : 2.2, [1, 0.4, 0.1], e.arm > 0 ? 1.2 * (0.5 + 0.5 * Math.sin(G.time * 40)) : 0.6);
       else if (e.kind === 'boss') add(e.x, e.y, 11, G.capsOn ? hex('#5aff8a') : [1, 0.5, 0.4], G.capsOn ? 1.4 : 0.8);

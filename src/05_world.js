@@ -73,6 +73,7 @@ function worldTimers(dt) {
   for (const [i, st] of WD.stone) { st.t -= dt; WD.s[i] = clamp(st.t / st.life, 0, 1); if (st.t <= 0) { WD.t[i] = st.orig; WD.s[i] = 0; WD.stone.delete(i); dirty = true; debris(i % WD.w + 0.5, Math.floor(i / WD.w) + 0.5, ['.', ',', ':', '%'], 4, [0.6, 0.55, 0.45], 3); } }
   if (WD.stone.size) { let young = false; for (const st of WD.stone.values()) if (st.life - st.t < 0.35 || st.t < 0.45) { young = true; break; } if (young || lim('stoneRef', 120)) dirty = true; }
   for (const [i, b] of WD.burn) { b.t -= dt; if (b.t <= 0) WD.burn.delete(i); }
+  if (G.L.mech === 'CHASMS' && lim('crkfade', 100)) { const pi = Math.floor(P.y) * WD.w + Math.floor(P.x); for (let i = 0; i < WD.s.length; i++) if (WD.t[i] === T.CRACK && WD.s[i] > 0 && i !== pi) { WD.s[i] = Math.max(0, WD.s[i] - 0.03); dirty = true; } }
   if (dirty) { refreshMap(); G.flowDirty = true; }
 }
 const burning = (x, y) => { x = Math.floor(x); y = Math.floor(y); return WD.burn.has(y * WD.w + x); };

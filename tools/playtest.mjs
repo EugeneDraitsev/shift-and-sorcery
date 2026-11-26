@@ -74,6 +74,7 @@ window.BOT = (() => {
   }
   function moveTo(x, y) {
     const dx = x - P.x, dy = y - P.y, l = Math.hypot(dx, dy) || 1, ux = dx / l, uy = dy / l;
+    { const t = tt(P.x + ux * 0.9, P.y + uy * 0.9); if (t === T.PIT || t === T.SHRED) { clearIn(); return; } }   // never walk into a hole
     if (IN.mvx !== undefined && newApi()) { IN.mvx = ux; IN.mvy = uy; IN.u = IN.d = IN.l = IN.r = false; return; }
     IN.r = ux > 0.38; IN.l = ux < -0.38; IN.d = uy > 0.38; IN.u = uy < -0.38;
   }
@@ -92,6 +93,8 @@ window.BOT = (() => {
       if ((e.kind === 'thug' || e.kind === 'split') && e.wind > 0 && d < 1.7 && G.char !== 'a') return { x: ax, y: ay, k: 'melee' };
       if (e.kind === 'roller' && d < 1.4 && G.char === 'c') return { x: ax, y: ay, k: 'roller' };
     }
+    for (const f of G.fxs) if (f.k === 'tele' && !f.w) { const d = Math.hypot(P.x - f.x, P.y - f.y); if (d < f.r + 0.8) return { x: (P.x - f.x) / (d || 1), y: (P.y - f.y) / (d || 1), k: 'blast' }; }   // a drawn blast ring: get out
+    for (const br of G.barrels) if (br.alive && br.fuse >= 0) { const d = Math.hypot(P.x - br.x, P.y - br.y); if (d < 3.4) return { x: (P.x - br.x) / (d || 1), y: (P.y - br.y) / (d || 1), k: 'keg' }; }
     const b = G.boss;
     if (b && !b.dead && b.atk && b.atk.k === 'slam' && b.atk.t > 0.6 && Math.hypot(P.x - b.atk.tx, P.y - b.atk.ty) < 3) { const d = Math.hypot(P.x - b.atk.tx, P.y - b.atk.ty) || 1; return { x: (P.x - b.atk.tx) / d, y: (P.y - b.atk.ty) / d, k: 'boss' }; }
     for (const s of G.shocks) { const d = Math.hypot(P.x - s.x, P.y - s.y); if (d - s.r > 0 && d - s.r < 0.9) return { x: 0, y: 0, k: 'shock' }; }
@@ -125,8 +128,13 @@ window.BOT = (() => {
     // move
     const th = threat();
     if (th) {
-      if (th.k === 'shock') IN.rollP = P.rollCd <= 0;
+      if (th.k === 'shock') { IN.rollP = P.rollCd <= 0; if (boss) moveTo(P.x + (P.x - boss.x), P.y + (P.y - boss.y)); }
       else { moveTo(P.x + th.x * 3, P.y + th.y * 3); if (P.rollCd <= 0 && (th.k !== 'melee' || ch === 'c')) { IN.rollP = true; } }
+    } else if (tgt === boss && boss) {   // the CAPS LORD: touching him kills, so keep to his edge
+      const ex = Math.max(0, Math.abs(P.x - boss.x) - boss.w / 2), ey = Math.max(0, Math.abs(P.y - boss.y) - boss.h / 2), edge = Math.hypot(ex, ey);
+      const want = ch === 'a' ? 0.9 : 3.5;
+      if (edge < want - 0.2) moveTo(P.x + (P.x - boss.x), P.y + (P.y - boss.y)); else if (edge > want + 0.6) moveTo(boss.x, boss.y);
+      else moveTo(P.x - (P.y - boss.y), P.y + (P.x - boss.x));   // circle him
     } else if (wp) {
       if (tgt && seeT && dT < keep && tgt !== boss) { moveTo(P.x - (tgt.x - P.x), P.y - (tgt.y - P.y)); }
       else if (tgt && seeT && dT < keep + 1.2 && ch !== 'a') { /* hold */ }
@@ -140,7 +148,8 @@ window.BOT = (() => {
     if (tgt) { const lead = tgt === boss ? 0 : 0.12; S.lock(tgt.x + (tgt.vx || 0) * lead, tgt.y + (tgt.vy || 0) * lead); }
     const ghostHidden = tgt && tgt.kind === 'ghost' && !tgt.vis;
     if (tgt && seeT && !ghostHidden) {
-      if (ch === 'a' && dT < 1.5) { IN.fireP = true; IN.fire = true; }
+      const bEdge = tgt === boss ? Math.hypot(Math.max(0, Math.abs(P.x - boss.x) - boss.w / 2), Math.max(0, Math.abs(P.y - boss.y) - boss.h / 2)) : dT;
+      if (ch === 'a' && bEdge < 1.5) { IN.fireP = true; IN.fire = true; }
       if (ch === 'b' && dT < 7.5) { IN.fireP = true; IN.fire = true; }
       if (ch === 'c' && dT < 9.5) { IN.fireP = true; IN.fire = true; }
     }
@@ -155,7 +164,7 @@ window.BOT = (() => {
       const hold = B.plan;
       if (needUp && mana > 3) return;
       if (ch === 'a') { if (newApi()) { if (B.shT > 0.12) shift(false); } else { if (B.shT > 0.05 && B.shT < 0.1) { IN.fireP = true; } if (B.shT > 0.18) shift(false); } }
-      else if (ch === 'b') { if ((near(3.2) >= 1 && B.shT > 0.25) || B.shT > 1.4 || mana < 18) { if (!newApi()) IN.fireP = true; shift(false); } else if (tgt) moveTo(tgt.x, tgt.y); }
+      else if (ch === 'b') { if ((near(3.2) >= 1 && B.shT > 0.25) || B.shT > 1.4 || mana < 18 || (boss && Math.hypot(P.x - boss.x, P.y - boss.y) < 4.2)) { if (!newApi()) IN.fireP = true; shift(false); } else if (tgt && tgt !== boss) moveTo(tgt.x, tgt.y); }
       else if (ch === 'c') {
         if (newApi()) { const w = S.chargeWord && S.chargeWord(); if (!w || w === hold || B.shT > 3) shift(false); }
         else shift(false);
@@ -266,7 +275,7 @@ async function evalCmd() {
 const MECH = {
   slash_kills: `__SH.play(0,'a');__SH.god();const e=__SH.G.enemies.find(e=>e.kind==='thug');e.state='idle';e.spd=0;__SH.tp(e.x-1,e.y);__SH.sim(0.05);__SH.lock(e.x,e.y);__SH.IN.fireP=true;__SH.sim(0.3);return e.dead;`,
   thug_kills_player: `__SH.play(0,'a');__SH.G.god=false;const e=__SH.G.enemies.find(e=>e.kind==='thug');__SH.tp(e.x-1.4,e.y);e.ang=Math.PI;e.state='chase';__SH.sim(3);return !__SH.P.alive;`,
-  door_stun: `__SH.play(0,'a');__SH.god();const d=__SH.G.doors.find(d=>d.base!==0);const e=__SH.G.enemies.find(e=>e.kind==='thug');e.x=d.hx+1.0;e.y=d.hy+0.55;e.state='idle';e.pat='idle';e.spd=0;__SH.tp(d.hx-2.2,d.hy+0.5);__SH.IN.r=true;__SH.sim(0.7);__SH.IN.r=false;return e.state==='stun'||e.dead;`,
+  door_stun: `__SH.play(0,'a');__SH.god();const d=__SH.G.doors.find(d=>d.base!==0);const e=__SH.G.enemies.find(e=>e.kind==='thug');e.x=d.hx+0.9;e.y=d.hy+0.55;e.ang=0;e.tang=0;e.state='idle';e.pat='idle';e.spd=0;__SH.tp(d.hx-2.2,d.hy+0.5);__SH.IN.r=true;let st=false;for(let i=0;i<14;i++){__SH.sim(0.05);st=st||e.state==='stun'||e.dead;}__SH.IN.r=false;return st;`,
   b_axes_kill: `__SH.play(1,'b');__SH.god();const e=__SH.G.enemies.find(e=>e.kind==='gunner');e.state='idle';e.spd=0;__SH.tp(e.x-2.5,e.y);__SH.sim(0.05);__SH.lock(e.x,e.y);__SH.IN.fireP=true;__SH.sim(0.5);return e.dead;`,
   c_blade_kill: `__SH.play(0,'c');__SH.god();const e=__SH.G.enemies.find(e=>e.kind==='thug');e.state='idle';e.spd=0;__SH.tp(e.x-3.5,e.y);__SH.sim(0.05);__SH.lock(e.x,e.y);__SH.IN.fireP=true;__SH.sim(1.2);return e.dead;`,
   conveyor_shift: `__SH.play(3,'b');__SH.god();const e=__SH.G.enemies.find(e=>e.kind==='split'&&e.y<6&&e.x<22);e.state='idle';e.pat='idle';e.spd=0;__SH.tp(12,9.5);__SH.sim(0.3);const x0=e.x;__SH.sim(0.5);return e.x>x0+1;`,
