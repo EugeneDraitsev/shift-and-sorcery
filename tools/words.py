@@ -1,9 +1,9 @@
-# casts every word of power (and a few plain words) with every letter; prints kills and any exception
+# casts every spell in the Conjurer's book (and a few words that are not spells, which must not cast); prints kills and any exception
 import asyncio, json, sys
 from playwright.async_api import async_playwright
 JS = r"""
 const out = {}, P = __SH.P, G = __SH.G;
-const words = Object.keys(__SH.POWER).concat(['FIX', 'MUD', 'DAWS', 'WRSTLNQ', 'EEEEEEEEEE']);
+const words = __SH.BOOK.map(s => s.w).concat(['FIX', 'MUD', 'DAWS', 'WRSTLNQ', 'EEEEEEEEEE']);
 for (const w of words) {
   const c = 'c';
   try {
@@ -12,7 +12,7 @@ for (const w of words) {
     P.meter = 100; const ok = __SH.spell(w, e ? e.x : P.x + 4, e ? e.y : P.y);
     __SH.sim(3.2);
     const s = __SH.state();
-    out[w] = [ok ? 'cast' : 'NOCAST', 'k' + s.kills, 'm' + s.mana, s.alive ? '' : 'DEAD', __SH.POWER[w] || 'plain'].join(' ');
+    out[w] = [ok ? 'cast' : 'NOCAST', 'k' + s.kills, 'm' + s.mana, s.alive ? '' : 'DEAD', (__SH.bookNow().find(s => s.w === w) || {}).fx || 'not a spell'].join(' ');
   } catch (err) { out[w] = 'EXC ' + err.message + ' ' + (err.stack || '').split('\n')[1]; }
 }
 return out;

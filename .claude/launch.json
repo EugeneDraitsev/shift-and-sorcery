@@ -1,0 +1,11 @@
+{
+  "version": "0.0.1",
+  "configurations": [
+    {
+      "name": "shift-and-sorcery",
+      "runtimeExecutable": "python",
+      "runtimeArgs": ["-m", "http.server", "5230", "--directory", "dist"],
+      "port": 5230
+    }
+  ]
+}

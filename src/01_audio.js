@@ -1,5 +1,6 @@
 // ===== audio: procedural SFX + music (WebAudio, no files) =====
-const AU = { ctx: null, on: false, muted: store.get('muted', false) };
+const AU = { ctx: null, on: false, vol: { mus: store.get('volMus', 80), sfx: store.get('volSfx', 90) } };   // sliders, 0..100
+const volGain = v => (v / 100) ** 2;   // a slider at half sounds about half as loud
 const mtof = m => 440 * Math.pow(2, (m - 69) / 12);
 const SCALES = { min: [0, 2, 3, 5, 7, 8, 10], phr: [0, 1, 3, 5, 7, 8, 10], dor: [0, 2, 3, 5, 7, 9, 10], hm: [0, 2, 3, 5, 7, 8, 11], hira: [0, 2, 3, 7, 8], blues: [0, 3, 5, 6, 7, 10] };
 const MUS = { on: false, cfg: null, step: 0, next: 0, rate: 1, up: false, kickT: [], beat: 0, lpT: 0, drvT: -1 };
@@ -11,9 +12,10 @@ function auInit() {
     const ctx = new C(); AU.ctx = ctx;
     const comp = ctx.createDynamicsCompressor();
     comp.threshold.value = -14; comp.knee.value = 8; comp.ratio.value = 5; comp.attack.value = 0.002; comp.release.value = 0.18;
-    AU.master = ctx.createGain(); AU.master.gain.value = AU.muted ? 0 : 0.9;
+    AU.master = ctx.createGain(); AU.master.gain.value = 0.9;
     AU.master.connect(comp); comp.connect(ctx.destination);
-    AU.sfx = ctx.createGain(); AU.sfx.gain.value = 0.85; AU.sfx.connect(AU.master);
+    AU.sfx = ctx.createGain(); AU.sfx.gain.value = 0.85 * volGain(AU.vol.sfx); AU.sfx.connect(AU.master);
+    AU.musVol = ctx.createGain(); AU.musVol.gain.value = volGain(AU.vol.mus); AU.musVol.connect(AU.master);
     AU.musIn = ctx.createGain();
     AU.cleanG = ctx.createGain(); AU.driveG = ctx.createGain(); AU.driveG.gain.value = 0;
     AU.drive = ctx.createWaveShaper();
@@ -23,7 +25,7 @@ function auInit() {
     AU.mus = ctx.createGain(); AU.mus.gain.value = 0.5;
     AU.musIn.connect(AU.cleanG); AU.cleanG.connect(AU.musLP);
     AU.musIn.connect(AU.drive); AU.drive.connect(AU.driveG); AU.driveG.connect(AU.musLP);
-    AU.musLP.connect(AU.mus); AU.mus.connect(AU.master);
+    AU.musLP.connect(AU.mus); AU.mus.connect(AU.musVol);
     AU.dly = ctx.createDelay(1.5); AU.dly.delayTime.value = 0.36;
     AU.fb = ctx.createGain(); AU.fb.gain.value = 0.35;
     AU.dlyLP = ctx.createBiquadFilter(); AU.dlyLP.type = 'lowpass'; AU.dlyLP.frequency.value = 2400;
@@ -34,7 +36,10 @@ function auInit() {
     AU.on = true;
   } catch (e) { console.warn('audio off', e); AU.on = false; }
 }
-function auMute(m) { AU.muted = m; store.set('muted', m); if (AU.on) AU.master.gain.setTargetAtTime(m ? 0 : 0.9, AU.ctx.currentTime, 0.05); }
+function auVol(kind, v) {
+  AU.vol[kind] = v; store.set(kind === 'mus' ? 'volMus' : 'volSfx', v);
+  if (AU.on) (kind === 'mus' ? AU.musVol : AU.sfx).gain.setTargetAtTime((kind === 'mus' ? 1 : 0.85) * volGain(v), AU.ctx.currentTime, 0.03);
+}
 
 // --- primitives
 function envG(t, a, peak, d) {

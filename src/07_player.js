@@ -19,22 +19,22 @@ function playerUpdate(rdt) {
   if (!P.alive) { P.deadT += rdt; if (P.fall > 0) P.fall = Math.max(0, P.fall - rdt * 1.2); return; }
   const ch = CH[G.char], pdt = rdt * G.pScale;
   P.ang = Math.atan2(IN.wy - P.y, IN.wx - P.x);
-  // ⇧ held = spell time (the world stops, every key types). Letting go casts and leaves you CAPITAL for LINGER seconds of real time.
-  // Assassin and Barbarian: hold ⇧ = CAPITAL, plain and simple. Only the Conjurer spells: for her ⇧ held = spell time, letting go casts.
+  // Assassin and Barbarian: hold ⇧ = CAPITAL, plain and simple, it drains mana while held.
+  // Conjurer: hold ⇧ = the spellbook opens and the world all but stops; type a spell's word, let go to cast it.
+  // Holding the book is free, each spell costs its price; after a spell she stays CAPITAL for a moment while it lands.
   const free = G.capsOn || G.freeCaps > 0, mage = G.char === 'c'; let want;
   if (G.capsOn) want = !IN.shift;   // the CAPS LORD's rule: stuck CAPITAL, no spelling, ⇧ makes you small
   else if (!mage) want = IN.shift || G.linger > 0;
   else {
     if (G.inc && !IN.shift) incCast();
-    want = (IN.shift && (IN.fresh || !!G.inc)) || G.linger > 0 || G.freeCaps > 0;
+    want = (IN.shift && (IN.fresh || !!G.inc)) || G.linger > 0;
   }
-  if (G.inc && P.meter <= 0 && !free) incCast();
   P.upCd -= rdt;
-  if (want && !P.upper && P.upCd <= 0 && (P.meter >= 18 || free)) goUpper();
-  else if (P.upper && (!want || (P.meter <= 0 && !free))) { goLower(P.meter <= 0 && !free); G.linger = 0; IN.fresh = false; }
+  if (want && !P.upper && P.upCd <= 0 && (P.meter >= upMin() || free)) goUpper();
+  else if (P.upper && (!want || (P.meter <= 0 && !free && !mage))) { goLower(P.meter <= 0 && !free && !mage); G.linger = 0; IN.fresh = false; }
   if (mage && P.upper && !G.capsOn && IN.shift && IN.fresh && !G.inc && incOpen()) IN.fresh = false;
   if (G.linger > 0 && !G.inc) G.linger -= rdt;
-  if (P.upper) { if (free) P.meter += 4 * rdt; else P.meter -= ch.drain * rdt * (!mage ? 1 : G.inc ? 0.3 : 0.5); } else P.meter += (G.capsOn ? 7 : 3.2) * rdt;
+  if (P.upper) { if (free) P.meter += 4 * rdt; else if (!mage) P.meter -= ch.drain * rdt; } else P.meter += (G.capsOn ? 7 : 3.2) * rdt;
   P.meter = clamp(P.meter, 0, 100);
   P.up = smooth(P.up, P.upper ? 1 : 0, 16, rdt); P.pop = Math.max(0, P.pop - rdt * 4);
   P.cd -= pdt; P.rollCd -= pdt; P.inv -= rdt; P.flash = Math.max(0, P.flash - rdt * 5); P.swing = Math.max(0, P.swing - rdt * 7);
@@ -63,11 +63,12 @@ function playerUpdate(rdt) {
   if (P.upper && G.char === 'a' && sp > 3 && chance(rdt * 30)) after(P.x, P.y, sAct('A'), ch.upSize, 0, ch.col, 0.2);
   if (!G.inc && (IN.fireP || (IN.fire && (G.char === 'a' || G.char === 'b') && !P.upper))) attack();
   if (P.upper && G.char === 'b') bCrush();
-  if (P.upper && G.char === 'c') cInhale(pdt);
+  if (P.upper && G.char === 'c' && G.capsOn) cInhale(pdt);
   if (P.boom) boomUpdate(pdt);
   playerHazards(pdt);
   if (G.L.boss && G.boss && !G.boss.dead && G.char === 'b' && P.upper) { const b = G.boss; if (Math.abs(P.x - b.x) < b.w / 2 + P.r && Math.abs(P.y - b.y) < b.h / 2 + P.r && b.z < 0.5 && lim('bcrush', 400)) hitEnemy(b, 1, 'crush', 0, 0); }
 }
+const upMin = () => G.char === 'c' ? bookMin() : 18;   // the Conjurer opens her book only when she can pay for a spell in it
 function goUpper() {
   P.upper = true; P.pop = 1; G.ups++; if (!G.tutUp) { G.tutUp = true; store.set('tutUp', true); } startWave(P.x, P.y, 1); SFX.shiftOn(); musMix(true, G.ts, false, false);
   const sc = G.L.P.c.Sh;
@@ -85,7 +86,7 @@ function goUpper() {
 }
 function goLower(out) {
   P.upper = false; P.upCd = out ? 0.9 : 0.2; P.pop = 0.6; startWave(P.x, P.y, 0); SFX.shiftOff(); punch(0.04);
-  if (G.char === 'c') cSpit();
+  if (G.char === 'c' && P.mouth > 0) cSpit();   // the CAPS LORD's fight only: spit back what the maw swallowed
   if (P.dash) P.dash = null;
   if (out) burst(P.x, P.y - 1.1, 'OUT OF CAPS!', 0.55, WHT, WHT, { tc: [0.1, 0.1, 0.1] });
 }
@@ -121,7 +122,7 @@ function attack() {
   const c = G.char, up = P.upper;
   if (c === 'a') { if (!up) aSlash(); else if (IN.fireP) aDash(); }
   else if (c === 'b') { if (!up) bShotgun(); else if (IN.fireP) bPound(); }
-  else { if (!up) cThrow(); else if (IN.fireP) cBite(); }
+  else { if (!up || !G.capsOn) cThrow(); else if (IN.fireP) cBite(); }   // the maw bites only while CAPS LOCK holds her CAPITAL
 }
 // --- a
 function aSlash() {
@@ -320,7 +321,7 @@ function playerDraw() {
   const a = P.ang, wr = 0.62 + P.up * 0.45, wx = P.x + Math.cos(a) * wr, wy = P.y + Math.sin(a) * wr;
   if (G.char === 'a' && !P.upper) gspr(1, sAct('/'), wx, wy, 0.85, a + PI / 2 + P.swing * P.swingDir * 1.2, [0.85, 0.9, 1], 1, dk, 1, 0.5);
   else if (G.char === 'b' && !P.upper && P.cd < 0.25) gspr(1, sAct('¥'), wx, wy, 0.9, a + PI / 2, [0.85, 0.8, 0.72], 1, dk, 1, 0.3);
-  else if (G.char === 'c' && !P.upper && !P.boom) gspr(1, sAct(')'), wx, wy, 0.95, a, ch.col, 1, dk, 1, 0.8);
-  else if (G.char === 'c' && P.upper) { gspr(1, sAct('<'), P.x + Math.cos(a) * 1.15, P.y + Math.sin(a) * 1.15, 1.1, a + PI, ch.col, 0.9, dk, 0.8, 1); if (P.mouth > 0) text(2, '' + P.mouth, P.x, P.y - 1.6, 0.6, 0, 'act', YEL, 1, dk, 1, { glow: 0.6 }); }
+  else if (G.char === 'c' && !(P.upper && G.capsOn) && !P.boom) gspr(1, sAct(')'), wx, wy, 0.95, a, ch.col, 1, dk, 1, 0.8);
+  else if (G.char === 'c' && P.upper && G.capsOn) { gspr(1, sAct('<'), P.x + Math.cos(a) * 1.15, P.y + Math.sin(a) * 1.15, 1.1, a + PI, ch.col, 0.9, dk, 0.8, 1); if (P.mouth > 0) text(2, '' + P.mouth, P.x, P.y - 1.6, 0.6, 0, 'act', YEL, 1, dk, 1, { glow: 0.6 }); }
   if (P.boom) { const b = P.boom; gspr(1, sAct(')'), b.x, b.y, 1.4, b.spin, ch.col, 1, dk, 1, 1.1); after(b.x, b.y, sAct(')'), 1.2, b.spin - 0.6, ch.col, 0.12); }
 }
