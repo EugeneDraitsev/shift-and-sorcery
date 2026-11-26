@@ -12,4 +12,10 @@ dist = os.environ.get('OUT', 'dist')
 os.makedirs(os.path.join(root, dist), exist_ok=True)
 open(os.path.join(root, dist, 'index.html'), 'w', encoding='utf-8', newline='\n').write(out)
 open(os.path.join(root, dist, 'bundle.js'), 'w', encoding='utf-8', newline='\n').write(js)
-print('built', len(out)//1024, 'KB from', [os.path.basename(p) for p in parts])
+# the soundtrack: rendered tracks (music/audio/*.ogg, made by music/tools/mix.mjs) are served next to the page
+import shutil
+tracks = sorted(glob.glob(os.path.join(root, 'music', 'audio', '*.ogg')))
+if tracks:
+    os.makedirs(os.path.join(root, dist, 'music'), exist_ok=True)
+    for t in tracks: shutil.copy2(t, os.path.join(root, dist, 'music'))
+print('built', len(out)//1024, 'KB from', [os.path.basename(p) for p in parts], '+', len(tracks), 'music tracks')

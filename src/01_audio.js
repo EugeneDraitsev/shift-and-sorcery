@@ -3,7 +3,7 @@ const AU = { ctx: null, on: false, vol: { mus: store.get('volMus', 80), sfx: sto
 const volGain = v => (v / 100) ** 2;   // a slider at half sounds about half as loud
 const mtof = m => 440 * Math.pow(2, (m - 69) / 12);
 const SCALES = { min: [0, 2, 3, 5, 7, 8, 10], phr: [0, 1, 3, 5, 7, 8, 10], dor: [0, 2, 3, 5, 7, 9, 10], hm: [0, 2, 3, 5, 7, 8, 11], hira: [0, 2, 3, 7, 8], blues: [0, 3, 5, 6, 7, 10] };
-const MUS = { on: false, cfg: null, step: 0, next: 0, rate: 1, up: false, kickT: [], beat: 0, lpT: 0, drvT: -1 };
+const MUS = { on: false, seq: true, cfg: null, step: 0, next: 0, rate: 1, up: false, kickT: [], beat: 0, lpT: 0, drvT: -1 };
 
 function auInit() {
   if (AU.ctx) { if (AU.ctx.state !== 'running') AU.ctx.resume().catch(() => { }); return; }
@@ -124,16 +124,57 @@ const SFX = {
 
 // --- music
 function deg(sc, d) { const s = SCALES[sc] || SCALES.min, n = s.length, o = Math.floor(d / n); return s[((d % n) + n) % n] + 12 * o; }
+// The soundtrack is rendered audio: a chapter's cfg.file (music/*.ogg, written as code in music/strudel) is looped through
+// the same filter, drive and volume as the step sequencer below. The sequencer is the fallback: it plays cfg's patterns
+// when the file cannot be loaded (opened from file://, offline, a browser without Ogg Vorbis).
+const TRK = { bufs: new Map(), src: null, g: null, t: 0, phase: 0, rate: 1 };
+function trkLoad(url) {
+  if (!TRK.bufs.has(url)) {
+    TRK.bufs.set(url, fetch(url).then(r => { if (!r.ok) throw new Error('HTTP ' + r.status); return r.arrayBuffer(); })
+      .then(b => AU.ctx.decodeAudioData(b)).catch(e => { console.warn('music: ' + url + ' not loaded, playing the synthesized fallback', e); TRK.bufs.delete(url); return null; }));
+  }
+  return TRK.bufs.get(url);
+}
+// a decoded track is tens of megabytes: keep the menu's, the current one and the next one, drop the rest
+function musPreload(cfg) {
+  if (!AU.on || !cfg || !cfg.file) return;
+  trkLoad(cfg.file);
+  for (const url of [...TRK.bufs.keys()]) { if (TRK.bufs.size <= 3) break; if (url !== cfg.file && url !== MENU_MUSIC.file && !(MUS.cfg && url === MUS.cfg.file)) TRK.bufs.delete(url); }
+}
+function trkStop() {
+  if (!TRK.src) return; const s = TRK.src, t = AU.ctx.currentTime;
+  TRK.g.gain.cancelScheduledValues(t); TRK.g.gain.setTargetAtTime(0.0001, t, 0.08); try { s.stop(t + 0.6); } catch (e) { }
+  TRK.src = TRK.g = null;
+}
+function trkStart(cfg, buf) {
+  const c = AU.ctx, s = c.createBufferSource(), g = c.createGain(); s.buffer = buf; s.loop = true; s.playbackRate.value = TRK.rate = MUS.rate;
+  g.gain.setValueAtTime(0.0001, c.currentTime); g.gain.setTargetAtTime(cfg.fvol || 0.8, c.currentTime, 0.12);
+  s.connect(g); g.connect(AU.musIn); s.start(); TRK.src = s; TRK.g = g; TRK.t = c.currentTime; TRK.phase = 0; MUS.lpT = 0; MUS.drvT = -1;
+}
 function musPlay(cfg) {
   if (!AU.on || !cfg) return;
+  trkStop();
   MUS.cfg = cfg; MUS.on = true; MUS.step = 0; MUS.next = AU.ctx.currentTime + 0.08; MUS.kickT.length = 0;
   AU.dly.delayTime.setValueAtTime((60 / cfg.bpm) * 0.75, AU.ctx.currentTime);
-  AU.mus.gain.cancelScheduledValues(AU.ctx.currentTime); AU.mus.gain.setTargetAtTime(cfg.vol || 0.5, AU.ctx.currentTime, 0.1);
+  AU.mus.gain.cancelScheduledValues(AU.ctx.currentTime); AU.mus.gain.setTargetAtTime(cfg.file ? 0.9 : cfg.vol || 0.5, AU.ctx.currentTime, 0.1);
   MUS.lpT = 0; MUS.drvT = -1;
+  MUS.seq = !cfg.file;   // silence while the file loads, the sequencer only if it fails
+  if (cfg.file) trkLoad(cfg.file).then(buf => {
+    if (!MUS.on || MUS.cfg !== cfg || TRK.src) return;
+    if (buf) trkStart(cfg, buf);
+    else { MUS.seq = true; MUS.next = AU.ctx.currentTime + 0.08; AU.mus.gain.setTargetAtTime(cfg.vol || 0.5, AU.ctx.currentTime, 0.1); }
+  });
 }
-function musStop() { MUS.on = false; if (AU.on) AU.mus.gain.setTargetAtTime(0.0001, AU.ctx.currentTime, 0.25); }
+function musStop() { MUS.on = false; trkStop(); if (AU.on) AU.mus.gain.setTargetAtTime(0.0001, AU.ctx.currentTime, 0.25); }
 function musTick() {
   if (!AU.on || !MUS.on || !MUS.cfg) return;
+  if (TRK.src) {   // a rendered track: follow the game's slow motion like a tape, pulse the beat from its tempo
+    const now = AU.ctx.currentTime, dt = now - TRK.t; TRK.t = now;
+    if (Math.abs(MUS.rate - TRK.rate) > 0.01) { TRK.rate = MUS.rate; TRK.src.playbackRate.setTargetAtTime(MUS.rate, now, 0.05); }
+    const ph = TRK.phase + dt * TRK.rate * (MUS.cfg.fbpm || 100) / 60; if (Math.floor(ph) !== Math.floor(TRK.phase)) MUS.beat = 1; TRK.phase = ph;
+    return;
+  }
+  if (!MUS.seq) return;
   const c = AU.ctx; let g = 0;
   if (MUS.next < c.currentTime - 0.3) MUS.next = c.currentTime + 0.03;
   while (MUS.next < c.currentTime + 0.14 && g++ < 12) {
@@ -145,11 +186,11 @@ function musTick() {
 // per-frame mix targets
 function musMix(up, ts, paused, dead) {
   if (!AU.on || !MUS.cfg) return;
-  const base = MUS.cfg.lp || 2600;
+  const file = !!TRK.src, base = file ? 6500 : MUS.cfg.lp || 2600;   // a rendered track is already mixed dark: muffle it less
   let lp = up ? 16000 : base; if (ts < 0.7) lp *= 0.55; if (paused) lp = 380; if (dead) lp = 260;
   const t = AU.ctx.currentTime;
   if (Math.abs(lp - MUS.lpT) / Math.max(lp, 1) > 0.04) { AU.musLP.frequency.setTargetAtTime(lp, t, 0.06); MUS.lpT = lp; }
-  const dv = up && !paused ? 0.3 : 0; if (dv !== MUS.drvT) { AU.driveG.gain.setTargetAtTime(dv, t, 0.05); AU.cleanG.gain.setTargetAtTime(up ? 0.85 : 1, t, 0.05); MUS.drvT = dv; }
+  const dv = up && !paused ? (file ? 0.12 : 0.3) : 0; if (dv !== MUS.drvT) { AU.driveG.gain.setTargetAtTime(dv, t, 0.05); AU.cleanG.gain.setTargetAtTime(up ? 0.85 : 1, t, 0.05); MUS.drvT = dv; }
   MUS.up = up; MUS.rate = clamp(lerp(MUS.rate, dead ? 0.6 : Math.max(0.55, ts), 0.08), 0.5, 1);
 }
 function musStep(step, t) {

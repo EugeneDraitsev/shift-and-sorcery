@@ -110,7 +110,7 @@ function toTitle() {   // the main menu, over a drifting view of chapter I
   show('title'); volSync(); if (AU.on && (!MUS.on || MUS.cfg !== MENU_MUSIC)) musPlay(MENU_MUSIC);
 }
 function startGame() { auInit(); musPlay(MENU_MUSIC); SFX.ui(); toSelect(); }
-function toSelect() { G.state = 'select'; if (!$('selFig').textContent) $('selFig').textContent = figLines('PICK YOUR LETTER', '█', '░').join('\n'); show('select'); document.querySelectorAll('.char').forEach(el => el.classList.toggle('sel', el.dataset.c === G.char)); }
+function toSelect() { G.state = 'select'; musPreload(LEVELS[Math.max(0, LEVELS.findIndex((_, k) => !G.done[k]))].music); if (!$('selFig').textContent) $('selFig').textContent = figLines('PICK YOUR LETTER', '█', '░').join('\n'); show('select'); document.querySelectorAll('.char').forEach(el => el.classList.toggle('sel', el.dataset.c === G.char)); }
 function choose(c) { G.char = c; store.set('char', c); auInit(); SFX.shiftOn(); playNext(); }
 function toIssues() {
   G.state = 'issues'; G.paused = false;
@@ -129,6 +129,7 @@ function toIssues() {
 function playNext() { let i = LEVELS.findIndex((_, k) => !G.done[k]); if (i < 0) i = 0; toIntro(i); }
 function toIntro(i) {   // no briefing card: load the chapter and play; its name flashes over the action for a moment
   loadLevel(i); G.state = 'play'; G.paused = false; show(null); auInit(); musPlay(G.L.music); SFX.ui(); IN.fire = false; P.upCd = 0.4; G.titleT = G.char === 'c' && bookNew().length ? 5.5 : 3.4;
+  if (LEVELS[i + 1]) musPreload(LEVELS[i + 1].music);
 }
 function beginPlay() { }
 function restart() { loadLevel(G.lvl); G.state = 'play'; G.paused = false; show(null); IN.fire = false; if (!MUS.on || MUS.cfg !== G.L.music) musPlay(G.L.music); }
@@ -402,7 +403,7 @@ async function boot() {
   requestAnimationFrame(t => { last = t; loop(t); });
 }
 window.__SH = {
-  G, P, IN, WD, WAVE,
+  G, P, IN, WD, WAVE, AU, MUS, TRK, musPlay,
   play(i, c) { if (c) G.char = c; loadLevel(i); G.state = 'play'; show(null); },
   god(v = true) { G.god = v; },
   killAll() { for (const e of G.enemies) if (!e.dead && e.kind !== 'boss') killEnemy(e, 'slash', 1, 0); },
