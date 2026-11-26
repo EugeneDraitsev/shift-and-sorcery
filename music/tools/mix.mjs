@@ -44,6 +44,14 @@ const ROLE = {
   shimmer: 'arp', harp: 'arp', glass: 'glass', bowed: 'glass', goblins: 'riff', wind: 'wind', hiss: 'hiss', rumble: 'rumble'
 };
 
+// the same for a sketch whose second line says it is a chiptune: fewer, drier, louder voices, so the levels differ
+const CHIP_TARGET = {
+  kick: ['peak', -6], snare: ['peak', -7.5], hat: ['peak', -15], toms: ['peak', -8], crash: ['peak', -13], roll: ['peak', -9], riser: ['rms', -28],
+  bass: ['rms', -18.5], lead: ['rms', -19.5], second: ['rms', -25], arp: ['rms', -27], stabs: ['rms', -24.5], hook: ['rms', -22]
+};
+const CHIP_ROLE = { kick: 'kick', snare: 'snare', hat: 'hat', crash: 'crash', toms: 'toms', roll: 'roll', riser: 'riser',
+  bass: 'bass', lead: 'lead', shadow: 'second', echo: 'second', arp: 'arp', stabs: 'stabs', box: 'hook' };
+
 const LOUD = -17;   // dBFS rms of a rendered track's loudest four bars
 const GAIN = /\.gain\((\d*\.?\d+)\)/g, MASTER = /\n\.postgain\(([\d.]+)\)\s*$/;
 const { transpiler } = await imp('@strudel/transpiler/dist/index.mjs');
@@ -94,20 +102,21 @@ const files = readdirSync(SK).filter(f => f.endsWith('.js') && (!only || only.so
 for (const f of files) {
   const path = join(SK, f); let code = readFileSync(path, 'utf8').replace(/\r\n/g, '\n');
   const cps = Function('return ' + /setcpm\(([^)]+)\)/.exec(code)[1])() / 60, kept = keep.some(p => f.startsWith(p));
+  const bars = +(/form \((\d+) bars/.exec(code) || [0, 24])[1], chip = /^\/\/ chiptune/m.test(code), roles = chip ? CHIP_ROLE : ROLE, targets = chip ? CHIP_TARGET : TARGET;
   const { body, names, gains } = toBody(code);
   await page.evaluate(body => { window.__factory = new Function('G', 'setcpm', body); }, body);
   const build = ov => page.evaluate(ov => { window.__set = window.__factory((i, d) => (ov[i] ?? d), () => { }); }, ov);
-  const solo = name => page.evaluate(async ({ name, cps }) => {
+  const solo = name => page.evaluate(async ({ name, cps, bars }) => {
     const p = window.__set[name]; let best = 0, n = 0;
-    for (let a = 0; a < 24; a += 4) { const c = p.queryArc(a, a + 4).filter(h => h.hasOnset()).length; if (c > n) { n = c; best = a; } }
+    for (let a = 0; a < bars; a += 4) { const c = p.queryArc(a, a + 4).filter(h => h.hasOnset()).length; if (c > n) { n = c; best = a; } }
     return n ? { ...(await window.__render(p, cps, best, best + 4)), bar: best + 1 } : null;
-  }, { name, cps });
+  }, { name, cps, bars });
   const ov = {}, log = {};
-  console.log(`\n${f}  (${Math.round(cps * 240)} bpm, ${gains.length} layers)`);
+  console.log(`\n${f}  (${Math.round(cps * 240)} bpm, ${bars} bars, ${gains.length} layers${chip ? ', chiptune levels' : ''})`);
   if (!kept) for (let pass = 0; pass < 2; pass++) {
     await build(ov);
     for (const g of gains) {
-      const role = ROLE[g.layer], t = TARGET[role]; if (!t) { log[g.layer] = 'no role, kept'; continue; }
+      const role = roles[g.layer], t = targets[role]; if (!t) { log[g.layer] = 'no role, kept'; continue; }
       const r = await solo(g.layer); if (!r || !r.peak) { log[g.layer] = 'silent!'; continue; }
       const now = db(t[0] === 'peak' ? r.peak : r.rms), cur = ov[g.i] ?? g.value, next = Math.min(14, Math.max(.01, cur * 10 ** ((t[1] - now) / 20)));
       if (Math.abs(t[1] - now) > .5) ov[g.i] = +fmt(next);
@@ -115,7 +124,7 @@ for (const f of files) {
     }
   }
   await build(ov);
-  const PG = .35, secs = await page.evaluate(async ({ cps, PG }) => { const p = stack(...Object.values(window.__set)).postgain(PG), out = []; for (let a = 0; a < 24; a += 4) out.push(await window.__render(p, cps, a, a + 4)); return out; }, { cps, PG });
+  const PG = .35, secs = await page.evaluate(async ({ cps, PG, bars }) => { const p = stack(...Object.values(window.__set)).postgain(PG), out = []; for (let a = 0; a < bars; a += 4) out.push(await window.__render(p, cps, a, a + 4)); return out; }, { cps, PG, bars });
   const truePeak = Math.max(...secs.map(s => db(s.peak))) - db(PG), master = Math.min(1, Math.floor(10 ** ((-1 - truePeak) / 20) * 100) / 100);
   let k = 0; code = code.replace(GAIN, (all, v) => { const nv = ov[k++]; return nv === undefined ? all : `.gain(${fmt(nv)})`; });
   if (!MASTER.test(code)) throw new Error(f + ': no .postgain() at the end');
@@ -125,12 +134,13 @@ for (const f of files) {
   console.log(`  mix: loudest bar peaks at ${truePeak.toFixed(1)} dB before the master -> master ${fmt(master)}; level by section (rms dB): ${levels.map(v => v.toFixed(0)).join(' ')}`);
   if (args.includes('--export')) {
     mkdirSync(AUDIO, { recursive: true });
-    const b64 = await page.evaluate(async ({ cps, master }) => window.__render(stack(...Object.values(window.__set)).postgain(master), cps, 24, 48, true), { cps, master });
+    const b64 = await page.evaluate(async ({ cps, master, bars }) => window.__render(stack(...Object.values(window.__set)).postgain(master), cps, bars, 2 * bars, true), { cps, master, bars });
     const wav = join(tmpdir(), `sas-${f}.wav`), ogg = join(AUDIO, f.replace(/\.js$/, '.ogg')); writeFileSync(wav, Buffer.from(b64, 'base64'));
-    // mastering: every track's loudest section lands at the same level; the limiter catches the drum hits that would clip
-    const boost = Math.min(6, Math.max(0, LOUD - loud)), af = boost > .3 ? ['-af', `volume=${boost.toFixed(1)}dB,alimiter=limit=0.89:attack=5:release=60:level=disabled`] : [];
+    // mastering: every track's loudest section lands at the same level (a dense track is turned down, a sparse one up);
+    // the limiter catches the drum hits that would clip
+    const boost = Math.min(6, Math.max(-12, LOUD - loud)), af = Math.abs(boost) > .3 ? ['-af', `volume=${boost.toFixed(1)}dB,alimiter=limit=0.89:attack=5:release=60:level=disabled`] : [];
     execFileSync('ffmpeg', ['-y', '-loglevel', 'error', '-i', wav, ...af, '-c:a', 'libvorbis', '-q:a', '3', ogg]); rmSync(wav);
-    console.log(`  rendered ${ogg.split(/[\\/]/).slice(-3).join('/')}  ${(readFileSync(ogg).length / 1024).toFixed(0)} KB, ${(24 / cps).toFixed(1)} s, mastered +${boost.toFixed(1)} dB`);
+    console.log(`  rendered ${ogg.split(/[\\/]/).slice(-3).join('/')}  ${(readFileSync(ogg).length / 1024).toFixed(0)} KB, ${(bars / cps).toFixed(1)} s, mastered ${boost >= 0 ? '+' : ''}${boost.toFixed(1)} dB`);
   }
 }
 await browser.close();

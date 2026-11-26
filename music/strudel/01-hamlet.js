@@ -1,72 +1,68 @@
-// SHIFT & SORCERY - I - the lowercase hamlet - "night raid"
-// dungeon synth with a pulse: dark and driving. D phrygian, 108 bpm
-// who plays: a cello sawing the same figure over and over (d d e-flat d d e-flat d c), a low pulsing bass
-//            that ducks under the kick, war drums (kick, frame drums, a big drum on beat three), the village bell,
-//            the music box from the menu, a violin with a slow tune, a choir, a bassoon for the goblins,
-//            crows and wind, tape hiss, a far-away typewriter
-// form (24 bars, 53 s, then it loops):
-//   4 bars of night: crows, the bell, the goblins' bassoon, a heartbeat, a drum roll
-//   -> a gong, and 8 bars of the march -> 8 bars with the violin and the choir
-//   -> 4 bars with the tune an octave up, then it falls back into the night
+// SHIFT & SORCERY - I - THE HAMLET - "night raid"
+// chiptune: D dorian (d e f g a b c), 120 bpm
+// who plays: a pulse wave on the lead and its shadow a sixth below, a thin pulse on arpeggios, chords that buzz
+//            because their three notes take turns 48 times a second, a pulse bass with a filter that snaps shut,
+//            and drums made of noise, like the fourth channel of an old console
+// form (32 bars, 64 s, then it loops):
+//   4 bars the bass riff alone, the drums walk in -> 8 bars the theme, in step with the riff
+//   -> 8 bars the chorus: long notes over buzzing chords and a galloping bass
+//   -> 4 bars a break: the riff, the hook from the menu, a roll -> 8 bars the theme again, with its shadow
 // ctrl+enter = play / apply changes, ctrl+. = stop
 // to mute a layer, put // in front of its name in stack(...) at the very bottom
-setcpm(108/4)
+setcpm(120/4)
 
-// harmony, as steps of the D phrygian scale (0 = d, 1 = e flat, -2 = b flat below):
-// night: Dm x4 | then twice: Dm Dm Dm Dm Bb Bb Eb Eb | then Dm x4
-const roots = arrange([4, "0"], [16, "<0!4 -2!2 1!2>"], [4, "0"])
-// the cello's figure: d d eb d d eb d c. It moves with the harmony
-const figure = "0 0 1 0 0 1 0 -1"
-// the violin's tune: long notes, falling. It starts on a, the note the menu hook climbs to
-const tune = "<[4@3 5] [4@2 2@2] [3@3 2] [1@2 0@2] [2@3 3] [5@2 4@2] [3@3 5] [4@2 1@2]>"
-// the goblins' riff (bassoon), creeping around d
-const riff = "<[0 ~ 0 1 ~ 0 ~ -1] [0 ~ 0 2 ~ 1 ~ 0]>"
+// harmony, as steps of the scale (0 = d, 2 = f, -1 = c below, -3 = a below, -4 = g below). One chord per bar
+// theme: Dm G Dm Am | Dm G F C     chorus: F G Am Am | F G Dm Am
+const theme = "<0 -4 0 -3 0 -4 2 -1>"
+const chorus = "<2 -4 -3 -3 2 -4 0 -3>"
+const roots = arrange([4, "0"], [8, theme], [8, chorus], [4, "0"], [8, theme])
 
-// --- war drums. Two bars of nothing, two bars of heartbeat, then the march: kick on 1, the "and" of 2, and 4;
-// frame drums in the gaps; a big drum on beat 3. The kick ducks everything on orbit 2 (bass, choir)
-const kick = s(arrange([2, "~"], [2, "[bd ~ ~ bd] ~ ~ ~"], [20, "bd ~ ~ bd ~ ~ bd ~"])).bank("RolandTR909")
-  .gain(.55).duck(2).duckattack(.16).duckdepth(.8)
-const frame = s("~ framedrum framedrum ~ framedrum framedrum ~ framedrum").n(5).room(.3).gain(6)
-const doom = s("~ ~ bassdrum1 ~").room(.6).roomsize(6).orbit(3).gain(5).mask("<0!4 1!20>")
-const ticks = s("hh*16").bank("RolandTR909").velocity("[1 .4 .7 .4]*4").gain(.1).mask("<0!4 1!20>")
-// a tom roll and a noise sweep into the march (bar 4), tom fills at the end of bars 12, 20 and 24
-const fills = s("<~!3 lt*16 ~!7 [~ ~ ~ lt*4] ~!7 [~ ~ ~ lt*4] ~!3 [~ ~ ~ lt*4]>")
-  .bank("RolandTR909").velocity(saw.range(.3, 1)).gain(.45)
-const riser = s("<~!3 white ~!20>").attack(1.4).lpf(300).lpenv(4).lpa(2).gain(.5)
-const gong = s("<~!4 gong ~!19>").room(.6).gain(3.5)
-const timp = note("<~!4 d2 ~!7 d2 ~!7 d2 ~!3>").s("gm_timpani").gain(1.2)
-const toll = note("<d3 ~!3 d3 ~!7 d3 ~!7 d3 ~!3>").s("tubularbells").room(.8).orbit(3).gain(6)
+// --- the tunes, in sixteenths. 7 = d, 11 = a, 14 = the d above; @3 holds a note for three sixteenths, ~ is a rest
+const themeTune = "<[7 ~ 7 9 ~ 7 ~ 6 7 ~ 4@4 4 6] [7 ~ 7 10 ~ 7 ~ 5 7 ~ 5 ~ 3@2 5 7] [9 ~ 9 11 ~ 9 ~ 8 9 ~ 7@4 7 8] [8@3 6@3 4@2 ~ 4 6 8 11@4] [7 ~ 7 9 ~ 7 ~ 6 7 ~ 4@4 4 6] [7 ~ 7 10 ~ 7 ~ 5 7 ~ 10 ~ 12@2 10 7] [11@3 9@3 11@2 13@3 11@3 9@2] [10@3 8@3 10@2 8 7 6 5 4@4]>"
+const chorusTune = "<[9@6 11@4 12@2 13@4] [14@6 12@4 10@2 12@4] [11@8 ~ 11 12 13 12@2 11@2] [8@8 ~@2 8 11 13 11 8 11] [13@6 11@4 10@2 9@4] [10@6 12@6 13@4] [14@8 11@4 9@4] [8@6 6@2 4 6 8 11 13 11 8 6]>"
+// the break: the menu's hook (d up to a), once, then once more and higher
+const calls = "<[7@2 11@2 12@3 11@5 ~@4] ~ [7@2 11@2 12@3 14@5 ~@4] ~>"
 
-// --- bass: sixteenth notes on the root, an octave pop twice a bar, the filter slowly opening and closing
-const bass = n("[0 0 0 0 0 0 7 0]*2".add(roots)).scale("D2:phrygian")
-  .s("sawtooth").lpf(sine.range(250, 800).slow(8)).decay(.1).sustain(.25).shape(.3)
-  .velocity("[1 .6 .8 .6]*4").gain(.85).orbit(2).mask("<0!4 1!20>")
+// --- drums. The kick is a triangle wave falling two and a half octaves, everything else is noise
+const kickTheme = "<[x ~ ~ ~ ~ ~ x ~ x ~ ~ ~ ~ ~ ~ ~] [x ~ ~ ~ ~ ~ x ~ x ~ ~ x ~ ~ ~ x]>"
+const kick = s("triangle").struct(arrange([2, "~"], [2, "x*4"], [8, kickTheme], [8, "x*4"], [2, "x*2"], [1, "x*4"], [1, "x*8"], [8, kickTheme]))
+  .note("a1").penv(30).pdecay(.07).decay(.18).sustain(0).gain(1.6)
+const backbeat = "~ ~ ~ ~ x ~ ~ ~ ~ ~ ~ ~ x ~ ~ ~"
+const snare = s("white").struct(arrange([3, "~"], [1, "~ ~ ~ ~ ~ ~ ~ ~ x ~ x ~ x x x x"], [7, backbeat], [1, "~ ~ ~ ~ x ~ ~ ~ x ~ x ~ ~ ~ ~ ~"],
+  [7, backbeat], [1, "~ ~ ~ ~ x ~ ~ ~ ~ ~ ~ ~ ~ ~ ~ ~"], [4, "~"], [7, backbeat], [1, "~ ~ ~ ~ x ~ ~ ~ x ~ x ~ ~ ~ ~ ~"]))
+  .decay(.14).sustain(0).hpf(900).gain(1.1)
+const hat = s("white").struct(arrange([12, "x*8"], [20, "x*16"])).velocity("[1 .4 .7 .4]*4").decay(.035).sustain(0).hpf(9000).gain(.46)
+const crash = s("white").struct("<~!4 x ~!7 x ~!11 x ~!7>").decay(.9).sustain(0).hpf(6000).gain(.46)
+const toms = note("<~!11 [~@12 d3 d3 a2 f2] ~!7 [~@8 d3 d3 a2 a2 f2 f2 d2 d2] ~!11 [~@12 d3 d3 a2 f2]>")
+  .s("triangle").penv(14).pdecay(.09).decay(.16).sustain(0).gain(1.2)
+// the break ends with a roll that gets louder, under a rising hiss
+const roll = s("white").struct("<~!22 x*8 x*16 ~!8>").velocity(saw.range(.2, 1).slow(2)).decay(.09).sustain(0).hpf(900).gain(1)
+const riser = s("<~!23 white ~!8>").attack(1.7).hpf(300).hpenv(5).hpa(1.8).gain(.72)
 
-// --- strings and voices. After .scale(), .n(1) picks which recording of the instrument plays: try other numbers
-const cello = n(figure.add(roots)).scale("D3:phrygian")
-  .s("gm_cello").n(1).clip(.8).velocity("1 .6 .8 1 .6 .8 1 .7").lpf("<700!4 4000!20>").room(.3).gain(2.4)
-const box = n("<[0 ~ 4 ~ ~ ~ 5 ~] [4 ~ ~ ~ ~ ~ ~ ~] ~ ~>").scale("D5:phrygian")
-  .s("gm_music_box").n(3).room(.7).roomsize(6).delay(.5).orbit(3).gain(1).mask("<0!4 1!20>")
-const lead = arrange([12, "~"], [8, tune], [4, tune.add(7)])
-const violin = n(lead).scale("D4:phrygian").s("gm_violin").n(3).attack(.04).release(.3).room(.5).gain(.7)
-const pipe = n(arrange([20, "~"], [4, tune.add(7)])).scale("D4:phrygian")
-  .s("recorder_soprano_sus").clip(1).release(.2).room(.5).gain(.8)
-const choir = n("[0,2,4]".add(roots)).scale("D3:phrygian")
-  .s("gm_choir_aahs").n(2).attack(.3).release(.6).room(.6).gain(.45).orbit(2).mask("<0!12 1!12>")
-const goblins = n(riff).scale("D2:phrygian").s("gm_bassoon").n(1).room(.3).gain(1.2).mask("<1!4 0!20>")
+// --- the bass. The riff is the spine of the track; in the chorus it gallops instead
+const riff = "0 ~ 0 7 ~ 0 ~ 6 7 ~ 0 ~ 3 4 6 ~"
+const gallop = "0 ~ 0 0 7 ~ 0 0 0 ~ 0 0 7 ~ 0 7"
+const bass = n(arrange([12, riff], [8, gallop], [12, riff]).add(roots)).scale("D2:dorian")
+  .s("pulse").pw(.4).lpf(450).lpenv(3).lpd(.12).lpq(6).decay(.15).sustain(.6).release(.03).gain(1.3)
 
-// --- the night: crows, wind, tape hiss, and the typewriter far away (wood clicks, a triangle for its bell)
-const crows = s("<crow ~ crow:2 ~ ~!20>").room(.5).gain(.45)
-const wind = s("<wind:3 ~ wind:5 ~>").lpf(1800).room(.5).gain(.6)
-const hiss = s("pink").hpf(2000).gain(.1)
-const keys = s("woodblock*16").n(irand(10)).degradeBy(.75).hpf(1200).room(.6).delay(.4).orbit(3).gain(1.2).pan(.7)
-const bell = s("<~!7 [~@14 triangles:17 ~]>").room(.8).orbit(3).gain(2.5)
+// --- chords. arp runs up and down a chord in sixteenths; stabs play all three notes of it in turn, so fast it buzzes
+const arp = n(arrange([4, "~"], [8, "[0 2 4 7 9 7 4 2]*2"], [8, "~"], [12, "[0 2 4 7 9 7 4 2]*2"]).add(roots)).scale("D4:dorian")
+  .s("pulse").pw(.125).decay(.08).sustain(.3).delay(.35).delaytime(.375).delayfeedback(.35).pan(.3).gain(.47)
+const stabs = n(arrange([12, "~"], [8, "[[0,2,4]@2 ~ [0,2,4]@2 ~ [0,2,4] ~]*2"], [12, "~"]).add(roots)).arp("[0 1 2]*32").scale("D4:dorian")
+  .s("square").pan(.7).gain(.45)
+
+// --- the lead: a pulse wave whose width changes from section to section (.25 thin, .5 full, .125 nasal)
+const lead = n(arrange([4, "~"], [8, themeTune], [8, chorusTune], [4, calls], [8, themeTune])).scale("D4:dorian")
+  .s("pulse").pw("<.25!12 .5!8 .25!4 .125!8>").attack(.005).decay(.1).sustain(.75).release(.05).vib(5.5).vibmod(.12)
+  .delay(.3).delaytime(.375).delayfeedback(.35).gain(1.1)
+const shadow = n(arrange([24, "~"], [8, themeTune]).sub(5)).scale("D4:dorian")
+  .s("square").attack(.005).decay(.1).sustain(.7).release(.05).pan(.65).gain(.45)
 
 stack(
-  kick, frame, doom, ticks, fills, riser, gong, timp, toll,
+  kick, snare, hat, crash, toms, roll, riser,
   bass,
-  cello, box, violin, pipe, choir, goblins,
-  crows, wind, hiss, keys, bell
+  arp, stabs,
+  lead, shadow
 )
 // master volume: the whole mix should peak just under the ceiling; raise it and the loud bars start to clip
-.postgain(.74)
+.postgain(.64)

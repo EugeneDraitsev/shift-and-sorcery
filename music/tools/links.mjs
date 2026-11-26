@@ -7,16 +7,26 @@ const DIR = join(dirname(fileURLToPath(import.meta.url)), '..'), SK = join(DIR, 
 const link = code => 'https://strudel.cc/#' + encodeURIComponent(Buffer.from(code, 'utf8').toString('base64'));
 const rows = readdirSync(SK).filter(f => f.endsWith('.js')).sort().map(f => {
   const code = readFileSync(join(SK, f), 'utf8').replace(/\r\n/g, '\n'), lines = code.split('\n'), ogg = join(DIR, 'audio', f.replace(/\.js$/, '.ogg'));
-  const bars = 24, cpm = Function('return ' + /setcpm\(([^)]+)\)/.exec(code)[1])();
+  const bars = +(/form \((\d+) bars/.exec(code) || [0, 24])[1], cpm = Function('return ' + /setcpm\(([^)]+)\)/.exec(code)[1])();
   return { f, title: lines[0].replace('// SHIFT & SORCERY - ', ''), info: lines[1].replace('// ', ''), url: link(code),
     len: Math.round(bars / cpm * 60), kb: existsSync(ogg) ? Math.round(statSync(ogg).size / 1024) : 0 };
 });
+// a sketch names its style at the start of its second line
+const chip = rows.filter(r => r.info.startsWith('chiptune')).length, dark = rows.length - chip, some = n => n === rows.length ? 'all of them' : n + ' of ' + rows.length;
+const styles = [
+  chip && `**Chiptune** (${some(chip)}): pulse waves, a pulse bass through a filter that snaps shut, drums made of noise, and
+chords whose three notes take turns so fast that they buzz, as on an old console. Quick, with a beat and a tune.
+Nothing is sampled: every sound is one of Strudel's oscillators or its noise.`,
+  dark && `**Dungeon synth** (${some(dark)}): dark and slow, in a family of dark modes (phrygian, harmonic minor, hirajoshi).
+No drum kit: a heartbeat, frame drums, a concert bass drum, timpani, a gong. Every track has wind or a rumble,
+tape hiss, and a typewriter somewhere far away (wood clicks, a triangle for its bell).`
+].filter(Boolean).join('\n\n');
 const md = `# Music
 
-Eleven tracks, the main menu and one per chapter: dungeon synth, dark and slow. They share a family of dark modes
-(phrygian, harmonic minor, hirajoshi) and one step, d up to a, which the menu's music box plays first and every chapter
-picks up in its own key. No drum kit anywhere: a heartbeat, frame drums, a concert bass drum, timpani, a gong.
-Every track has wind or a rumble, tape hiss, and a typewriter somewhere far away (wood clicks, a triangle for its bell).
+Eleven tracks, the main menu and one per chapter. They share one step, d up to a, which the menu plays first and
+every chapter picks up in its own key.
+
+${styles}
 
 Each track is a [Strudel](https://strudel.cc) sketch in \`strudel/\`. Open a link below, press **ctrl+enter** to play,
 edit, press it again; **ctrl+.** stops. The first pass through a track may drop notes while its samples load.
@@ -51,7 +61,9 @@ not bundled into the game (it is AGPL-3.0): only the rendered audio is.
 
 ## Where the sounds come from
 
-The instruments are the samples that ship with Strudel: [VCSL](https://github.com/sgossner/VCSL) (CC0) for the recorders,
+The chiptune tracks use no samples at all, only Strudel's oscillators (pulse, square, triangle) and white noise.
+
+The dungeon-synth tracks play the samples that ship with Strudel: [VCSL](https://github.com/sgossner/VCSL) (CC0) for the recorders,
 ocarina, harp, psaltery, glass, bells and most of the percussion; General MIDI soundfonts (FluidR3_GM where there is one)
 for the strings, brass, woodwinds, choir, organ, harpsichord and music box; the TR-808 and TR-909 drum machines for the
 kick, toms and ticks; and a few of the Dirt-Samples (crows, wind, insects).
