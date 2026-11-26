@@ -21,6 +21,14 @@ Nothing is sampled: every sound is one of Strudel's oscillators or its noise.`,
 No drum kit: a heartbeat, frame drums, a concert bass drum, timpani, a gong. Every track has wind or a rumble,
 tape hiss, and a typewriter somewhere far away (wood clicks, a triangle for its bell).`
 ].filter(Boolean).join('\n\n');
+const sources = [
+  chip && `The chiptune tracks use no samples at all: every sound is one of Strudel's oscillators (pulse, square, triangle) or
+white noise, some of it crushed to a few bits or played at a low sample rate, the way an old console would.`,
+  dark && `The dungeon-synth tracks play the samples that ship with Strudel: [VCSL](https://github.com/sgossner/VCSL) (CC0) for the recorders,
+ocarina, harp, psaltery, glass, bells and most of the percussion; General MIDI soundfonts (FluidR3_GM where there is one)
+for the strings, brass, woodwinds, choir, organ, harpsichord and music box; the TR-808 and TR-909 drum machines for the
+kick, toms and ticks; and a few of the Dirt-Samples (crows, wind, insects).`
+].filter(Boolean).join('\n\n');
 const md = `# Music
 
 Eleven tracks, the main menu and one per chapter. They share one step, d up to a, which the menu plays first and
@@ -29,7 +37,7 @@ every chapter picks up in its own key.
 ${styles}
 
 Each track is a [Strudel](https://strudel.cc) sketch in \`strudel/\`. Open a link below, press **ctrl+enter** to play,
-edit, press it again; **ctrl+.** stops. The first pass through a track may drop notes while its samples load.
+edit, press it again; **ctrl+.** stops.${dark ? ' The first pass through a dungeon-synth track may drop notes while its samples load.' : ''}
 To mute a layer, put \`//\` in front of its name in \`stack(...)\` at the bottom of the sketch.
 
 | # | track | what it is | length | open in Strudel | sketch | rendered |
@@ -49,10 +57,10 @@ python3 build.py                               # copies music/audio/*.ogg to dis
 \`ffmpeg\`. It drives strudel.cc's own engine in a headless Chrome:
 
 - every layer of a sketch is one \`const name = ...\` line with one \`.gain(x)\`. The layer's name gives it a role (kick,
-  bass, lead, pad, ...; the table is at the top of \`mix.mjs\`), and each role has a target level;
+  bass, lead, arp, ...; the tables are at the top of \`mix.mjs\`), and each role has a target level;
 - a layer is rendered alone over the four bars where it plays the most, measured, and its gain is scaled to its target;
 - the whole track is rendered, and the \`.postgain()\` at the end of the sketch is set so the loudest bar peaks at -1 dBFS;
-- with \`--export\` the track's second pass is rendered to a file, so reverb tails wrap around the loop point.
+- with \`--export\` the track's second pass is rendered to a file, so echoes wrap around the loop point.
 
 After editing a sketch by ear, re-render it with \`--keep\` so the tool leaves your levels alone.
 
@@ -61,12 +69,7 @@ not bundled into the game (it is AGPL-3.0): only the rendered audio is.
 
 ## Where the sounds come from
 
-The chiptune tracks use no samples at all, only Strudel's oscillators (pulse, square, triangle) and white noise.
-
-The dungeon-synth tracks play the samples that ship with Strudel: [VCSL](https://github.com/sgossner/VCSL) (CC0) for the recorders,
-ocarina, harp, psaltery, glass, bells and most of the percussion; General MIDI soundfonts (FluidR3_GM where there is one)
-for the strings, brass, woodwinds, choir, organ, harpsichord and music box; the TR-808 and TR-909 drum machines for the
-kick, toms and ticks; and a few of the Dirt-Samples (crows, wind, insects).
+${sources}
 `;
 writeFileSync(join(DIR, 'README.md'), md);
 console.log(rows.map(r => `${r.f} ${r.len}s ${r.kb}KB link ${r.url.length}`).join('\n'));

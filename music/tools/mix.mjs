@@ -47,10 +47,12 @@ const ROLE = {
 // the same for a sketch whose second line says it is a chiptune: fewer, drier, louder voices, so the levels differ
 const CHIP_TARGET = {
   kick: ['peak', -6], snare: ['peak', -7.5], hat: ['peak', -15], toms: ['peak', -8], crash: ['peak', -13], roll: ['peak', -9], riser: ['rms', -28],
-  bass: ['rms', -18.5], lead: ['rms', -19.5], second: ['rms', -25], arp: ['rms', -27], stabs: ['rms', -24.5], hook: ['rms', -22]
+  bass: ['rms', -18.5], lead: ['rms', -19.5], second: ['rms', -25], arp: ['rms', -27], stabs: ['rms', -24.5], hook: ['rms', -22],
+  riff: ['rms', -23], perc: ['peak', -13]
 };
 const CHIP_ROLE = { kick: 'kick', snare: 'snare', hat: 'hat', crash: 'crash', toms: 'toms', roll: 'roll', riser: 'riser',
-  bass: 'bass', lead: 'lead', shadow: 'second', echo: 'second', arp: 'arp', stabs: 'stabs', box: 'hook' };
+  bass: 'bass', lead: 'lead', shadow: 'second', echo: 'second', arp: 'arp', stabs: 'stabs', box: 'hook',
+  keys: 'hat', stomp: 'toms', fuse: 'riser', blips: 'perc', chime: 'hook', figure: 'riff', anvil: 'perc', picks: 'perc', clock: 'perc', ding: 'perc' };
 
 const LOUD = -17;   // dBFS rms of a rendered track's loudest four bars
 const GAIN = /\.gain\((\d*\.?\d+)\)/g, MASTER = /\n\.postgain\(([\d.]+)\)\s*$/;

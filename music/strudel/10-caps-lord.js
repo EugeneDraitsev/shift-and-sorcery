@@ -1,65 +1,76 @@
 // SHIFT & SORCERY - X - THE CAPS LORD - "ALL CAPS"
-// dungeon synth for a boss: A phrygian dominant (a b-flat c# d e f g), 132 bpm
-// who plays: a church organ racing through a toccata, brass with a fanfare, a full choir, timpani, war drums,
-//            the pulsing bass from chapter I, an organ pedal that never stops, and, whenever the CAPS let go,
-//            the music box from the menu, alone with a heartbeat
-// form (24 bars, 44 s, then it loops), like the fight itself:
-//   4 bars lower case: the music box, the pedal, a heartbeat, a drum roll -> 8 bars ALL CAPS: organ, brass, choir, drums
-//   -> 4 bars lower case again -> 8 bars ALL CAPS, the fanfare an octave up
+// chiptune for a boss: A phrygian dominant (a b-flat c# d e f g), 160 bpm
+// who plays: a galloping crushed bass, a thin pulse hammering each chord against its top note like a toccata,
+//            a lead whose pulse width wobbles and which slides up into every note, its echo, and in ALL CAPS
+//            the same tune doubled an octave lower; chords that buzz, and a kit that doubles its kick for the end
+// form (40 bars, 60 s, then it loops), like the fight itself:
+//   4 bars he appears: four blows, drums -> 8 bars the theme over a gallop -> 8 bars the second theme, the kick on every beat
+//   -> 4 bars a breath: a heartbeat, the menu's hook low down, a roll
+//   -> 16 bars ALL CAPS: both themes again, doubled an octave lower, the kick twice as fast in the last eight
 // ctrl+enter = play / apply changes, ctrl+. = stop
 // to mute a layer, put // in front of its name in stack(...) at the very bottom
-setcpm(132/4)
+setcpm(160/4)
 
-// harmony, as steps of the scale (0 = a, 1 = b flat, -1 = g below). The home chord is A major, and it does not sound happy
-// lower case: A x4 | ALL CAPS: A A Bb Bb Gm Gm Bb A
-const cycle = "<0!2 1!2 -1!2 1 0>"
-const roots = arrange([4, "0"], [8, cycle], [4, "0"], [8, cycle])
-// which bars are ALL CAPS
-const caps = "<0!4 1!8 0!4 1!8>"
-// the fanfare: a up to e, the menu hook's step, as loud as it gets
-const fanfare = "<[0@2 4@2] [5 4 2@2] [1@2 3@2] [5@3 4] [6@2 8@2] [10@3 8] [8 7 5 3] [4@2 7@2]>"
+// harmony, as steps of the scale (0 = a, 1 = b-flat, 3 = d, -1 = g below). One chord per bar
+// theme: A A Bb A | A A Gm Bb     second theme: Dm Bb Gm A | Dm Bb Gm A     opening and breath: A A Bb Bb
+const theme = "<0 0 1 0 0 0 -1 1>"
+const second = "<3 1 -1 0>"
+const roots = arrange([4, "<0 0 1 1>"], [8, theme], [8, second], [4, "<0 0 1 1>"], [8, theme], [8, second])
 
-// --- war drums. Lower case: a heartbeat. ALL CAPS: kick on 1, the "and" of 2, and 4; frame drums in the gaps;
-// a big drum on beat 3. The kick ducks everything on orbit 2 (bass, pedal, choir)
-const beat = "bd ~ ~ bd ~ ~ bd ~"
-const kick = s(arrange([4, "[bd ~ ~ bd] ~ ~ ~"], [8, beat], [4, "[bd ~ ~ bd] ~ ~ ~"], [8, beat])).bank("RolandTR909")
-  .gain(.59).duck(2).duckattack(.14).duckdepth(.8)
-const frame = s("~ framedrum framedrum ~ framedrum framedrum ~ framedrum").n(5).room(.3).gain(6).mask(caps)
-const doom = s("~ ~ bassdrum1 ~").room(.6).roomsize(6).orbit(3).gain(5).mask(caps)
-const ticks = s("hh*16").bank("RolandTR909").velocity("[1 .4 .7 .4]*4").gain(.08).mask(caps)
-const fills = s("<~!3 lt*16 ~!7 [~ ~ lt*8] ~!3 lt*16 ~!7 [~ ~ lt*8]>")
-  .bank("RolandTR909").velocity(saw.range(.3, 1)).gain(.45)
-const riser = s("<~!3 white ~!11 white ~!8>").attack(1).lpf(300).lpenv(4).lpa(1.6).gain(.93)
-const swap = s("<~!3 [~ ~ gm_reverse_cymbal ~] ~!11 [~ ~ gm_reverse_cymbal ~] ~!8>").n(3).room(.5).gain(14)
-const gong = s("<~!4 gong ~!11 gong:3 ~!7>").room(.6).gain(3.5)
-const timp = n("0 ~ ~ ~ ~ ~ 4 ~".add(roots)).scale("A1:phrygian:dominant").s("gm_timpani").n(2).gain(1.2).mask(caps)
+// --- the tunes, in sixteenths. 0 = a, 2 = c#, 4 = e, 7 = the a above; @3 holds a note for three sixteenths, ~ is a rest
+const themeTune = "<[0 ~ 0 1 2@2 1@2 0 ~ 0 1 2@2 4@2] [5@3 4@3 2@2 1@2 2@2 4@4] [5 ~ 5 4 5@2 8@2 5 ~ 5 4 3@2 1@2] [2@3 1@3 0@2 0@4 ~ 0 2 4] [7 ~ 7 8 9@2 8@2 7 ~ 7 8 9@2 11@2] [12@3 11@3 9@2 8@2 9@2 7@4] [10 ~ 10 8 10@2 13@2 10 ~ 10 8 6@2 8@2] [12@3 10@3 8@2 10@2 8@2 5 4 2 1]>"
+const secondTune = "<[10 7 5 7 10 7 5 7 12@4 10@4] [8 5 3 5 8 5 3 5 10@4 8@4] [6 3 1 3 6 3 1 3 8@4 6@4] [7@2 9@2 11@2 9@2 7 8 9 11 9 8 7 4] [12@3 10@3 7@2 10@3 7@3 5@2] [12@3 10@3 8@2 10@3 8@3 5@2] [10@3 8@3 6@2 8@3 6@3 3@2] [4@2 7@2 9@2 11@2 9@4 ~@2 4 7]>"
+const tunes = arrange([4, "~"], [8, themeTune], [8, secondTune], [4, "~"], [8, themeTune], [8, secondTune])
 
-// --- the low end: the pedal never stops, the bass pulses in sixteenths while the CAPS hold
-const pedal = n("0".add(roots)).scale("A1:phrygian:dominant").s("gm_church_organ").n(3).lpf(600).gain(.79).orbit(2)
-const bass = n("[0 0 0 0 0 0 7 0]*2".add(roots)).scale("A1:phrygian:dominant")
-  .s("sawtooth").lpf(sine.range(300, 900).slow(8)).decay(.09).sustain(.25).shape(.3)
-  .velocity("[1 .6 .8 .6]*4").gain(.75).orbit(2).mask(caps)
+// --- drums. The kick is a triangle wave falling two and a half octaves, everything else is noise
+const gallop = "x ~ x x ~ ~ x ~ x ~ x x ~ ~ x x"
+const heartbeat = "x ~ ~ x ~!12"
+const kick = s("triangle").struct(arrange([2, heartbeat], [1, "x ~!7 x ~!7"], [1, "x*4"], [8, gallop], [8, "x*4"], [2, heartbeat], [1, "x*4"], [1, "x*8"], [8, gallop], [8, "x*8"]))
+  .note("a1").penv(30).pdecay(.06).decay(.14).sustain(0).gain(1.4)
+const backbeat = "~!4 x ~!7 x ~!3"
+const snare = s("white").struct(arrange([3, "~"], [1, "~!8 x ~ x ~ x x x x"], [7, backbeat], [1, "~!4 x ~!3 x ~ x ~ x x x x"], [7, backbeat], [1, "~!4 x ~!7 x ~ ~ ~"],
+  [4, "~"], [7, backbeat], [1, "~!4 x ~!3 x ~ x ~ x x x x"], [7, "~!4 x ~!7 x ~ ~ x"], [1, "~!4 x ~!3 x ~ x ~ x ~ ~ ~"]))
+  .coarse(3).decay(.12).sustain(0).hpf(900).gain(1)
+const hat = s("white").struct(arrange([4, "~"], [8, "x*8"], [8, "x*16"], [4, "~"], [16, "x*16"])).velocity("[1 .4 .7 .4]*4").decay(.025).sustain(0).hpf(9000).gain(.45)
+const crash = s("white").struct("<x ~!3 x ~!7 x ~!11 x ~!3 x ~!3 x ~!3 x ~!3>").decay(1).sustain(0).hpf(5000).gain(.44)
+const toms = note("<~ [~@8 a3 a3 e3 e3 c#3 c#3 a2 a2] ~ [~@8 a3 a3 e3 e3 c#3 c#3 a2 a2] ~!15 [~@12 a3 e3 c#3 a2] ~!2 [a3 a3 e3 e3 c#3 c#3 a2 a2 a3 a3 e3 e3 c#3 c#3 a2 a2] ~!8 [~@12 a3 e3 c#3 a2] ~!7 [~@8 a3 a3 e3 e3 c#3 c#3 a2 a2]>")
+  .s("triangle").penv(14).pdecay(.08).decay(.14).sustain(0).gain(1)
+const roll = s("white").struct("<~!23 x*16 ~!16>").velocity(saw.range(.3, 1)).coarse(3).decay(.07).sustain(0).hpf(900).gain(1)
+const riser = s("<~!23 white ~!16>").attack(1.3).hpf(300).hpenv(5).hpa(1.4).gain(.73)
 
-// --- organ, brass and voices. After .scale(), .n(3) picks which recording of the instrument plays: try other numbers
-const toccata = n("[0 4 7 4 2 4 7 4]*2".add(roots)).scale("A3:phrygian:dominant")
-  .s("gm_church_organ").n(3).clip(.9).room(.4).gain(1.4).mask(caps)
-const brass = n(arrange([4, "~"], [8, fanfare], [4, "~"], [8, fanfare.add(7)])).scale("A3:phrygian:dominant")
-  .s("gm_brass_section").n(3).attack(.03).release(.3).room(.5).gain(1)
-const choir = n("[0,2,4,7]".add(roots)).scale("A3:phrygian:dominant")
-  .s("gm_choir_aahs").n(2).attack(.2).release(.5).room(.6).gain(.4).orbit(2).mask(caps)
-const box = n("<[0 ~ 4 ~ ~ ~ 5 ~] [4 ~ ~ ~ ~ ~ ~ ~] [1 ~ 4 ~ ~ ~ 5 ~] [3 ~ ~ ~ 2 ~ ~ ~]>").scale("A5:phrygian:dominant")
-  .s("gm_music_box").n(3).room(.8).roomsize(8).delay(.5).orbit(3).gain(.84).mask("<1!4 0!8 1!4 0!8>")
+// --- the bass: a pulse wave crushed to six bits; it gallops under the theme and runs under the second theme
+const ride = "0 ~ 0 0 0 ~ 0 0 0 ~ 0 0 7 ~ 0 0"
+const run = "0 0 7 0 0 0 7 0 0 0 7 0 0 7 0 7"
+const bass = n(arrange([2, "0@16"], [2, ride], [8, ride], [8, run], [2, "0@16"], [1, "0@8 0@8"], [1, "0 0 0 0 0 0 0 0 1 1 1 1 2 2 4 4"], [8, ride], [8, run]).add(roots)).scale("A1:phrygian:dominant")
+  .s("pulse").pw(.5).lpf(450).lpenv(3.5).lpd(.1).lpq(5).crush(6).decay(.12).sustain(.6).release(.02).gain(1.1)
 
-// --- tape hiss, and the typewriter (wood clicks, a triangle for its bell)
-const hiss = s("pink").hpf(2000).gain(.1)
-const keys = s("woodblock*16").n(irand(10)).degradeBy(.75).hpf(1200).room(.6).delay(.4).orbit(3).gain(1.3).pan(.7)
-const bell = s("<~!3 [~@14 triangles:17 ~]>").room(.8).orbit(3).gain(2.7)
+// --- chords. arp hammers each chord against the note an octave above its root; stabs play its three notes in turn,
+// so fast it buzzes: four blows when he appears, then all through the second theme
+const toccata = "[0 7 4 7 2 7 4 7]*2"
+const arp = n(arrange([4, "~"], [8, toccata], [12, "~"], [8, toccata], [8, "~"]).add(roots)).scale("A3:phrygian:dominant")
+  .s("pulse").pw(.125).decay(.06).sustain(.3).delay(.3).delaytime(.281).delayfeedback(.3).pan(.3).gain(.48)
+const hits = "[[0,2,4]@3 ~]*4"
+const stabs = n(arrange([4, "[0,2,4]@6 ~@10"], [8, "~"], [8, hits], [12, "~"], [8, hits]).add(roots)).arp("[0 1 2]*32").scale("A3:phrygian:dominant")
+  .s("square").pan(.7).gain(.41)
+
+// --- the menu's hook (a up to e), low and crushed, in the breath before ALL CAPS
+const box = n(arrange([20, "~"], [4, "<[0 4 5 4] [0@4 4@4 5@6 ~@2] ~ ~>"], [16, "~"])).scale("A3:phrygian:dominant")
+  .s("triangle").crush(4).decay(.3).sustain(.5).release(.2).delay(.5).delaytime(.281).delayfeedback(.45).gain(.73)
+
+// --- the lead: a pulse wave whose width wobbles four times a second, sliding up two semitones into every note.
+// Its echo is a second channel three sixteenths late; in ALL CAPS a square wave doubles it an octave lower
+const lead = n(tunes).scale("A4:phrygian:dominant")
+  .s("pulse").pw("<.3!24 .5!16>").pwrate(4).pwsweep(.2).penv(2).pattack(.025).attack(.003).decay(.08).sustain(.75).release(.04).vib(6.5).vibmod(.12).gain(1)
+const echo = n(tunes.late(3/16)).scale("A4:phrygian:dominant")
+  .s("pulse").pw(.125).attack(.003).decay(.08).sustain(.6).release(.04).pan(.7).gain(.49)
+const shadow = n(arrange([24, "~"], [8, themeTune], [8, secondTune]).sub(7)).scale("A4:phrygian:dominant")
+  .s("square").attack(.003).decay(.08).sustain(.7).release(.04).pan(.35).gain(.4)
 
 stack(
-  kick, frame, doom, ticks, fills, riser, swap, gong, timp,
-  pedal, bass,
-  toccata, brass, choir, box,
-  hiss, keys, bell
+  kick, snare, hat, crash, toms, roll, riser,
+  bass,
+  arp, stabs, box,
+  lead, echo, shadow
 )
 // master volume: the whole mix should peak just under the ceiling; raise it and the loud bars start to clip
-.postgain(.46)
+.postgain(.62)

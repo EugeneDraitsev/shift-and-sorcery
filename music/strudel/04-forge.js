@@ -1,60 +1,76 @@
 // SHIFT & SORCERY - IV - THE DWARVEN FORGE - "hammer and bellows"
-// dungeon synth, heavy: E phrygian, 100 bpm
-// who plays: hammers on an anvil (3 + 3 + 2), a tuba walking with the kick, trombones chanting on the hammer blows,
-//            a french horn with the dwarves' hymn, a choir, bellows breathing once a bar, the rumble of lava,
-//            war drums, clanking iron, tape hiss, a far-away typewriter
-// form (24 bars, 58 s, then it loops):
-//   4 bars of the empty forge: one anvil, the bellows, the lava, a heartbeat, a drum roll
-//   -> a gong, and 8 bars of the hammer march -> 8 bars with the horn, the trombones and the choir
-//   -> 4 bars with the hymn an octave up, then back to the empty forge
+// chiptune, heavy: E phrygian (e f g a b c d), 124 bpm
+// who plays: hammers on an anvil (two square waves a tritone apart, 3 + 3 + 2), a crushed pulse bass that hits with them,
+//            a full, fat pulse on the lead, low chords that buzz on the hammer blows, a snare of coarse noise,
+//            and the bellows: noise that breathes in before each new section
+// form (32 bars, 62 s, then it loops):
+//   4 bars the anvil and the bass riff -> 8 bars the theme, on the hammer rhythm
+//   -> 8 bars the second theme: the kick on every beat, running arpeggios, the tune an octave higher
+//   -> 4 bars a break: the anvil alone, the menu's hook, a roll -> 8 bars the theme again, with its echo
 // ctrl+enter = play / apply changes, ctrl+. = stop
 // to mute a layer, put // in front of its name in stack(...) at the very bottom
-setcpm(100/4)
+setcpm(124/4)
 
-// harmony, as steps of the E phrygian scale (0 = e, 1 = f, -1 = d below, -2 = c below):
-// empty: Em x4 | then twice: Em Em Em Em C C Dm F | then Em x4
-const roots = arrange([4, "0"], [16, "<0!4 -2!2 -1 1>"], [4, "0"])
-// the tuba's riff: e . . e . . e f
-const riff = "0 ~ ~ 0 ~ ~ 0 1"
-// the horn's hymn. It opens with e up to b, the same step as the menu hook
-const tune = "<[0@2 4@2] [5@3 4] [3@2 2@2] [1@2 0@2] [2@2 5@2] [4@3 3] [3@2 5@2] [4@2 1@2]>"
+// harmony, as steps of the scale (0 = e, 1 = f, 2 = g, 3 = a, -1 = d below, -2 = c below). One chord per bar
+// theme: Em Em F Em | Em Em G F     second theme: Am Am G F | Am Am C Dm     break: Em Em F F
+const theme = "<0 0 1 0 0 0 2 1>"
+const second = "<3 3 2 1 3 3 -2 -1>"
+const roots = arrange([4, "0"], [8, theme], [8, second], [4, "<0 0 1 1>"], [8, theme])
 
-// --- war drums. Two bars of nothing, two bars of heartbeat, then the march: kick on 1, the "and" of 2, and 4;
-// a big drum on beat 3. The kick ducks everything on orbit 2 (tuba, sub, trombones, choir)
-const kick = s(arrange([2, "~"], [2, "[bd ~ ~ bd] ~ ~ ~"], [20, "bd ~ ~ bd ~ ~ bd ~"])).bank("RolandTR909")
-  .gain(.59).duck(2).duckattack(.16).duckdepth(.8)
-const doom = s("~ ~ bassdrum1 ~").room(.6).roomsize(6).orbit(3).gain(5).mask("<0!4 1!20>")
-const anvil = s("anvil ~ ~ anvil ~ ~ anvil ~").n("0 0 0 3 3 3 5 5").lpf("<1500!4 9000!20>").room(.5).gain(3.4)
-const clank = s("~ ~ brakedrum ~ ~ ~ ~ brakedrum").n("<2 7 11 5>").degradeBy(.4).room(.5).gain(.44).mask("<0!4 1!20>")
-const fills = s("<~!3 lt*16 ~!7 [~ ~ ~ lt*4] ~!7 [~ ~ ~ lt*4] ~!3 [~ ~ ~ lt*4]>")
-  .bank("RolandTR909").velocity(saw.range(.3, 1)).gain(.51)
-const gong = s("<~!4 gong ~!19>").room(.6).gain(3.5)
-const timp = note("<~!4 e2 ~!7 e2 ~!7 e2 ~!3>").s("gm_timpani").gain(1.2)
+// --- the tunes, in sixteenths. 0 = e, 4 = b, 7 = the e above; @3 holds a note for three sixteenths, ~ is a rest
+const themeTune = "<[4@3 4@3 2@2 0@3 2@3 4@2] [7@3 4@3 2@2 4@6 ~@2] [5@3 5@3 3@2 1@3 3@3 5@2] [4@3 2@3 0@2 0@4 ~ 0 2 4] [7@3 7@3 4@2 2@3 4@3 7@2] [9@3 7@3 4@2 7@6 ~@2] [9@3 6@3 4@2 6@3 9@3 11@2] [10@3 8@3 5@2 8@2 5@2 3 1 0 -1]>"
+const secondTune = "<[7 7 ~ 7 10@2 7@2 5 5 ~ 5 7@2 3@2] [7 7 ~ 7 10@2 12@2 10@4 7@4] [6 6 ~ 6 9@2 6@2 4 4 ~ 4 6@2 2@2] [5 5 ~ 5 8@2 10@2 8@4 5@4] [12@3 10@3 7@2 10@3 7@3 5@2] [12@3 10@3 12@2 14@6 ~@2] [14@3 12@3 9@2 12@3 9@3 7@2] [13@3 10@3 8@2 10 8 6 8 6 3 1 0]>"
 
-// --- the forge itself: bellows breathing in once a bar, lava under the floor
-const bellows = s("white").attack(1.2).release(.3).lpf(500).gain(1)
-const rumble = s("brown").lpf(150).gain(2.2)
+// --- drums. The kick is a triangle wave falling two and a half octaves and lands on the hammer blows (3 + 3 + 2)
+const hammer = "x ~ ~ x ~ ~ x ~ x ~ ~ x ~ ~ x ~"
+const kick = s("triangle").struct(arrange([2, "~"], [10, hammer], [8, "x*4"], [2, "x ~!15"], [1, "x*4"], [1, "x*8"], [8, hammer]))
+  .note("e1").penv(30).pdecay(.08).decay(.2).sustain(0).gain(1.7)
+// the snare is noise at a low sample rate, the way an old console made it
+const backbeat = "~!4 x ~!7 x ~!3"
+const snare = s("white").struct(arrange([3, "~"], [1, "~!8 x ~ ~ x ~ ~ x x"], [7, backbeat], [1, "~!4 x ~!3 x ~ ~ x ~ ~ x x"],
+  [7, backbeat], [1, "~!4 x ~!7 x ~ ~ ~"], [4, "~"], [7, backbeat], [1, "~!4 x ~!3 x ~ ~ x ~ ~ x x"]))
+  .coarse(5).decay(.18).sustain(0).hpf(500).gain(1.1)
+const hat = s("white").struct(arrange([12, "x*8"], [8, "x*16"], [4, "~"], [8, "x*8"])).velocity("[1 .4 .7 .4]*4").decay(.03).sustain(0).hpf(9000).gain(.45)
+const crash = s("white").struct("<~!4 x ~!7 x ~!11 x ~!7>").decay(1).sustain(0).hpf(5000).gain(.44)
+const toms = note("<~!11 [~@8 e3 e3 b2 b2 g2 g2 e2 e2] ~!7 [~@12 e3 b2 g2 e2] ~!11 [~@8 e3 e3 b2 b2 g2 g2 e2 e2]>")
+  .s("triangle").penv(14).pdecay(.1).decay(.18).sustain(0).gain(1.1)
+const roll = s("white").struct("<~!22 x*8 x*16 ~!8>").velocity(saw.range(.2, 1).slow(2)).coarse(5).decay(.09).sustain(0).hpf(700).gain(1.1)
+// the bellows breathe in
+const riser = s("<~!3 white ~!7 white ~!7 white ~!3 white ~!8>").attack(1.6).hpf(200).hpenv(4).hpa(1.8).gain(.92)
 
-// --- brass. After .scale(), .n(1) picks which recording of the instrument plays: try other numbers
-const tuba = n(riff.add(roots)).scale("E2:phrygian").s("gm_tuba").clip(.7).gain(1.2).orbit(2).mask("<0!4 1!20>")
-const sub = n("0".add(roots)).scale("E2:phrygian").s("sine").gain(.66).orbit(2).mask("<0!4 1!20>")
-const chant = n("[0,4] ~ ~ [0,4] ~ ~ [0,4] ~".add(roots)).scale("E3:phrygian")
-  .s("gm_trombone").n(2).clip(.6).room(.4).gain(.66).orbit(2).mask("<0!12 1!12>")
-const lead = arrange([12, "~"], [8, tune], [4, tune.add(7)])
-const horn = n(lead).scale("E3:phrygian").s("gm_french_horn").n(1).attack(.05).release(.4).room(.6).gain(.94)
-const choir = n("[0,2,4]".add(roots)).scale("E3:phrygian")
-  .s("gm_choir_aahs").n(2).attack(.3).release(.6).room(.6).gain(.39).orbit(2).mask("<0!12 1!12>")
+// --- the anvil: two square waves a tritone apart ring like struck iron
+const blows = "[e6,a#6] ~ ~ [e6,a#6] ~ ~ [b5,f6] ~ [e6,a#6] ~ ~ [e6,a#6] ~ ~ [b5,f6] [b5,f6]"
+const anvil = note(arrange([4, blows], [16, "~"], [4, blows], [8, "[e6,a#6] ~!5 [b5,f6] ~!9"]))
+  .s("square").decay(.07).sustain(0).hpf(2000).pan(.6).gain(.33)
 
-// --- tape hiss, and the typewriter far away (wood clicks, a triangle for its bell)
-const hiss = s("pink").hpf(2000).gain(.1)
-const keys = s("woodblock*16").n(irand(10)).degradeBy(.8).hpf(1200).room(.6).delay(.4).orbit(3).gain(1.3).pan(.7)
-const bell = s("<~!7 [~@14 triangles:17 ~]>").room(.8).orbit(3).gain(2)
+// --- the bass: a pulse wave crushed to six bits, long notes on the hammer blows; in the second theme it runs
+const riff = "0@3 0@3 0@2 0@3 0@3 7 6"
+const run = "0 0 7 0 0 7 0 0 0 0 7 0 0 7 0 7"
+const bass = n(arrange([12, riff], [8, run], [3, "0@16"], [1, "0@3 0@3 0@2 0 0 2 2 4 4 6 6"], [8, riff]).add(roots)).scale("E2:phrygian")
+  .s("pulse").pw(.5).lpf(420).lpenv(3.5).lpd(.14).lpq(5).crush(6).clip(.9).decay(.15).sustain(.6).release(.03).gain(1.2)
+
+// --- chords: on the hammer blows a low fifth buzzes (root, fifth, octave in turn); in the second theme a thin pulse runs
+const stabs = n(arrange([4, "~"], [8, "[[0,4,7]@2 ~ [0,4,7]@2 ~ [0,4,7] ~]*2"], [12, "~"], [8, "[[0,4,7]@2 ~ [0,4,7]@2 ~ [0,4,7] ~]*2"]).add(roots)).arp("[0 1 2]*32").scale("E3:phrygian")
+  .s("square").pan(.7).gain(.44)
+const arp = n(arrange([12, "~"], [8, "[0 2 4 7 9 7 4 2]*2"], [12, "~"]).add(roots)).scale("E4:phrygian")
+  .s("pulse").pw(.125).decay(.08).sustain(.3).delay(.35).delaytime(.363).delayfeedback(.35).pan(.3).gain(.47)
+
+// --- the menu's hook (e up to b) on a triangle wave, in the break
+const box = n(arrange([20, "~"], [4, "<[0 4 5 4] [2 4 5 7] [1 3 5 3] [1@4 3@4 5@6 ~@2]>"], [8, "~"])).scale("E4:phrygian")
+  .s("triangle").decay(.3).sustain(.4).release(.2).delay(.5).delaytime(.363).delayfeedback(.4).gain(.64)
+
+// --- the lead: a full pulse wave, a little crushed; its echo is a second, quieter channel three sixteenths late
+const lead = n(arrange([4, "~"], [8, themeTune], [8, secondTune], [4, "~"], [8, themeTune])).scale("E4:phrygian")
+  .s("pulse").pw("<.5!12 .25!8 .5!12>").crush(7).attack(.004).decay(.1).sustain(.75).release(.05).vib(5.5).vibmod(.1).gain(1.1)
+const echo = n(arrange([12, "~"], [8, secondTune], [4, "~"], [8, themeTune]).late(3/16)).scale("E4:phrygian")
+  .s("pulse").pw(.125).attack(.004).decay(.1).sustain(.6).release(.05).pan(.3).gain(.53)
 
 stack(
-  kick, doom, anvil, clank, fills, gong, timp,
-  bellows, rumble,
-  tuba, sub, chant, horn, choir,
-  hiss, keys, bell
+  kick, snare, hat, crash, toms, roll, riser,
+  anvil,
+  bass,
+  stabs, arp, box,
+  lead, echo
 )
 // master volume: the whole mix should peak just under the ceiling; raise it and the loud bars start to clip
-.postgain(.47)
+.postgain(.55)
