@@ -21,7 +21,7 @@ for (let i = 0; i < argv.length; i++) { const a = argv[i]; if (a.startsWith('--'
 const cmd = pos[0] || 'screens';
 const DIST = path.resolve(opt.dist || 'dist'), OUT = path.resolve(opt.out || 'shots');
 fs.mkdirSync(OUT, { recursive: true });
-const URL_ = 'file://' + path.join(DIST, 'index.html');
+const URL_ = 'file://' + path.join(DIST, 'index.html') + '?fixedres';
 
 async function boot(mobile) {
   const exe = fs.existsSync('/opt/pw-browsers/chromium') ? undefined : undefined;

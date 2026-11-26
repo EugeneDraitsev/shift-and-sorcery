@@ -3,10 +3,10 @@
 A Hotline-Miami-style fantasy action game for **GitHub Game Off 2026** (theme: **SHIFT**), drawn entirely in text.
 
 The CAPS LORD and his Symbol Horde have taken the lowercase world. You are one small letter: **a**, **b** or **c**.
-**Hold ⇧ SHIFT** and you become a CAPITAL: the Assassin blink-strikes, the Barbarian goes berserk. The Conjurer is the
-mage: for **c**, holding ⇧ opens her **spellbook**: the world all but stops and the book lists every spell she knows,
-what it does and what it costs. **Type a spell's word** (FIRE, ZAP, ICE, WARP…) and **let go**: the spell lands at the
-cursor (or around her), exactly where the preview showed while she was typing.
+There is one rule: **hold ⇧ SHIFT to become a CAPITAL, let go to unleash it.** The Assassin's time crawls and she
+blink-strikes through the aim when you let go; the Barbarian goes berserk and quakes the ground when you let go; the
+Conjurer holds up her pen and the spell **writes itself**, letter by letter (Z·A·P, then F·I·R·E, I·C·E, B·O·O·M,
+V·O·I·D): let go and the last word finished is cast.
 
 Everything on screen is glyphs. A WebGL2 shader re-renders each level every frame as an ASCII grid: the tile map is a
 heightfield that the view ray is marched through, so walls, crystal, furniture and stone letters stand up in 2.5D with
@@ -16,49 +16,43 @@ decals and bloom. Monsters are fat outlined letters, roguelike-style. No images.
 WebAudio; the soundtrack is dungeon synth written as code (see [Music](#music)).
 
 ## Play
-Serve `dist/` over http (`python -m http.server --directory dist`, or the deployed site) and open it in a desktop
-browser with WebGL2 (mouse + keyboard). Opening `dist/index.html` straight from the disk works too, but a browser will
-not load the music files from `file://`, so the game falls back to its old synthesized soundtrack. The main menu has **play**, **chapters** and
-the **music** and **sounds** volume sliders; Esc in a chapter pauses (resume, restart, chapters, main menu, the same
-sliders). Volumes are remembered.
+Serve `dist/` over http (`python -m http.server --directory dist`, or the deployed site) and open it in a browser with
+WebGL2, on a computer (keyboard + mouse) or a phone (touch). Opening `dist/index.html` straight from the disk works too, but a
+browser will not load the music files from `file://`, so the game falls back to its old synthesized soundtrack. The splash
+is one action (hold ⇧ / tap); chapters and the music and sound sliders sit in its corners. Esc (or II on a phone) pauses.
+Volumes and best grades are remembered.
 
-| | |
-|---|---|
-| WASD | move |
-| mouse | aim: the crosshair's brackets snap round the foe under it, `[ g ]` |
-| click | attack |
-| Space / right click | roll (i-frames) |
-| hold ⇧ Shift (or Q) | a, b: CAPITAL form while held · c: open the spellbook, the world all but stops and every key types |
-| c: let go of ⇧ (or click / Space / Enter) | cast the spell typed · Backspace undoes a letter · Esc closes the book |
-| R | instant restart |
-| Esc | pause |
+| keyboard + mouse | phone | |
+|---|---|---|
+| WASD | left thumb: a floating stick | move |
+| mouse | right thumb: a floating stick (aim-assist snaps to foes) | aim |
+| click (hold to keep striking) | right stick: drag strikes, a tap strikes the nearest foe | strike |
+| Space / right click | » | roll (i-frames) |
+| hold ⇧ Shift (or Q) | hold ⇧ and drag it to aim | CAPITAL |
+| let go of ⇧ | let go of ⇧ | unleash: blink-strike · quake · cast |
+| R | II → restart | restart |
 
-Typed letters follow your keyboard layout; movement follows key position. Everything CAPITAL runs on mana: for a and b it
-drains while you hold ⇧; c pays per spell. Mana regenerates in lowercase, and kills (steel more than spells) refill it.
+Being CAPITAL runs on mana: for a and b it drains while you hold ⇧, for c each spell costs its price. Mana regenerates in
+lowercase, and kills (steel more than spells) refill it.
 
-**a → A · ASSASSIN.** Dagger; slashes bat arrows back. → Blink-strike: time crawls, click to flash through everything on a line.
-**b → B · BARBARIAN.** Throws a fan of axes (hatchets). → Berserk: huge, arrow-proof, walks through foes and walls, click to quake the ground.
-**c → C · CONJURER.** Crescent moon-blade that flies back to her. → The spellbook (below).
+**a → A · ASSASSIN.** Dagger; slashes arrows back. ⇧: time crawls; let go to flash through everything between you and the aim (a click while holding blinks at once and chains).
+**b → B · BARBARIAN.** Throws a fan of axes. ⇧: berserk, huge, arrow- and blade-proof, crushes foes and smashes walls (not blast-proof); let go to quake the ground.
+**c → C · CONJURER.** Crescent moon-blade that flies back to her. ⇧: the world all but stops and the spell writes itself (below).
 
-## The Conjurer's spellbook
-Hold ⇧: the book opens at the bottom of the screen. Type a spell's word; a letter that leads to no spell is refused (it
-costs nothing), the spells still possible stay lit, a finished word turns gold, and the floor shows where the spell will
-land. Let go of ⇧ to cast. An unfinished word fizzles for free; only a cast spell costs mana. The breath bar under the
-book is how long the world waits for you. While she walks, the strip at the bottom lists the words she knows, lit when
-she can pay for them. She learns spells as the story goes:
+## The Conjurer's spells
+Hold ⇧: the world nearly stops, she can still walk, and her pen writes the words she knows and can pay for, cheapest
+first. A finished word burns over her head and the floor shows where it will land; let go to cast it. A quick tap casts
+ZAP; a click casts at once; Esc or right click puts the pen down for free. She learns words as the story goes:
 
 | word | learnt in | mana | what it does |
 |---|---|---|---|
+| ZAP | I | 15 | lightning hits the foe nearest the aim and jumps foe to foe |
 | FIRE | I | 25 | a ring of fire rolls out around her |
-| ZAP | I | 25 | lightning hits the foe nearest the cursor and jumps foe to foe |
-| ICE | II | 35 | freezes every foe in sight; arrows in the air shatter |
-| WARP | III | 15 | teleport to the cursor, knocking back whoever is there |
-| WALL | IV | 20 | a stone cage rises at the cursor, crushing what stood on its walls |
-| BOOM | V | 40 | a falling star at the cursor |
-| STOP | VII | 45 | the world stops for a few seconds, she does not |
-| VOID | VIII | 45 | a black hole at the cursor pulls everything in, then bursts |
+| ICE | II | 30 | freezes every foe in sight; arrows in the air shatter |
+| BOOM | IV | 35 | a falling star at the aim |
+| VOID | VIII | 45 | a black hole at the aim pulls everything in, then bursts |
 
-In the CAPS LORD's fight, CAPS LOCK jams the book: stuck CAPITAL, her maw inhales arrows, click bites, and they are spat
+In the CAPS LORD's fight, CAPS LOCK jams her pen: stuck CAPITAL, her maw inhales arrows, click bites, and they are spat
 back when she shrinks again.
 
 ## Ten chapters, ten mechanics, ten foes
@@ -73,7 +67,7 @@ back when she shrinks again.
 | VII | THE TEMPLE OF HOURS | time moves only when you move, strike or cast | `d` dire wolf |
 | VIII | THE CRUMBLING MINES | cracked floor crumbles into chasms | `O` ogre (3 hits or one chasm) |
 | IX | THE HAUNTED SCRIPTORIUM | wraiths are invisible in lowercase, ⇧ reveals them | `W` wraith (through shelves) |
-| X | THE CAPS LORD | the lich toggles CAPS LOCK: you are stuck CAPITAL, spelling is jammed, hold ⇧ to be lowercase and hurt it | the CAPS LORD |
+| X | THE CAPS LORD | the lich toggles CAPS LOCK: you are stuck CAPITAL and spells are jammed, hold ⇧ to be lowercase and hurt it | the CAPS LORD |
 
 ## Build
 ```
@@ -110,10 +104,21 @@ Cloudflare Pages, https://shift-and-sorcery.pages.dev:
 - by hand: `npm install && npm run deploy` (Cloudflare keys in `.env`, see `.env.example`) or Actions → Build and deploy → Run workflow
   (`npm run gh:secrets` copies the two Cloudflare keys from `.env` into the repository secrets it needs);
 - `npm run verify:deployment [url]` checks a deployment serves the game and every music track (and, with `dist/` built, exactly the local build).
-Source: `src/00_util.js … 10_main.js` (renderer in `02_gl.js`, AI in `08_enemies.js`, spelling in `09_magic.js`),
-`src/template.html` (UI/CSS). `tools/test.py`, `tools/mech.py` and `tools/words.py` are headless Playwright smoke and
-mechanics tests (they expect the paths of the sandbox they were written in); `tools/test-music.mjs` plays through the menu
-and every chapter in a headless Chrome and checks the right track is looping; `window.__SH` exposes debug hooks (`play`,
-`god`, `sim`, `spell`, `lock`, `aimFoe`, `capital`, `state`…).
+Source: `src/00_util.js … 11_touch.js` (renderer in `02_gl.js`, AI in `08_enemies.js`, the Conjurer's spells in `09_magic.js`,
+phone controls in `11_touch.js`), `src/template.html` (UI/CSS).
+
+## Playtesting
+`tools/playtest.mjs` drives the built game in a headless Chromium (Playwright, software WebGL) through `window.__SH`:
+```
+node tools/playtest.mjs screens [--mobile]          # every menu screen, desktop or a phone with touch
+node tools/playtest.mjs shots 4 c --every 1.2       # a bot plays chapter V as the Conjurer, a screenshot every 1.2 s
+node tools/playtest.mjs bot all all --runs 4        # the bot plays every chapter with every letter: clears, times, grades, causes of death
+node tools/playtest.mjs mech                        # mechanics checks (pass/fail)
+node tools/playtest.mjs touch                       # real touch events on a phone viewport: sticks and the ⇧ button
+node tools/playtest.mjs eval "<js>" --shot name     # anything else
+```
+The bot reads bullet paths and blast rings, so it dodges better than a person and plans worse; treat its numbers as a
+difficulty signal. `tools/test-music.mjs` plays through the menu and every chapter and checks the right track is looping.
+`window.__SH` exposes debug hooks (`play`, `god`, `sim`, `freeze`, `shiftKey`, `lock`, `tp`, `state`…).
 
 Fonts: JetBrains Mono and Noto Sans Runic, SIL Open Font License 1.1, embedded.

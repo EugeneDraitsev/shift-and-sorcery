@@ -396,7 +396,7 @@ function texNew(w, h, filter, data) {
 }
 function fbFor(tex) { const gl = R.gl, f = gl.createFramebuffer(); gl.bindFramebuffer(gl.FRAMEBUFFER, f); gl.framebufferTexture2D(gl.FRAMEBUFFER, gl.COLOR_ATTACHMENT0, gl.TEXTURE_2D, tex, 0); gl.bindFramebuffer(gl.FRAMEBUFFER, null); return f; }
 function glResize() {
-  const gl = R.gl; const dpr = Math.min(window.devicePixelRatio || 1, 2);
+  const gl = R.gl; const dpr = Math.min(window.devicePixelRatio || 1, 2) * (R.scale || 1);   // R.scale: dynamic resolution (10_main.js lowers it when frames run long)
   let w = Math.max(64, Math.floor(innerWidth * dpr)), h = Math.max(64, Math.floor(innerHeight * dpr));
   const s = Math.min(1, Math.sqrt((2560 * 1440) / (w * h))); w = Math.floor(w * s); h = Math.floor(h * s);
   R.dpr = dpr * s;

@@ -110,7 +110,8 @@ function toTitle() {   // the main menu, over a drifting view of chapter I
   G.state = 'title'; G.paused = false; G.inc = null; loadLevel(0); logoBuild(); LOGO.t = 1.6; LOGO.i = -1;
   show('title'); volSync(); if (AU.on && (!MUS.on || MUS.cfg !== MENU_MUSIC)) musPlay(MENU_MUSIC);
 }
-function startGame() { if (G.state !== 'title') return; auInit(); musPlay(MENU_MUSIC); SFX.shiftOn(); flash(0.25, [1, 0.85, 0.5]); toSelect(); }
+function goFull() { if (!IN.touch || document.fullscreenElement) return; try { const p = document.documentElement.requestFullscreen({ navigationUI: 'hide' }); if (p && p.then) p.then(() => { try { screen.orientation.lock('landscape').catch(() => { }); } catch (e) { } }).catch(() => { }); } catch (e) { } }
+function startGame() { if (G.state !== 'title') return; goFull(); auInit(); musPlay(MENU_MUSIC); SFX.shiftOn(); flash(0.25, [1, 0.85, 0.5]); toSelect(); }
 function toSelect() { G.state = 'select'; musPreload(LEVELS[Math.max(0, LEVELS.findIndex((_, k) => !G.done[k]))].music); show('select'); document.querySelectorAll('.char').forEach(el => el.classList.toggle('sel', el.dataset.c === G.char)); }
 function choose(c) { G.char = c; store.set('char', c); auInit(); SFX.shiftOn(); playNext(); }
 function toIssues() {
@@ -367,9 +368,19 @@ function render() {
   });
 }
 let last = performance.now(), errs = 0;
+// dynamic resolution: if frames keep running long (a phone, an old laptop), render fewer pixels; the glyphs stay crisp enough
+const PERF = { ema: 1 / 60, t: 0, fixed: /fixedres/.test(location.search) };
+function perfTick(dt) {
+  if (PERF.fixed || G.state !== 'play' || dt > 0.25) return;
+  PERF.ema = lerp(PERF.ema, dt, 0.05); PERF.t += dt; if (PERF.t < 2) return; PERF.t = 0;
+  const s = R.scale || 1;
+  if (PERF.ema > 1 / 42 && s > 0.5) { R.scale = Math.max(0.5, s * 0.85); glResize(); }
+  else if (PERF.ema < 1 / 58 && s < 1) { R.scale = Math.min(1, s * 1.08); glResize(); }
+}
 function loop(now) {
   requestAnimationFrame(loop);
-  let rdt = (now - last) / 1000; last = now; rdt = clamp(rdt, 0, 1 / 20);
+  let rdt = (now - last) / 1000; last = now;
+  perfTick(rdt); rdt = clamp(rdt, 0, 1 / 20);
   try {
     G.time += rdt; musTick(); MUS.beat *= Math.exp(-rdt * 7);
     padUpdate(rdt); logoTick(rdt);
