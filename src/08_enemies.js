@@ -1,0 +1,610 @@
+// ===== enemies (the symbol mob), bullets, doors, barrels, explosions, boss =====
+const EDEF = {
+  thug: { g: 'g', name: 'goblin', col: hex('#86e05a'), r: 0.36, spd: 4.7, hp: 1, size: 2.3, score: 100 },
+  gunner: { g: 's', name: 'skeleton archer', col: hex('#efe6cf'), r: 0.37, spd: 3.3, hp: 1, size: 2.3, score: 150 },
+  watch: { g: 'h', name: 'hobgoblin', col: hex('#ff9a3c'), r: 0.37, spd: 3.0, hp: 1, size: 2.4, score: 150 },
+  split: { g: 'J', name: 'jelly', col: hex('#b6ff4f'), r: 0.38, spd: 4.1, hp: 1, size: 2.5, score: 150 },
+  roller: { g: 'j', name: 'jellyling', col: hex('#dcff8a'), r: 0.27, spd: 8, hp: 1, size: 1.9, score: 60 },
+  shield: { g: 'K', name: 'knight', col: hex('#a9c4f0'), r: 0.42, spd: 3.0, hp: 1, size: 2.6, score: 200 },
+  bomber: { g: 'i', name: 'fire imp', col: hex('#ff6a2a'), r: 0.35, spd: 6.2, hp: 1, size: 2.4, score: 150 },
+  dasher: { g: 'd', name: 'dire wolf', col: hex('#d0aa80'), r: 0.37, spd: 2.4, hp: 1, size: 2.5, score: 200 },
+  heavy: { g: 'O', name: 'ogre', col: hex('#c8a85a'), r: 0.52, spd: 2.9, hp: 3, size: 3.2, score: 400 },
+  ghost: { g: 'W', name: 'wraith', col: hex('#c0a8ff'), r: 0.4, spd: 2.5, hp: 1, size: 2.8, score: 250 },
+  boss: { g: 'L', name: 'the CAPS LORD', col: hex('#ffffff'), r: 1.5, spd: 0, hp: 40, size: 1, score: 5000 }
+};
+const NOSPLIT = new Set(['shred', 'squish', 'pit', 'explode', 'crush', 'chomp', 'pound', 'dash']);
+const PIERCE = new Set(['dash', 'crush', 'pound', 'spit', 'explode', 'shred', 'squish', 'pit', 'chomp', 'bite', 'teamkill', 'fire', 'ice', 'zap', 'arcane', 'stone', 'shatter']);
+const AI = {};
+
+function spawnEnemy(k, x, y) {
+  const d = EDEF[k];
+  const e = { kind: k, x, y, vx: 0, vy: 0, r: d.r, hp: d.hp, spd: d.spd, g: d.g, size: d.size, ang: rnd(-PI, PI), state: 'idle', t: 0, cd: rnd(0.2, 0.8), wind: 0, stun: 0, dead: false, flash: 0, seeP: false, lastSeen: 99, lkx: x, lky: y, react: 0.3, aim: 0, burst: 0, bt: 0, susp: 0, fuse: 0, arm: 0, dashT: 0, dashA: 0, aimT: 0, recover: 0, vis: false, pat: chance(0.5) ? 'walk' : 'idle', pdir: pick([0, PI / 2, PI, -PI / 2]), patT: rnd(2, 5), lookT: rnd(1, 3), tang: 0, bob: rnd(0, TAU), fall: 0, deadT: 0, rotD: 0, pool: false, gone: false, stagger: 0, spin: 0, id: G.eid++ };
+  e.tang = e.ang;
+  if (k === 'watch') e.pat = 'walk';
+  if (k === 'dasher' || k === 'heavy') e.pat = 'idle';
+  if (k === 'roller') { e.state = 'chase'; e.life = 9; e.bounce = 0.6; }
+  G.enemies.push(e); return e;
+}
+function setState(e, s) { e.state = s; e.t = 0; e.wind = 0; e.aim = 0; }
+function alertE(e) {
+  if (e.dead || e.state === 'alert' || e.state === 'chase' || e.state === 'stun') return;
+  setState(e, 'alert'); e.react = rnd(0.24, 0.42) * (e.kind === 'gunner' || e.kind === 'watch' ? 1.35 : 1) * (e.kind === 'bomber' ? 0.5 : 1);
+  bubble(e, '!', RED4, 0.8); SFX.alert(); if (e.kind === 'bomber') e.fuse = 3.4;
+}
+function stun(e, t, ice = false) {
+  if (e.dead || e.kind === 'boss' || e.kind === 'ghost' || (e.kind === 'roller' && !ice)) return;
+  e.state = 'stun'; e.stun = Math.max(e.stun, t); e.wind = 0; e.aim = 0; e.burst = 0; e.dashT = 0; e.aimT = 0; e.ice = ice || (e.ice && e.stun > 0);
+}
+function canSee(e) {
+  if (!P.alive) return false;
+  const dx = P.x - e.x, dy = P.y - e.y, d = Math.hypot(dx, dy);
+  const range = e.kind === 'watch' ? 10 : (G.L.blind ? 9 : 12.5); if (d > range) return false;
+  const close = d < 2.2;
+  if (!close && Math.abs(angN(Math.atan2(dy, dx) - e.ang)) > (e.kind === 'watch' ? 0.48 : 1.2)) return false;
+  if (G.L.blind && !close && e.kind !== 'watch' && P.lit < 0.4) return false;
+  return los(e.x, e.y, P.x, P.y);
+}
+function sense(e, dt) {
+  if (e.state === 'stun' || e.dead) return;
+  e.seeP = canSee(e);
+  if (e.kind === 'watch' && (e.state === 'idle' || e.state === 'search')) {
+    const d = dist(e.x, e.y, P.x, P.y);
+    if (e.seeP) { e.susp += dt * (1.3 + 4 / Math.max(1, d)); e.tang = Math.atan2(P.y - e.y, P.x - e.x); e.vx *= 0.9; e.vy *= 0.9; e.ang = angTo(e.ang, e.tang, dt * 2.5); }
+    else e.susp = Math.max(0, e.susp - dt * 0.3);
+    if (e.susp > 1) alertE(e); else if (e.susp > 0.25 && !e.qs) { e.qs = true; bubble(e, '?', YEL, 0.9); SFX.susp(); }
+    if (e.susp < 0.05) e.qs = false;
+  } else if (e.seeP && (e.state === 'idle' || e.state === 'search')) alertE(e);
+  if (e.seeP) { e.lastSeen = 0; e.lkx = P.x; e.lky = P.y; } else e.lastSeen += dt;
+  if (e.state === 'chase' && e.lastSeen > 5 && !G.L.boss) setState(e, 'search');
+}
+function noise(x, y, r) {
+  for (const e of G.enemies) {
+    if (e.dead || e.kind === 'boss' || e.kind === 'ghost' || e.kind === 'roller') continue;
+    if (e.state !== 'idle' && e.state !== 'search') continue;
+    const d = dist(x, y, e.x, e.y); if (d > r) continue;
+    e.lkx = x; e.lky = y;
+    if (d < r * 0.4 && los(e.x, e.y, x, y)) alertE(e); else { setState(e, 'search'); e.tang = Math.atan2(y - e.y, x - e.x); if (!e.qs) { bubble(e, '?', YEL, 0.7); e.qs = true; } }
+  }
+}
+function clearLine(x0, y0, x1, y1) { const dx = x1 - x0, dy = y1 - y0, n = Math.ceil(Math.hypot(dx, dy) * 3); for (let i = 1; i < n; i++) { const t = i / n; if (!walkAI(x0 + dx * t, y0 + dy * t)) return false; } return true; }
+function chase(e, sp, dt) {
+  const dx = P.x - e.x, dy = P.y - e.y, d = Math.hypot(dx, dy) || 1;
+  let mx = dx / d, my = dy / d;
+  if (!(e.seeP && d < 12 && clearLine(e.x, e.y, P.x, P.y))) { const f = flowDir(e); if (f) { mx = f[0]; my = f[1]; } }
+  e.vx = smooth(e.vx, mx * sp, 8, dt); e.vy = smooth(e.vy, my * sp, 8, dt);
+}
+function faceP(e, rate, dt) { e.ang = angTo(e.ang, Math.atan2(P.y - e.y, P.x - e.x), rate * dt); }
+function faceMove(e, rate, dt) { if (Math.hypot(e.vx, e.vy) > 0.4) e.ang = angTo(e.ang, Math.atan2(e.vy, e.vx), rate * dt); }
+function wander(e, dt) {
+  if (e.pat === 'walk') {
+    const sp = e.kind === 'watch' ? 1.7 : 1.4;
+    e.vx = smooth(e.vx, Math.cos(e.pdir) * sp, 6, dt); e.vy = smooth(e.vy, Math.sin(e.pdir) * sp, 6, dt);
+    e.ang = angTo(e.ang, e.pdir, dt * 3.5); e.patT -= dt;
+    const ax = e.x + Math.cos(e.pdir) * (e.r + 0.5), ay = e.y + Math.sin(e.pdir) * (e.r + 0.5);
+    if (!walkAI(ax, ay) || tt(ax, ay) === T.CONV || e.patT <= 0) { e.pdir += pick([PI / 2, -PI / 2, PI]); e.patT = rnd(2, 5); }
+  } else {
+    const k = Math.exp(-dt * 8); e.vx *= k; e.vy *= k; e.lookT -= dt;
+    if (e.lookT <= 0) { e.lookT = rnd(1.2, 3.2); e.tang = e.ang + rnd(-1.8, 1.8); }
+    e.ang = angTo(e.ang, e.tang, dt * 2.2);
+  }
+}
+function search(e, dt) {
+  const dx = e.lkx - e.x, dy = e.lky - e.y, d = Math.hypot(dx, dy);
+  if (d > 0.8 && e.t < 4) { e.vx = smooth(e.vx, dx / d * e.spd * 0.6, 6, dt); e.vy = smooth(e.vy, dy / d * e.spd * 0.6, 6, dt); faceMove(e, 6, dt); }
+  else { wander(e, dt); if (e.t > 7) setState(e, 'idle'); }
+}
+function alertTick(e, dt) { const k = Math.exp(-dt * 8); e.vx *= k; e.vy *= k; faceP(e, 9, dt); if (e.t > e.react) setState(e, 'chase'); }
+// --- AI per type
+AI.thug = AI.split = (e, dt) => {
+  sense(e, dt);
+  if (e.state === 'idle') return wander(e, dt);
+  if (e.state === 'alert') return alertTick(e, dt);
+  if (e.state === 'search') return search(e, dt);
+  const d = dist(e.x, e.y, P.x, P.y);
+  if (e.wind > 0) {
+    e.wind -= dt; const k = Math.exp(-dt * 10); e.vx *= k; e.vy *= k;
+    if (e.wind <= 0) {
+      const a = e.ang; e.vx = Math.cos(a) * 7; e.vy = Math.sin(a) * 7; slashFx(e.x, e.y, a, 1.25, [0.12, 0.1, 0.1], 1, 0.15); SFX.slash();
+      if (d < 1.5 && Math.abs(angN(Math.atan2(P.y - e.y, P.x - e.x) - a)) < 1.25) killPlayer('melee');
+      e.cd = 0.75;
+    }
+    return;
+  }
+  chase(e, e.spd, dt); faceP(e, 10, dt);
+  if (d < 1.25 && e.cd <= 0 && P.alive) { e.wind = 0.28; e.flash = 0.28; }
+};
+AI.gunner = AI.watch = (e, dt) => {
+  sense(e, dt);
+  if (e.state === 'idle') return wander(e, dt);
+  if (e.state === 'alert') return alertTick(e, dt);
+  if (e.state === 'search') return search(e, dt);
+  const d = dist(e.x, e.y, P.x, P.y);
+  if (e.seeP && P.alive) {
+    faceP(e, 7, dt);
+    const mv = d > 8 ? 1 : d < 3 ? -1 : 0, dx = (P.x - e.x) / d, dy = (P.y - e.y) / d;
+    e.vx = smooth(e.vx, dx * mv * e.spd, 6, dt); e.vy = smooth(e.vy, dy * mv * e.spd, 6, dt);
+    if (e.burst > 0) { e.bt -= dt; if (e.bt <= 0) { enemyShoot(e, 0.06, 13); e.burst--; e.bt = 0.11; if (!e.burst) e.cd = rnd(1.0, 1.5) * (e.kind === 'watch' ? 1.3 : 1); } }
+    else if (e.cd <= 0) { e.aim += dt; if (e.aim > 0.48) { e.burst = e.kind === 'watch' ? 2 : 3; e.bt = 0; e.aim = 0; } }
+  } else { e.aim = Math.max(0, e.aim - dt); chase(e, e.spd * 1.25, dt); faceMove(e, 6, dt); }
+};
+AI.shield = (e, dt) => {
+  sense(e, dt);
+  if (e.state === 'idle') return wander(e, dt);
+  if (e.state === 'alert') { const k = Math.exp(-dt * 8); e.vx *= k; e.vy *= k; faceP(e, 2.4, dt); if (e.t > e.react) setState(e, 'chase'); return; }
+  if (e.state === 'search') return search(e, dt);
+  const d = dist(e.x, e.y, P.x, P.y);
+  if (e.dashT > 0) { e.dashT -= dt; e.vx = Math.cos(e.ang) * 9; e.vy = Math.sin(e.ang) * 9; if (P.alive && d < e.r + P.r + 0.2) killPlayer('bash'); return; }
+  if (e.wind > 0) { e.wind -= dt; const k = Math.exp(-dt * 10); e.vx *= k; e.vy *= k; if (e.wind <= 0) { e.dashT = 0.22; e.cd = 1.2; SFX.dash(); } return; }
+  faceP(e, 2.2, dt);
+  const facing = Math.abs(angN(Math.atan2(P.y - e.y, P.x - e.x) - e.ang)) < 0.7;
+  chase(e, facing ? e.spd : e.spd * 0.4, dt);
+  if (d < 1.9 && facing && e.cd <= 0 && P.alive) { e.wind = 0.35; e.flash = 0.35; }
+};
+AI.bomber = (e, dt) => {
+  sense(e, dt);
+  if (e.arm > 0) { e.arm -= dt; const k = Math.exp(-dt * 6); e.vx *= k; e.vy *= k; if (lim('bp' + e.id, 85)) SFX.beep(); if (e.arm <= 0) killEnemy(e, 'self'); return; }
+  if (e.state === 'idle') return wander(e, dt);
+  if (e.state === 'alert') return alertTick(e, dt);
+  if (e.state === 'search') return search(e, dt);
+  chase(e, e.spd, dt); faceMove(e, 10, dt); e.fuse -= dt;
+  if ((dist(e.x, e.y, P.x, P.y) < 1.6 && P.alive) || e.fuse <= 0) { e.arm = 0.5; bubble(e, '!!', RED4, 0.6); }
+};
+AI.dasher = (e, dt) => {
+  sense(e, dt);
+  if (e.dashT > 0) {
+    e.dashT -= dt; e.vx = Math.cos(e.dashA) * 26; e.vy = Math.sin(e.dashA) * 26; e.ang = e.dashA;
+    if (P.alive && dist(e.x, e.y, P.x, P.y) < e.r + P.r + 0.15) killPlayer('dash');
+    for (const o of G.enemies) if (o !== e && !o.dead && o.kind !== 'boss' && o.kind !== 'ghost' && dist(e.x, e.y, o.x, o.y) < e.r + o.r) hitEnemy(o, 9, 'teamkill', Math.cos(e.dashA), Math.sin(e.dashA), { power: 10 });
+    if (chance(0.7)) after(e.x, e.y, sAct('>'), e.size, e.ang, [0.1, 0.1, 0.1], 0.18);
+    if (e.dashT <= 0) e.recover = 0.9;
+    return;
+  }
+  if (e.recover > 0) { e.recover -= dt; const k = Math.exp(-dt * 8); e.vx *= k; e.vy *= k; e.ang += dt * 9; return; }
+  if (e.state === 'idle') return wander(e, dt);
+  if (e.state === 'alert') return alertTick(e, dt);
+  if (e.state === 'search') return search(e, dt);
+  const d = dist(e.x, e.y, P.x, P.y);
+  if (e.aimT > 0) {
+    e.aimT -= dt; const k = Math.exp(-dt * 10); e.vx *= k; e.vy *= k;
+    if (e.aimT > 0.24) e.dashA = angTo(e.dashA, Math.atan2(P.y - e.y, P.x - e.x), dt * 4);
+    e.ang = e.dashA;
+    if (e.aimT <= 0) { e.dashT = Math.min(0.42, rayLen(e.x, e.y, e.dashA, 12) / 26 + 0.03); SFX.dash(); }
+  } else if (e.seeP && e.cd <= 0 && d < 11 && P.alive) { e.aimT = 0.72; e.dashA = Math.atan2(P.y - e.y, P.x - e.x); e.cd = 1.7; SFX.alert(); }
+  else { chase(e, e.spd, dt); faceP(e, 6, dt); }
+};
+AI.heavy = (e, dt) => {
+  sense(e, dt);
+  if (e.stagger > 0) { e.stagger -= dt; const k = Math.exp(-dt * 4); e.vx *= k; e.vy *= k; return; }
+  if (e.state === 'idle') return wander(e, dt);
+  if (e.state === 'alert') return alertTick(e, dt);
+  if (e.state === 'search') return search(e, dt);
+  const d = dist(e.x, e.y, P.x, P.y);
+  if (e.wind > 0) {
+    e.wind -= dt; const k = Math.exp(-dt * 10); e.vx *= k; e.vy *= k;
+    if (e.wind <= 0) {
+      ring(e.x, e.y, 2.0, 0.3, [0.15, 0.15, 0.15, 1], 0.35); SFX.pound(); shake(0.35); crumbleRadius(e.x, e.y, 1.7); debris(e.x, e.y, ['.', ','], 8, G.L.P.c.FB, 5);
+      burst(e.x, e.y - 0.5, 'WHUMP!', 0.8, WHT, WHT, { tc: [0.1, 0.1, 0.1] });
+      if (P.alive && d < 2.0) killPlayer('slam'); e.cd = 1.4;
+    }
+    return;
+  }
+  chase(e, e.spd, dt); faceP(e, 4, dt);
+  if (d < 1.75 && e.cd <= 0 && P.alive) { e.wind = 0.6; tele(e.x, e.y, 2.0, 0.6); }
+};
+AI.ghost = (e, dt) => {
+  e.vis = tileSh(e.x, e.y) === 1;
+  const d = dist(e.x, e.y, P.x, P.y);
+  if (P.alive && d < 16) {
+    const sp = e.spd * (e.vis ? 1.15 : 1), dx = (P.x - e.x) / (d || 1), dy = (P.y - e.y) / (d || 1);
+    e.vx = smooth(e.vx, dx * sp + Math.sin(G.time * 2 + e.id) * 0.9, 3, dt); e.vy = smooth(e.vy, dy * sp + Math.cos(G.time * 1.7 + e.id) * 0.9, 3, dt);
+  } else { e.vx = smooth(e.vx, Math.sin(G.time * 0.7 + e.id) * 1.2, 1, dt); e.vy = smooth(e.vy, Math.cos(G.time * 0.6 + e.id * 3) * 1.2, 1, dt); }
+  e.x = clamp(e.x + e.vx * dt, 1, WD.w - 1); e.y = clamp(e.y + e.vy * dt, 1, WD.h - 1); e.ang = Math.atan2(e.vy, e.vx);
+  if (P.alive && d < e.r + P.r) killPlayer('ghost');
+  if (!e.vis && d < 6 && chance(dt * 0.7)) SFX.ghost();
+};
+AI.roller = (e, dt) => {
+  if (e.state === 'stun') return;
+  e.life -= dt; if (e.life <= 0) { killEnemy(e, 'pop'); return; }
+  if (!P.alive) return;
+  const dx = P.x - e.x, dy = P.y - e.y, d = Math.hypot(dx, dy) || 1;
+  e.vx += dx / d * 16 * dt; e.vy += dy / d * 16 * dt; const sp = Math.hypot(e.vx, e.vy); if (sp > 8.5) { e.vx *= 8.5 / sp; e.vy *= 8.5 / sp; }
+  e.spin += sp * dt * 3;
+  if (d < e.r + P.r) killPlayer('roller');
+};
+AI.boss = () => { };
+
+function enemiesUpdate(dt) {
+  for (const e of G.enemies) enemyUpdate(e, dt);
+  const live = G.enemies.filter(e => !e.dead && e.kind !== 'ghost' && e.kind !== 'boss');
+  for (let i = 0; i < live.length; i++) for (let j = i + 1; j < live.length; j++) {
+    const a = live[i], b = live[j], dx = b.x - a.x, dy = b.y - a.y, d = Math.hypot(dx, dy), m = a.r + b.r;
+    if (d < m && d > 0.001) { const p = (m - d) * 0.5, nx = dx / d, ny = dy / d; a.x -= nx * p; a.y -= ny * p; b.x += nx * p; b.y += ny * p; }
+  }
+  if (G.enemies.some(e => e.gone)) G.enemies = G.enemies.filter(e => !e.gone);
+}
+function enemyUpdate(e, dt) {
+  if (e.kind === 'boss') return bossUpdate(e, dt);
+  if (e.dead) return corpseUpdate(e, dt);
+  e.t += dt; e.cd -= dt; e.flash = Math.max(0, e.flash - dt * 3); e.bob += dt * 6;
+  const t = tt(e.x, e.y);
+  if (e.kind !== 'ghost') {
+    if (t === T.PIT && e.dashT <= 0) { killEnemy(e, 'pit'); return; }
+    if (t === T.SHRED) { killEnemy(e, 'shred'); return; }
+    if ((t === T.PLO || t === T.PUP) && solid(e.x, e.y)) { killEnemy(e, 'squish'); return; }
+    if (t === T.CRACK && e.kind === 'heavy' && (e.state === 'chase' || e.state === 'search') && crumble(e.x, e.y)) burst(e.x, e.y - 0.4, 'KRRK!', 0.6, WHT, WHT, { tc: [0.1, 0.1, 0.1] });
+  }
+  if (burning(e.x, e.y) && e.kind !== 'ghost') { e.burnT = (e.burnT || 0) + dt; if (chance(dt * 12)) flames(e.x, e.y - 0.2, 1, 0.3); if (e.burnT > (e.kind === 'heavy' ? 1.2 : 0.35)) { e.burnT = 0; hitEnemy(e, 1, 'fire', 0, 0); if (e.dead) return; } }
+  if (e.state === 'stun') {
+    e.stun -= dt; const k = Math.exp(-dt * 5); e.vx *= k; e.vy *= k;
+    if (e.stun <= 0) { e.stun = 0; if (e.ice) { e.ice = false; debris(e.x, e.y, ['*', '+', '.'], 6, [0.6, 0.9, 1], 3); SFX.ice(); } setState(e, P.alive ? 'chase' : 'idle'); e.lastSeen = 0; if (e.kind === 'roller') e.state = 'chase'; }
+  } else AI[e.kind](e, dt);
+  if (e.dead || e.kind === 'ghost') return;
+  let ex = 0, ey = 0; if (tt(e.x, e.y) === T.CONV) { const d = convDir(e.x, e.y); ex = d[0] * CONV_SPEED; ey = d[1] * CONV_SPEED; }
+  const hit = moveE(e, (e.vx + ex) * dt, (e.vy + ey) * dt);
+  if (hit && e.kind === 'dasher' && e.dashT > 0) { e.dashT = 0; e.recover = 1.1; sparks(e.x, e.y, 6); SFX.thud(); burst(e.x, e.y, 'THUD!', 0.55, WHT, WHT, { tc: [0.1, 0.1, 0.1] }); }
+  if (hit && e.kind === 'shield' && e.dashT > 0) e.dashT = 0;
+  for (const br of G.barrels) if (br.alive) { const d = dist(e.x, e.y, br.x, br.y), m = e.r + br.r; if (d < m && d > 0.001) { e.x += (e.x - br.x) / d * (m - d); e.y += (e.y - br.y) / d * (m - d); } }
+}
+function corpseUpdate(e, dt) {
+  e.deadT += dt;
+  if (e.gone) return;
+  if (e.fall > 0) { e.fall -= dt * 1.1; if (e.fall <= 0) e.gone = true; return; }
+  const k = Math.exp(-dt * 4); e.vx *= k; e.vy *= k;
+  let ex = 0, ey = 0; if (tt(e.x, e.y) === T.CONV) { const d = convDir(e.x, e.y); ex = d[0] * CONV_SPEED; ey = d[1] * CONV_SPEED; }
+  if (Math.abs(e.vx) + Math.abs(e.vy) + Math.abs(ex) + Math.abs(ey) > 0.05) { const r0 = e.r; e.r = 0.26; moveE(e, (e.vx + ex) * dt, (e.vy + ey) * dt); e.r = r0; }
+  const t = tt(e.x, e.y);
+  if (t === T.PIT) { e.fall = 1; return; }
+  if (t === T.SHRED) { gore(e.x, e.y, 0, 0, 18, blood(), 1.2); SFX.shred(); burst(e.x, e.y, pick(WORDS.shred), 0.8, RED4, YEL); e.gone = true; G.score += 50; popup(e.x, e.y, '+50'); return; }
+  if ((t === T.PLO || t === T.PUP) && solid(e.x, e.y)) { stamp(e.x, e.y, 0.5, blood(), 0.6); e.gone = true; return; }
+  if (e.pool && e.deadT < 1.6 && lim('pool' + e.id, 100)) stamp(e.x, e.y, 0.22 + e.deadT * 0.3, blood(), 0.22);
+}
+function addKill(e, cause) {
+  G.kills++; G.combo = G.comboT > 0 ? G.combo + 1 : 1; G.comboT = 2.8; G.maxCombo = Math.max(G.maxCombo, G.combo);
+  const bonus = { door: 200, shred: 250, squish: 250, pit: 250, explode: 150, reflect: 300, crush: 100, dash: 100, chomp: 150, spit: 100, teamkill: 300, pound: 100, fire: 120, shatter: 200, zap: 120, arcane: 100, stone: 250 }[cause] || 0;
+  const pts = Math.round((EDEF[e.kind].score + bonus) * (1 + (G.combo - 1) * 0.5));
+  G.score += pts; popup(e.x, e.y - 0.7, '+' + pts);
+  const spell = cause === 'fire' || cause === 'zap' || cause === 'arcane' || cause === 'stone' || cause === 'shatter' || cause === 'ice';
+  P.meter = Math.min(100, P.meter + (spell ? 4 + Math.min(4, G.combo) : 12 + Math.min(10, G.combo * 2)));   // steel refills the scroll, words do not pay for themselves
+  if (G.combo >= 2) SFX.combo(G.combo);
+}
+function killEnemy(e, cause, dx = 0, dy = 0, power = 6) {
+  if (e.dead) return;
+  e.dead = true; e.state = 'dead'; e.deadT = 0; e.rotD = (chance(0.5) ? 1 : -1) * PI / 2 + rnd(-0.6, 0.6); e.vx = dx * power; e.vy = dy * power; e.pool = true; e.flash = 0.25;
+  const B = blood();
+  if (cause !== 'self' && cause !== 'pop') addKill(e, cause);
+  if (cause === 'shatter') { debris(e.x, e.y, ['*', '+', '#', '.', '/'], 14, [0.65, 0.92, 1], 7, { glow: 0.6 }); stamp(e.x, e.y, 0.6, [0.4, 0.75, 1], 0.6); SFX.ice(); e.gone = true; }
+  else if (cause === 'fire') { flames(e.x, e.y, 10, 0.4); stamp(e.x, e.y, 0.5, [0.05, 0.04, 0.04], 0.7); }
+  else if (cause === 'zap') sparks(e.x, e.y, 10, [0.7, 0.85, 1], 10);
+  if (cause === 'pit') { e.fall = 1; e.pool = false; burst(e.x, e.y - 0.6, 'AAAaaa...', 0.55, WHT, WHT, { star: false, tc: WHT }); SFX.fall(); }
+  else if (cause === 'shred') { gore(e.x, e.y, 0, 0, 26, B, 1.3); e.gone = true; SFX.shred(); }
+  else if (cause === 'chomp') { e.gone = true; SFX.chomp(); debris(e.x, e.y, [e.g, '.', ','], 4, G.L.P.c.Ink, 4); }
+  else if (cause === 'squish') { gore(e.x, e.y, 0, 0, 12, B, 0.8); e.squish = true; e.vx = e.vy = 0; SFX.squish(); }
+  else if (cause !== 'pop' && cause !== 'shatter') { gore(e.x, e.y, dx, dy, e.kind === 'heavy' ? 22 : 14, e.kind === 'split' || e.kind === 'roller' ? hex('#7acc30') : e.kind === 'gunner' ? hex('#d8d0b8') : B, 1); debris(e.x, e.y, ['.', "'", ',', '`', e.g], 4, EDEF[e.kind].col, 5); }
+  if (e.kind === 'ghost') { e.gone = true; for (let i = 0; i < 18; i++) { const a = rnd(0, TAU), s = rnd(1, 6); part({ x: e.x, y: e.y, vx: Math.cos(a) * s, vy: Math.sin(a) * s, sz: rnd(0.3, 0.6), slot: sMono(pick(['~', '≈', '-', '·'])), c: hex('#b388ff'), life: rnd(0.5, 1.2), k: 'ink', drag: 2, glow: 1 }); } }
+  if (e.kind === 'roller') { e.gone = true; debris(e.x, e.y, ['o', '.', '°'], 5, G.L.P.c.Ink, 4); }
+  if (e.kind === 'bomber' && cause !== 'pit' && cause !== 'shred') { e.gone = true; const x = e.x, y = e.y; later(cause === 'explode' ? 0.12 : 0.04, () => explode(x, y, 2.5)); }
+  if (e.kind === 'split' && !NOSPLIT.has(cause)) {
+    for (const s of [-1, 1]) { G.total++; const r = spawnEnemy('roller', e.x, e.y), a = Math.atan2(dy, dx) + s * PI / 2 + rnd(-0.3, 0.3); r.vx = Math.cos(a) * 7; r.vy = Math.sin(a) * 7; }
+    burst(e.x, e.y - 0.4, 'SPLIT!', 0.65, WHT, WHT, { tc: [0.1, 0.1, 0.1] }); e.gone = true;
+  }
+  SFX.hit(); if (cause !== 'chomp' && cause !== 'pop') SFX.gore();
+  hitstop(cause === 'dash' ? 0.03 : 0.05); shake(0.22); punch(0.035); aberr(4);
+  const special = ['door', 'shred', 'squish', 'pit', 'reflect', 'explode', 'teamkill', 'pound'].includes(cause);
+  if (WORDS[cause] && cause !== 'pit' && cause !== 'pound' && cause !== 'explode' && (chance(0.55) || G.combo >= 3 || special)) burst(e.x, e.y - 0.3, pick(WORDS[cause]), 0.75 + Math.min(0.45, G.combo * 0.05), pick([YEL, RED4, CYN, MAG]), WHT);
+  if (G.combo >= 5 && G.combo % 5 === 0) { G.inv = 0.9; hitstop(0.09); shake(0.4); banner(G.combo + 'x ' + pick(['RAMPAGE!', 'TYPHOON!', 'ALL CAPS!', 'UNSTOPPABLE!', 'MASSACRE!']), YEL, 1.2); }
+  else if (G.combo >= 3 && G.combo % 2 === 1) burst(P.x + rnd(-2, 2), P.y - 2, G.combo + 'x COMBO!', 0.6 + Math.min(0.6, G.combo * 0.04), YEL, RED4, { life: 0.7 });
+}
+function hitEnemy(e, dmg, cause, dx, dy, o = {}) {
+  if (e.dead) return false;
+  if (e.kind === 'boss') return bossHit(e, dmg, cause);
+  if (e.kind === 'ghost' && !e.vis) return false;
+  if (e.kind === 'shield' && !PIERCE.has(cause) && e.state !== 'stun') {
+    const fx_ = Math.cos(e.ang), fy = Math.sin(e.ang), l = Math.hypot(dx, dy) || 1;
+    if (-(dx * fx_ + dy * fy) / l > 0.3) {
+      sparks(e.x + fx_ * 0.4, e.y + fy * 0.4, 5); SFX.clang(); e.vx -= fx_ * 1.5; e.vy -= fy * 1.5; e.flash = 0.1;
+      if (lim('tink', 220)) burst(e.x + fx_ * 0.5, e.y + fy * 0.5, pick(['TINK!', 'CLANG!']), 0.5, WHT, WHT, { tc: [0.1, 0.1, 0.1] });
+      if (e.state === 'idle') alertE(e); return false;
+    }
+  }
+  if (e.state === 'stun') { dmg = 99; if (e.ice) cause = 'shatter'; }
+  if (e.kind === 'heavy' && !['explode', 'shred', 'squish', 'pit', 'crush', 'shatter', 'stone'].includes(cause)) {
+    e.hp -= dmg;
+    if (e.hp > 0) { e.flash = 0.2; e.vx += dx * 5; e.vy += dy * 5; e.stagger = 0.25; SFX.thud(); burst(e.x, e.y - 0.5, pick(['THUNK', 'BONK', 'OOF']), 0.55, WHT, WHT); hitstop(0.025); shake(0.1); gore(e.x, e.y, dx, dy, 4, blood(), 0.6); if (e.state === 'idle' || e.state === 'search') alertE(e); return true; }
+  }
+  killEnemy(e, cause, dx, dy, o.power || 6);
+  return true;
+}
+// --- bullets
+function bullet(o) { G.bullets.push(Object.assign({ dead: false, t: 0, pierce: false, hits: null }, o)); }
+function enemyShoot(e, spread = 0.06, sp = 13) {
+  const a = e.ang + rnd(-spread, spread), mx = e.x + Math.cos(a) * 0.6, my = e.y + Math.sin(a) * 0.6;
+  if (solid(mx, my)) return;
+  bullet({ x: mx, y: my, vx: Math.cos(a) * sp, vy: Math.sin(a) * sp, own: 'e', life: 2.4, r: 0.13, kind: 'bullet', dmg: 1, cause: 'shot', bolt: e.kind === 'watch' });
+  SFX.arrow(); noise(e.x, e.y, 7);
+}
+function bulletsUpdate(dt) {
+  for (const b of G.bullets) {
+    if (b.dead) continue; b.t += dt; if (b.t > b.life) { b.dead = true; continue; }
+    const sp = Math.hypot(b.vx, b.vy) || 1, n = Math.max(1, Math.ceil(sp * dt / 0.2));
+    for (let s = 0; s < n && !b.dead; s++) {
+      b.x += b.vx * dt / n; b.y += b.vy * dt / n;
+      const t = tt(b.x, b.y);
+      if (t === T.GLASS) { breakGlass(b.x, b.y); if (b.kind === 'pellet') { b.vx *= 0.8; b.vy *= 0.8; } }
+      else if (t === T.WALL || t === T.VOID || t === T.STONE || ((t === T.PLO || t === T.PUP) && solid(b.x, b.y))) { sparks(b.x - b.vx / sp * 0.15, b.y - b.vy / sp * 0.15, 3); b.dead = true; if (b.kind === 'pellet' && chance(0.3)) stamp(b.x - b.vx / sp * 0.2, b.y - b.vy / sp * 0.2, 0.2, [0.1, 0.1, 0.1], 0.5); break; }
+      if (b.own === 'e') {
+        if (P.alive && dist(b.x, b.y, P.x, P.y) < b.r + P.r) {
+          if (G.char === 'b' && P.upper) { b.own = 'x'; b.vx = -b.vx * 0.7 + rnd(-5, 5); b.vy = -b.vy * 0.7 + rnd(-5, 5); b.life = b.t + 0.35; sparks(b.x, b.y, 5); SFX.ping(); if (lim('pingb', 200)) burst(b.x, b.y, 'PING!', 0.5, WHT, WHT, { tc: [0.1, 0.1, 0.1] }); }
+          else if (P.inv <= 0 && !P.dash && !P.bite) { killPlayer('shot'); b.dead = true; }
+        }
+      } else if (b.own === 'p') {
+        for (const e of G.enemies) {
+          if (e.dead || (b.hits && b.hits.has(e))) continue;
+          const hitIt = e.kind === 'boss' ? bossNear(e, b.x, b.y, b.r) : dist(b.x, b.y, e.x, e.y) < b.r + e.r;
+          if (!hitIt) continue;
+          let dmg = b.dmg; if (e.kind === 'heavy' && b.kind === 'pellet') dmg = 0.5; if (e.kind === 'boss') dmg = b.kind === 'pellet' ? 0.35 : b.kind === 'spit' ? 0.6 : 1;
+          const ok = hitEnemy(e, dmg, b.cause, b.vx / sp, b.vy / sp, { power: b.kind === 'pellet' ? 9 : 7 });
+          if (!ok && e.kind === 'shield') { b.own = 'x'; b.vx = -b.vx * 0.5 + rnd(-6, 6); b.vy = -b.vy * 0.5 + rnd(-6, 6); b.life = b.t + 0.3; break; }
+          if (!b.pierce) { b.dead = true; break; } (b.hits || (b.hits = new Set())).add(e);
+        }
+      }
+      if (b.dead) break;
+      for (const br of G.barrels) if (br.alive && dist(b.x, b.y, br.x, br.y) < b.r + br.r) { barrelBoom(br, 0.06); if (!b.pierce) b.dead = true; }
+    }
+  }
+  if (G.bullets.length) G.bullets = G.bullets.filter(b => !b.dead);
+}
+function bulletsDraw() {
+  const dk = [0, 0, 0];
+  for (const b of G.bullets) {
+    const sp = Math.hypot(b.vx, b.vy) || 1, ux = b.vx / sp, uy = b.vy / sp, a = Math.atan2(uy, ux);
+    if (b.kind === 'glyph') { gspr(1, b.slot, b.x, b.y, 1.15, Math.sin(b.t * 6) * 0.3, G.capsOn ? [0.4, 1, 0.55] : [1, 0.35, 0.4], 1, dk, 1, 1); continue; }
+    if (b.kind === 'spit') { gspr(1, b.slot, b.x, b.y, 1.0, b.t * 12, CH.c.col, 1, dk, 1, 1.2); spr(1, b.x - ux * 0.5, b.y - uy * 0.5, 0.5, 0.5, 0, sAct('·'), CH.c.col, 0.6, dk, 0, 1); continue; }
+    if (b.kind === 'pellet') { gspr(1, b.slot || sAct('*'), b.x, b.y, 1.0, b.t * 22, b.own === 'x' ? [0.6, 0.6, 0.6] : [0.88, 0.84, 0.78], 1, dk, 1, 0.3); continue; }
+    const col = b.own === 'e' ? (b.bolt ? [1, 0.75, 0.35] : [0.95, 0.9, 0.78]) : b.own === 'p' ? [0.6, 1, 1] : [0.55, 0.55, 0.55];
+    spr(1, b.x - ux * 0.28, b.y - uy * 0.28, 0.75, 0.75, a, sAct(b.bolt ? '=' : '-'), col, 1, dk, 1, b.own === 'p' ? 1 : 0.35);
+    spr(1, b.x + ux * 0.05, b.y + uy * 0.05, 0.75, 0.75, a, sAct('>'), b.own === 'e' ? [1, 0.45, 0.35] : col, 1, dk, 1, 0.6);
+  }
+}
+// --- doors
+function doorsInit(list) {
+  G.doors = list.map(({ x, y }) => (solid(x - 1, y) && solid(x + 1, y))
+    ? { hx: x, hy: y + 0.5, base: 0, ang: 0, w: 0, len: 1, broken: false }
+    : { hx: x + 0.5, hy: y, base: PI / 2, ang: PI / 2, w: 0, len: 1, broken: false });
+}
+function doorsUpdate(dt) {
+  const actors = [];
+  if (P.alive) actors.push(P);
+  for (const e of G.enemies) if (e.kind !== 'ghost' && e.kind !== 'boss' && !e.gone && !(e.fall > 0)) actors.push(e);
+  for (const d of G.doors) {
+    if (d.broken) continue;
+    d.ang += d.w * dt; d.w *= Math.exp(-dt * 2.4);
+    const off = angN(d.ang - d.base); if (off > 1.75) { d.ang = d.base + 1.75; if (Math.abs(d.w) > 3) SFX.door(); d.w *= -0.3; } else if (off < -1.75) { d.ang = d.base - 1.75; if (Math.abs(d.w) > 3) SFX.door(); d.w *= -0.3; }
+    const ex = Math.cos(d.ang), ey = Math.sin(d.ang), px = -ey, py = ex;
+    for (const a of actors) {
+      const ax = a.x - d.hx, ay = a.y - d.hy, proj = clamp(ax * ex + ay * ey, 0, d.len);
+      if (proj < 0.06) continue;
+      const qx = d.hx + ex * proj, qy = d.hy + ey * proj; let nx = a.x - qx, ny = a.y - qy; const dd = Math.hypot(nx, ny), rr = (a === P ? P.r : a.dead ? 0.25 : a.r) + 0.07;
+      if (dd >= rr) continue; nx /= dd || 1; ny /= dd || 1;
+      if (a === P && G.char === 'b' && P.upper) { d.broken = true; for (let i = 0; i < 6; i++) part({ x: qx, y: qy, z: 0.5, vx: P.vx * 1.2 + rnd(-3, 3), vy: P.vy * 1.2 + rnd(-3, 3), vz: rnd(2, 5), sz: rnd(0.3, 0.55), slot: sMono(pick(['=', '-', '|', '['])), c: G.L.P.door, life: 3, k: 'deb', vr: rnd(-12, 12) }); burst(qx, qy, 'KRAK!', 0.8, YEL, WHT); SFX.smash(); shake(0.25); break; }
+      const s = Math.sign(nx * px + ny * py) || 1, vDoor = d.w * proj, vAct = a.vx * px + a.vy * py;
+      if (a !== P && !a.dead && vDoor * s > 3.2 && a.state !== 'stun' && a.kind !== 'heavy' && a.kind !== 'roller') {
+        stun(a, 2.4); a.vx += px * vDoor * 0.6; a.vy += py * vDoor * 0.6; d.w *= -0.25;
+        burst(a.x, a.y - 0.3, pick(WORDS.door), 0.75, YEL, WHT); SFX.bonk(); hitstop(0.04); shake(0.18); G.score += 50; popup(a.x, a.y - 0.8, 'DOOR +50');
+      }
+      if (vAct * s < 0) { const want = vAct * 1.4; if (Math.abs(want) > Math.abs(vDoor) || Math.sign(want) !== Math.sign(vDoor)) { d.w = want / proj; if (a === P && Math.abs(want) > 4) SFX.door(); } }
+      const pen = rr - dd; d.ang -= s * pen / proj * 0.8; a.x += nx * pen * 0.3; a.y += ny * pen * 0.3;
+    }
+  }
+}
+function doorsDraw() {
+  const dc = G.L.P.door, dk = [0, 0, 0];
+  for (const d of G.doors) {
+    if (d.broken) continue; const ex = Math.cos(d.ang), ey = Math.sin(d.ang);
+    for (let i = 0; i < 3; i++) { const u = 0.18 + i * 0.32; spr(0, d.hx + ex * u, d.hy + ey * u, 0.62, 0.62, d.ang, sAct('='), dc, 1, dk, 1, 0.15); }
+    spr(0, d.hx, d.hy, 0.45, 0.45, 0, sAct('o'), [0.7, 0.65, 0.55], 1, dk, 1);
+  }
+}
+// --- barrels
+function barrelsInit(list) { G.barrels = list.map(b => ({ x: b.x, y: b.y, vx: 0, vy: 0, r: 0.4, alive: true, fuse: -1, fall: 0 })); }
+function barrelBoom(br, delay = 0.1) { if (!br.alive || br.fuse >= 0) return; br.fuse = delay; }
+function barrelsUpdate(dt) {
+  for (const br of G.barrels) {
+    if (!br.alive) continue;
+    if (br.fall > 0) { br.fall -= dt; if (br.fall <= 0) br.alive = false; continue; }
+    if (br.fuse >= 0) { br.fuse -= dt; if (br.fuse < 0) { br.alive = false; explode(br.x, br.y, 2.7); } continue; }
+    if (P.alive) { const d = dist(P.x, P.y, br.x, br.y), m = P.r + br.r; if (d < m && d > 0.001) { const nx = (br.x - P.x) / d, ny = (br.y - P.y) / d; if (G.char === 'b' && P.upper) { br.vx += nx * 9; br.vy += ny * 9; } else { P.x -= nx * (m - d); P.y -= ny * (m - d); } } }
+    let ex = 0, ey = 0; if (tt(br.x, br.y) === T.CONV) { const d = convDir(br.x, br.y); ex = d[0] * CONV_SPEED; ey = d[1] * CONV_SPEED; }
+    const k = Math.exp(-dt * 3); br.vx *= k; br.vy *= k;
+    if (Math.abs(br.vx) + Math.abs(br.vy) + Math.abs(ex) + Math.abs(ey) > 0.02) moveE(br, (br.vx + ex) * dt, (br.vy + ey) * dt);
+    const t = tt(br.x, br.y); if (t === T.SHRED) barrelBoom(br, 0.02); else if (t === T.PIT) br.fall = 0.8;
+  }
+}
+function barrelsDraw() {
+  const dk = [0, 0, 0];
+  for (const br of G.barrels) {
+    if (!br.alive) continue; const sc = br.fall > 0 ? br.fall / 0.8 : 1, fl = br.fuse >= 0 && Math.floor(G.time * 30) % 2 === 0 ? 1 : 0;
+    gspr(1, sAct('O'), br.x, br.y, 1.9 * sc, 0, [0.62, 0.36, 0.18], 1, dk, 1, 0.1, fl);
+    gspr(1, sAct('='), br.x, br.y, 1.2 * sc, 0, [0.3, 0.2, 0.12], 1, dk, 0, 0);
+    gspr(1, sAct('*'), br.x + 0.18, br.y - 0.55, 0.7 * sc, G.time * 4, [1, 0.8, 0.3], 0.8 + 0.2 * Math.sin(G.time * 20 + br.x), dk, 0.6, 1.2);
+  }
+}
+function explode(x, y, R_ = 2.6, mine = false) {
+  disc(x, y, R_ * 0.9, [1, 0.85, 0.15], [1, 0.3, 0.08, 1], 0.42); ring(x, y, R_ * 1.25, 0.35, [1, 0.45, 0.1, 1], 0.45);
+  burst(x, y - 0.4, pick(WORDS.explode), 1.25, [1, 0.6, 0.2, 1], YEL); smokeAt(x, y, 10); sparks(x, y, 16, [1, 0.8, 0.3], 12); flames(x, y, 14, R_ * 0.5);
+  debris(x, y, ['#', '*', '%', '&', '@'], 10, [1, 0.5, 0.1], 9, { extra: { glow: 0.6 } });
+  stamp(x, y, R_ * 0.75, [0.05, 0.04, 0.04], 0.85); dyn(x, y, 9, [1, 0.6, 0.25], 3.5, 0.5);
+  SFX.boom(); shake(0.65); hitstop(0.06); aberr(12); punch(0.08); ripple(x, y, 0.06); flash(0.18, [1, 0.7, 0.3]); noise(x, y, 16);
+  for (const e of G.enemies) {
+    if (e.dead) { if (!e.gone) { const d = dist(x, y, e.x, e.y); if (d < R_ * 1.5) { e.vx += (e.x - x) / (d || 1) * 10; e.vy += (e.y - y) / (d || 1) * 10; } } continue; }
+    if (e.kind === 'boss') { if (bossNear(e, x, y, R_)) hitEnemy(e, 3, mine ? 'fire' : 'explode', 0, 0); continue; }
+    const d = dist(x, y, e.x, e.y); if (d < R_ + e.r) hitEnemy(e, 9, mine ? 'fire' : 'explode', (e.x - x) / (d || 1), (e.y - y) / (d || 1), { power: 12 });
+  }
+  if (!mine && P.alive && dist(x, y, P.x, P.y) < R_ + P.r * 0.4) killPlayer('explode');
+  for (const br of G.barrels) if (br.alive && dist(x, y, br.x, br.y) < R_ + 0.4) barrelBoom(br, rnd(0.1, 0.2));
+  for (const b of G.bullets) if (dist(x, y, b.x, b.y) < R_) b.dead = true;
+  for (const d of G.doors) if (!d.broken && dist(x, y, d.hx, d.hy) < R_ + 1) d.w += rnd(-14, 14);
+  glassRadius(x, y, R_); crumbleRadius(x, y, R_ * 0.8);
+}
+function later(t, fn) { G.delayed.push({ t, fn }); }
+function delayedUpdate(dt) { if (!G.delayed.length) return; const run = []; for (const d of G.delayed) { d.t -= dt; if (d.t <= 0) run.push(d); } if (run.length) { G.delayed = G.delayed.filter(d => d.t > 0); for (const d of run) d.fn(); } }
+
+// --- boss: CAPS LOCK
+function bossInit(x, y) {
+  const b = spawnEnemy('boss', x, y);
+  Object.assign(b, { hp: 64, maxhp: 64, w: 4.4, h: 3.8, z: 9, state: 'intro', t: 0, capsT: 7, atkT: 2.4, phase: 1, atk: null, r: 1.5, landed: false });
+  G.boss = b; G.capsOn = false; return b;
+}
+function bossNear(b, x, y, r) { return !b.dead && b.state !== 'dying' && Math.abs(x - b.x) < b.w / 2 + r && Math.abs(y - b.y) < b.h / 2 + r && b.z < 1.2; }
+function bossHit(b, dmg, cause) {
+  if (b.state !== 'fight') return false;
+  const word = cause === 'fire' || cause === 'zap' || cause === 'arcane' || cause === 'stone' || cause === 'ice';   // it is deaf to shouting, not to spelling
+  if (G.capsOn && P.upper && !word) { if (lim('immune', 700)) { burst(b.x, b.y - 2, 'NO SHOUTING!', 0.85, RED4, WHT); SFX.clang(); } return false; }
+  b.hp -= dmg; b.flash = 0.15; SFX.thud(); shake(0.12); hitstop(0.02); popup(b.x + rnd(-1, 1), b.y - 1.6, '-' + (Math.round(dmg * 10) / 10));
+  G.score += Math.round(dmg * 60);
+  if (b.hp <= 0) bossDie(b);
+  return true;
+}
+function bossDie(b) {
+  b.state = 'dying'; b.t = 0; b.atk = null; G.capsOn = false; G.slowT = 1.2; G.shocks = []; G.inc = null; P.inv = Math.max(P.inv, 9);   // the fight is won: nothing may kill you now
+  for (const e of G.enemies) if (!e.dead && e !== b) killEnemy(e, 'arcane', 0, 0, 0);
+  for (const bl of G.bullets) bl.dead = true;
+  banner('DELETED!!!', RED4, 2.2); SFX.boom(); flash(0.6, [1, 1, 1]); shake(1); G.score += 5000; popup(b.x, b.y - 2, '+5000');
+  if (P.upper) goLower(false);
+}
+function bossUpdate(b, dt) {
+  b.t += dt; b.flash = Math.max(0, b.flash - dt * 4);
+  if (b.state === 'intro') {
+    b.z = Math.max(0, 9 - b.t * 9);
+    if (b.z <= 0 && !b.landed) { b.landed = true; shake(0.85); SFX.pound(); ring(b.x, b.y, 6, 0.5, RED4, 0.6); figBurst(b.x, b.y - 3.6, 'CAPS LORD', 0.22, [1, 0.9, 0.5], [1, 0.2, 0.2], 1.6); hitstop(0.08); debris(b.x, b.y, ['A', 'B', 'C', 'Q', 'W', 'E'], 10, G.L.P.c.Ink, 8); }
+    if (b.t > 2.4) { b.state = 'fight'; b.t = 0; }
+    return;
+  }
+  if (b.state === 'dying') {
+    b.z = 0;
+    if (b.t < 2.4 && lim('bdie', 170)) { const x = b.x + rnd(-2, 2), y = b.y + rnd(-1.4, 1.4); disc(x, y, rnd(1, 2), [1, 0.85, 0.15], [1, 0.3, 0.08, 1], 0.4); burst(x, y, pick(['KA-BOOM!', 'DEL!', 'BKSP!', 'ESC!']), rnd(0.8, 1.3), pick([RED4, YEL, CYN, MAG]), WHT); SFX.boom(); shake(0.4); debris(x, y, 'QWERTYUIOPASDFGHJKL'.split(''), 6, G.L.P.c.Ink, 9, { ol: 1 }); }
+    if (b.t > 2.6 && !b.gone) { b.gone = true; b.dead = true; disc(b.x, b.y, 5, [1, 1, 1], [1, 0.9, 0.2, 1], 0.7); ring(b.x, b.y, 12, 0.6, RED4, 0.8); flash(0.8, [1, 1, 1]); shake(1); G.cleared = true; G.endT = 0.01; }
+    return;
+  }
+  b.capsT -= dt;
+  if (b.capsT <= 0) {
+    G.capsOn = !G.capsOn; b.capsT = G.capsOn ? (b.phase === 2 ? 5.5 : 6.5) : (b.phase === 2 ? 5 : 7);
+    SFX.caps(G.capsOn); banner(G.capsOn ? 'CAPS LOCK: ON' : 'caps lock: off', G.capsOn ? [0.1, 0.9, 0.4, 1] : YEL); flash(0.25, G.capsOn ? [0.2, 1, 0.5] : [1, 1, 1]); shake(0.3);
+  }
+  if (b.phase === 1 && b.hp <= b.maxhp / 2) { b.phase = 2; banner('ALL CAPS!!!', RED4); shake(0.5); }
+  if (!b.atk) {
+    b.atkT -= dt;
+    if (b.phase === 2 && P.alive) { const dx = P.x - b.x, dy = P.y - b.y, d = Math.hypot(dx, dy) || 1; b.x = clamp(b.x + dx / d * 1.3 * dt, 3, WD.w - 3); b.y = clamp(b.y + dy / d * 1.3 * dt, 3, WD.h - 3); }
+    if (b.atkT <= 0) {
+      const alive = G.enemies.filter(e => !e.dead && e.kind !== 'boss').length, r = Math.random();
+      if (r < 0.38) b.atk = { k: 'slam', t: 0, tx: P.x, ty: P.y };
+      else if (r < 0.74 || alive >= 4) b.atk = { k: 'spiral', t: 0, et: 0, base: rnd(0, TAU) };
+      else b.atk = { k: 'summon', t: 0 };
+    }
+  } else {
+    const A = b.atk; A.t += dt;
+    if (A.k === 'slam') {
+      if (A.t < 0.55) { b.z = outCubic(A.t / 0.55) * 5; A.tx = clamp(P.x, 3, WD.w - 3); A.ty = clamp(P.y, 3, WD.h - 3); if (!A.tl) A.tl = tele(A.tx, A.ty, 2.3, 1.1); A.tl.x = A.tx; A.tl.y = A.ty; }
+      else if (A.t < 0.92) { const k = (A.t - 0.55) / 0.37; b.x = lerp(b.x, A.tx, k * 0.4); b.y = lerp(b.y, A.ty, k * 0.4); b.z = 5; }
+      else if (A.t < 1.06) b.z = 5 * (1 - (A.t - 0.92) / 0.14);
+      else {
+        b.z = 0; shake(0.75); SFX.pound(); hitstop(0.06); punch(0.08); ripple(b.x, b.y, 0.06);
+        G.shocks.push({ x: b.x, y: b.y, r: 1.2, speed: b.phase === 2 ? 10 : 8, th: 0.45, max: 16 });
+        burst(b.x, b.y - 1.6, 'KA-CHUNK!', 1.2, YEL, WHT); debris(b.x, b.y, ['.', ',', "'"], 14, G.L.P.c.FB, 8);
+        if (P.alive && bossNear(b, P.x, P.y, P.r)) killPlayer('boss');
+        b.atk = null; b.atkT = b.phase === 2 ? 1.0 : 1.6;
+      }
+    } else if (A.k === 'spiral') {
+      A.et -= dt; const arms = b.phase === 2 ? 4 : 3;
+      if (A.et <= 0) {
+        A.et = b.phase === 2 ? 0.08 : 0.105;
+        for (let i = 0; i < arms; i++) {
+          const a = A.base + A.t * 1.9 * (b.phase === 2 ? -1.25 : 1) + i * TAU / arms, sp = b.phase === 2 ? 7.4 : 6.2;
+          const ch = G.capsOn ? String.fromCharCode(65 + rndi(0, 25)) : String.fromCharCode(97 + rndi(0, 25));
+          bullet({ x: b.x + Math.cos(a) * 1.7, y: b.y + Math.sin(a) * 1.3, vx: Math.cos(a) * sp, vy: Math.sin(a) * sp, own: 'e', life: 4, r: 0.2, kind: 'glyph', slot: sAct(ch), dmg: 1, cause: 'shot' });
+        }
+        SFX.key();
+      }
+      if (A.t > 2.4) { b.atk = null; b.atkT = b.phase === 2 ? 0.9 : 1.4; }
+    } else if (A.k === 'summon') {
+      if (!A.done) {
+        A.done = true; const kinds = b.phase === 2 ? ['thug', 'gunner', 'bomber', 'dasher'] : ['thug', 'gunner', 'bomber'];
+        for (let i = 0, tries = 0; i < 3 && tries < 80; tries++) {
+          const sx = rndi(2, WD.w - 3) + 0.5, sy = rndi(2, WD.h - 3) + 0.5;
+          if (!walkAI(sx, sy) || dist(sx, sy, P.x, P.y) < 7 || bossNear(b, sx, sy, 1)) continue;
+          const e = spawnEnemy(pick(kinds), sx, sy); e.state = 'chase'; e.lastSeen = 0; e.ang = Math.atan2(P.y - sy, P.x - sx);
+          burst(sx, sy, 'POP!', 0.6, YEL, WHT); i++;
+        }
+        SFX.pop(); banner('summoned symbols', WHT, 1.0);
+      }
+      if (A.t > 0.8) { b.atk = null; b.atkT = 1.3; }
+    }
+  }
+  if (P.alive && b.z < 0.6 && bossNear(b, P.x, P.y, P.r * 0.7)) killPlayer('boss');
+}
+function shocksUpdate(dt) {
+  for (const s of G.shocks) {
+    const prev = s.r; s.r += s.speed * dt;
+    if (P.alive) { const d = dist(s.x, s.y, P.x, P.y); if (d > prev - s.th && d < s.r + s.th * 0.5) killPlayer('shock'); }
+  }
+  if (G.shocks.length) G.shocks = G.shocks.filter(s => s.r < s.max);
+}
+const LICH = ['  ^ ^ ^ ^  ', ' [CAPSLOCK]', '  |o   o|  ', '  |  ^  |  ', '   \\===/   ', ' _/|###|\\_ ', '/  |###|  \\', '\\__|___|__/'];
+function bossDraw(b) {
+  const z = b.z, oy = -z * 0.55, s = 1 + z * 0.05, dk = [0, 0, 0], cw = 0.46 * s, rh = 0.6 * s;
+  for (const sh of G.shocks) { const n = clamp(Math.round(TAU * sh.r / 0.5), 10, 120); for (let i = 0; i < n; i++) { const an = i / n * TAU; spr(0, sh.x + Math.cos(an) * sh.r, sh.y + Math.sin(an) * sh.r, 0.7, 0.7, an, sAct(i & 1 ? '#' : '%'), [1, 0.3, 0.25], 0.95, dk, 0.6, 1); } }
+  if (b.gone) return;
+  const hit = b.flash > 0, caps = G.capsOn, x0 = b.x - 5 * cw, y0 = b.y + oy - 3.5 * rh;
+  for (let r = 0; r < LICH.length; r++) for (let c = 0; c < LICH[r].length; c++) {
+    const ch = LICH[r][c]; if (ch === ' ') continue;
+    let col = r < 2 ? [1, 0.8, 0.3] : r < 5 ? [0.92, 0.88, 0.78] : [0.55, 0.3, 0.85], glow = 0.3;
+    if (r === 1 && c > 1 && c < 10) { col = caps ? [0.35, 1, 0.5] : [0.55, 0.5, 0.4]; glow = caps ? 1.4 : 0.2; }
+    if (r === 2 && ch === 'o') { col = caps ? [1, 0.15, 0.15] : [1, 0.55, 0.3]; glow = 1.6; }
+    if (r === 0) glow = 0.9;
+    const sway = r >= 5 ? Math.sin(G.time * 3 + r * 0.8) * 0.08 : r === 0 ? 0 : 0;
+    const bob = r < 2 ? Math.sin(G.time * 4) * 0.05 : 0;
+    const jx = hit ? rnd(-0.08, 0.08) : 0;
+    gspr(1, sAct(ch), x0 + c * cw + sway + jx, y0 + r * rh + bob, 0.95 * s, 0, hit ? [1, 1, 1] : col, 1, dk, 1, glow);
+  }
+  if (b.state === 'dying') for (let i = 0; i < 3; i++) spr(2, b.x + rnd(-2.5, 2.5), b.y + rnd(-2, 2), 0.8, 0.8, rnd(0, TAU), sAct(pick(['#', '%', '@', '*'])), [1, rnd(0.3, 0.9), 0.2], 1, dk, 0.5, 1);
+}
+function enemiesDraw() {
+  const dk = [0, 0, 0];
+  for (const e of G.enemies) {
+    if (e.kind === 'boss') { bossDraw(e); continue; }
+    if (e.gone) continue;
+    const D = EDEF[e.kind], slot = sAct(e.g);
+    if (e.dead) {
+      const sc = e.size * 0.8 * (e.fall > 0 ? e.fall : 1), col = mix3(D.col, [0.15, 0.05, 0.05], 0.55);
+      gspr(0, sAct('%'), e.x, e.y, sc, e.rotD * 0.2, col, 1, dk, 0.9, 0, e.flash > 0 ? 0.6 : 0, e.squish ? 1.7 : 1, e.squish ? 0.4 : 1);
+      continue;
+    }
+    if (e.kind !== 'ghost') spr(0, e.x + 0.1, e.y + e.size * 0.2, e.size * 0.62, e.size * 0.3, 0, SLOT.SOFT, dk, 0.6, dk, 0, 0);
+    if (e.kind === 'ghost') {
+      if (e.vis) gspr(1, slot, e.x, e.y, e.size * (1 + 0.06 * Math.sin(G.time * 5 + e.id)), Math.sin(G.time * 2 + e.id) * 0.25, D.col, 1, dk, 1, 1.3);
+      else { const a = 0.06 + 0.05 * Math.sin(G.time * 9 + e.id); for (let i = 0; i < 3; i++) spr(1, e.x + Math.sin(G.time * 3 + i * 2 + e.id) * 0.4, e.y + Math.cos(G.time * 2.4 + i * 3) * 0.3, 0.7, 0.7, 0, sAct(pick(['~', '·', '\'', '`'])), D.col, a, dk, 0, 0.6); }
+      continue;
+    }
+    const alerted = e.state === 'chase' || e.state === 'alert';
+    let col = alerted ? mix3(D.col, [1, 1, 1], 0.15) : D.col;
+    let rot = clamp(e.vx * 0.04, -0.3, 0.3), size = e.size;
+    const bob = Math.abs(Math.sin(e.bob)) * Math.min(1, Math.hypot(e.vx, e.vy) / 2), sx = 1 + bob * 0.05, sy = 1 - bob * 0.07;
+    if (e.kind === 'roller') rot = Math.sin(e.spin) * 0.4;
+    if (e.wind > 0) size *= 1 + 0.18 * Math.sin(e.wind * 40);
+    if (e.state === 'stun' && !e.ice) { rot = PI / 2 + Math.sin(G.time * 8) * 0.15; for (let i = 0; i < 3; i++) { const a = G.time * 5 + i * TAU / 3; spr(2, e.x + Math.cos(a) * 0.55, e.y - 0.7 + Math.sin(a) * 0.2, 0.5, 0.5, a, sAct('*'), YEL, 1, dk, 1, 1); } }
+    if (e.ice) { col = [0.6, 0.9, 1]; rot = 0; gspr(1, sAct('['), e.x - 0.5, e.y, size * 0.9, 0, [0.7, 0.95, 1], 0.9, dk, 0.8, 1); gspr(1, sAct(']'), e.x + 0.5, e.y, size * 0.9, 0, [0.7, 0.95, 1], 0.9, dk, 0.8, 1); }
+    if (e.burnT > 0) col = mix3(col, [1, 0.5, 0.1], 0.5 + 0.5 * Math.sin(G.time * 30));
+    const fl = e.flash > 0 && Math.floor(G.time * 30) % 2 === 0 ? 0.8 : (e.arm > 0 && Math.floor(G.time * 20) % 2 === 0 ? 1 : 0);
+    gspr(1, slot, e.x, e.y, size, rot, col, 1, dk, 1, alerted ? 0.5 : 0.25, fl, sx, sy);
+    const a = e.ang, wx = e.x + Math.cos(a) * 0.58, wy = e.y + Math.sin(a) * 0.58;
+    if (e.state !== 'stun') {
+      if (e.kind === 'thug' || e.kind === 'split') gspr(1, sAct('/'), wx, wy, 0.85, a + PI / 2 + (e.wind > 0 ? -0.8 : 0), [0.6, 0.45, 0.3], 1, dk, 1);
+      else if (e.kind === 'gunner') gspr(1, sAct(')'), e.x + Math.cos(a) * 0.6, e.y + Math.sin(a) * 0.6, 0.95, a, [0.75, 0.6, 0.4], 1, dk, 1);
+      else if (e.kind === 'watch') { gspr(1, sAct('¥'), e.x + Math.cos(a + 0.6) * 0.6, e.y + Math.sin(a + 0.6) * 0.6, 0.7, 0, [1, 0.85, 0.4], 1, dk, 0.8, 1.4); }
+      else if (e.kind === 'shield') gspr(1, sAct('['), e.x + Math.cos(a) * 0.62, e.y + Math.sin(a) * 0.62, 1.4, a, [0.75, 0.8, 0.9], 1, dk, 1, 0.3);
+      else if (e.kind === 'heavy') gspr(1, sAct('|'), e.x + Math.cos(a + 0.5) * 0.85, e.y + Math.sin(a + 0.5) * 0.85, 1.2, a + PI / 2 + (e.wind > 0 ? -1 : 0), [0.55, 0.4, 0.25], 1, dk, 1);
+      else if (e.kind === 'bomber') { spr(1, e.x + rnd(-0.06, 0.06), e.y - 0.55, 0.6, 0.6, 0, sAct(pick(['^', '*', '\''])), [1, 0.8, 0.3], 1, dk, 0.5, 1.4); }
+      if ((e.kind === 'gunner' || e.kind === 'watch') && e.aim > 0) { const L = rayLen(e.x, e.y, a, 14), k = e.aim / 0.48; glyphLine(0, e.x + Math.cos(a) * 0.8, e.y + Math.sin(a) * 0.8, e.x + Math.cos(a) * L, e.y + Math.sin(a) * L, [1, 0.25, 0.25], 0.35 + 0.6 * k, 0.45, 'dot', 0, 0.8); }
+      if (e.kind === 'dasher' && e.aimT > 0) { const L = rayLen(e.x, e.y, e.dashA, 12), bl = Math.floor(G.time * 16) % 2 ? 1 : 0.5; glyphLine(0, e.x, e.y, e.x + Math.cos(e.dashA) * L, e.y + Math.sin(e.dashA) * L, [1, 0.2, 0.25], bl, 0.6, 'dash', 0, 1); }
+    }
+  }
+}

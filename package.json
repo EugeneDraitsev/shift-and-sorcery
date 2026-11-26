@@ -1,0 +1,15 @@
+{
+  "name": "shift-and-sorcery",
+  "private": true,
+  "version": "0.1.0",
+  "description": "SHIFT & SORCERY: a fantasy action game drawn entirely in text, for GitHub Game Off 2026.",
+  "scripts": {
+    "build": "python3 build.py || python build.py",
+    "deploy": "npm run build && node --env-file=.env node_modules/wrangler/bin/wrangler.js pages deploy dist --project-name=shift-and-sorcery --branch=main && node tools/verify-deployment.mjs https://shift-and-sorcery.pages.dev",
+    "gh:secrets": "node tools/gh-secrets.mjs",
+    "verify:deployment": "node tools/verify-deployment.mjs"
+  },
+  "devDependencies": {
+    "wrangler": "4.151.1"
+  }
+}
