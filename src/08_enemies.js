@@ -105,7 +105,7 @@ AI.thug = AI.split = (e, dt) => {
     e.wind -= dt; const k = Math.exp(-dt * 10); e.vx *= k; e.vy *= k;
     if (e.wind <= 0) {
       const a = e.ang; e.vx = Math.cos(a) * 7; e.vy = Math.sin(a) * 7; slashFx(e.x, e.y, a, 1.25, [0.12, 0.1, 0.1], 1, 0.15); SFX.slash();
-      if (d < 1.5 && Math.abs(angN(Math.atan2(P.y - e.y, P.x - e.x) - a)) < 1.25) killPlayer('melee');
+      if (d < 1.5 && (d < 0.75 || Math.abs(angN(Math.atan2(P.y - e.y, P.x - e.x) - a)) < 1.25)) killPlayer('melee');
       e.cd = 0.75;
     }
     return;
@@ -288,7 +288,9 @@ function killEnemy(e, cause, dx = 0, dy = 0, power = 6) {
     burst(e.x, e.y - 0.4, 'SPLIT!', 0.65, WHT, WHT, { tc: [0.1, 0.1, 0.1] }); e.gone = true;
   }
   SFX.hit(); if (cause !== 'chomp' && cause !== 'pop') SFX.gore();
-  hitstop(cause === 'dash' ? 0.03 : 0.05); shake(0.22); punch(0.035); aberr(4);
+  hitstop(cause === 'dash' ? 0.035 : 0.055); shake(0.26); punch(0.04); aberr(5); buzz(14);
+  if (cause !== 'pop') { impact(e.x, e.y, sAct(e.g), e.size, EDEF[e.kind].col); speedLines(e.x, e.y, 7 + Math.min(8, G.combo), mix3(EDEF[e.kind].col, [1, 1, 1], 0.5), 1.6, (dx || dy) ? Math.atan2(dy, dx) : null, (dx || dy) ? 0.9 : PI); dyn(e.x, e.y, 4, mix3(EDEF[e.kind].col, [1, 0.3, 0.3], 0.5), 1.4, 0.25); }
+  if (!G.L.boss && !G.enemies.some(o => !o.dead && o !== e && o.kind !== 'boss')) { G.slowT = Math.max(G.slowT, 0.9); hitstop(0.12); punch(0.14); flash(0.3, [1, 1, 1]); }   // the last one: freeze-frame and slow-mo
   const special = ['door', 'shred', 'squish', 'pit', 'reflect', 'explode', 'teamkill', 'pound'].includes(cause);
   if (WORDS[cause] && cause !== 'pit' && cause !== 'pound' && cause !== 'explode' && (chance(0.55) || G.combo >= 3 || special)) burst(e.x, e.y - 0.3, pick(WORDS[cause]), 0.75 + Math.min(0.45, G.combo * 0.05), pick([YEL, RED4, CYN, MAG]), WHT);
   if (G.combo >= 5 && G.combo % 5 === 0) { G.inv = 0.9; hitstop(0.09); shake(0.4); banner(G.combo + 'x ' + pick(['RAMPAGE!', 'TYPHOON!', 'ALL CAPS!', 'UNSTOPPABLE!', 'MASSACRE!']), YEL, 1.2); }
@@ -309,7 +311,7 @@ function hitEnemy(e, dmg, cause, dx, dy, o = {}) {
   if (e.state === 'stun') { dmg = 99; if (e.ice) cause = 'shatter'; }
   if (e.kind === 'heavy' && !['explode', 'shred', 'squish', 'pit', 'crush', 'shatter', 'stone'].includes(cause)) {
     e.hp -= dmg;
-    if (e.hp > 0) { e.flash = 0.2; e.vx += dx * 5; e.vy += dy * 5; e.stagger = 0.25; SFX.thud(); burst(e.x, e.y - 0.5, pick(['THUNK', 'BONK', 'OOF']), 0.55, WHT, WHT); hitstop(0.025); shake(0.1); gore(e.x, e.y, dx, dy, 4, blood(), 0.6); if (e.state === 'idle' || e.state === 'search') alertE(e); return true; }
+    if (e.hp > 0) { e.flash = 0.2; e.vx += dx * 5; e.vy += dy * 5; e.stagger = 0.25; SFX.thud(); buzz(8); impact(e.x, e.y, sAct(e.g), e.size, EDEF[e.kind].col); burst(e.x, e.y - 0.5, pick(['THUNK', 'BONK', 'OOF']), 0.55, WHT, WHT); hitstop(0.025); shake(0.1); gore(e.x, e.y, dx, dy, 4, blood(), 0.6); if (e.state === 'idle' || e.state === 'search') alertE(e); return true; }
   }
   killEnemy(e, cause, dx, dy, o.power || 6);
   return true;

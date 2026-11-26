@@ -1,0 +1,113 @@
+// ===== touch: a phone plays with two thumbs =====
+// left half: a floating stick moves you. right half: a floating stick aims and strikes (a tap strikes the nearest foe).
+// ⇧ (bottom right) is the same ⇧ as on a keyboard: hold it to be CAPITAL, drag it to aim, let go to unleash. » rolls, II pauses.
+const PAD = { move: null, aim: null, sh: null, wx: 0, wy: 0, ox: 4, oy: 0, aimT: 0, target: null, rects: {}, dirty: true };
+const STICK_R = () => clamp(Math.min(innerWidth, innerHeight) * 0.15, 46, 78);
+function buzz(ms) { try { if (IN.touch && navigator.vibrate) navigator.vibrate(ms); } catch (e) { } }
+function padShow() {
+  document.body.classList.toggle('touch', IN.touch);
+  $('pad').classList.toggle('on', IN.touch && G.state === 'play');
+  PAD.dirty = true; HUD.hint = undefined; HUD.caps = undefined;
+}
+function padReset() {
+  if (PAD.sh) { PAD.sh = null; if (IN.shift && !IN.sk.size) { IN.shift = false; IN.fresh = false; } }
+  PAD.move = PAD.aim = null; IN.mvx = IN.mvy = 0; if (IN.touch) IN.fire = false;
+}
+function padRects() {
+  if (!PAD.dirty) return PAD.rects; PAD.dirty = false;
+  for (const id of ['tShift', 'tRoll', 'tPause']) { const r = $(id).getBoundingClientRect(); PAD.rects[id] = { x: r.left + r.width / 2, y: r.top + r.height / 2, r: r.width / 2 + 10 }; }
+  return PAD.rects;
+}
+const padHit = (id, x, y) => { const r = padRects()[id]; return r && Math.hypot(x - r.x, y - r.y) < r.r; };
+addEventListener('resize', () => { PAD.dirty = true; });
+// the nearest foe worth aiming at: inside the cone around (dx, dy) when given, else anywhere in reach; in sight unless it is the boss
+function padAssist(dx, dy, cone, reach) {
+  let best = null, bs = 1e9;
+  for (const e of G.enemies) {
+    if (e.dead || e.gone || (e.kind === 'ghost' && !e.vis) || (e.kind === 'boss' && e.state !== 'fight')) continue;
+    const ex = e.x - P.x, ey = e.y - P.y, d = Math.hypot(ex, ey); if (d > reach || d < 0.2) continue;
+    let ang = 0; if (dx || dy) { ang = Math.acos(clamp((ex * dx + ey * dy) / d, -1, 1)); if (ang > cone) continue; }
+    if (e.kind !== 'boss' && !los(P.x, P.y, e.x, e.y)) continue;
+    const s = ang * 6 + d * 0.15; if (s < bs) { bs = s; best = e; }
+  }
+  return best;
+}
+const cv_ = $('gl');
+cv_.addEventListener('touchstart', e => e.preventDefault(), { passive: false });   // no emulated mouse clicks, no double-tap zoom
+cv_.addEventListener('pointerdown', e => {
+  if (e.pointerType !== 'touch') return;
+  if (!IN.touch) { IN.touch = true; padShow(); }
+  if (!AU.on || !MUS.on) wake();
+  if (G.state !== 'play') return;
+  try { cv_.setPointerCapture(e.pointerId); } catch (er) { }
+  const x = e.clientX, y = e.clientY, id = e.pointerId, R = padRects();
+  if (padHit('tPause', x, y)) { pause(true); return; }
+  if (!PAD.sh && padHit('tShift', x, y)) { PAD.sh = { id, x0: R.tShift.x, y0: R.tShift.y, x, y, drag: false, t: G.time }; buzz(12); shiftPress(); return; }
+  if (padHit('tRoll', x, y)) { IN.rollP = true; buzz(8); $('tRoll').classList.add('on'); setTimeout(() => $('tRoll').classList.remove('on'), 120); return; }
+  if (x < innerWidth * 0.45) { if (!PAD.move) PAD.move = { id, x0: x, y0: y, x, y }; }
+  else if (!PAD.aim) { PAD.aim = { id, x0: x, y0: y, x, y, drag: false, t: G.time }; IN.fire = true; IN.fireP = true; }
+}, { passive: false });
+cv_.addEventListener('pointermove', e => {
+  if (e.pointerType !== 'touch') return;
+  for (const k of ['move', 'aim', 'sh']) { const s = PAD[k]; if (s && s.id === e.pointerId) { s.x = e.clientX; s.y = e.clientY; } }
+});
+function padUp(e) {
+  if (e.pointerType !== 'touch') return;
+  if (PAD.move && PAD.move.id === e.pointerId) { PAD.move = null; IN.mvx = IN.mvy = 0; }
+  if (PAD.aim && PAD.aim.id === e.pointerId) { PAD.aim = null; IN.fire = false; }
+  if (PAD.sh && PAD.sh.id === e.pointerId) { padAim(); PAD.sh = null; shiftRelease(); buzz(G.char === 'b' ? 30 : 15); }
+}
+cv_.addEventListener('pointerup', padUp); cv_.addEventListener('pointercancel', padUp);
+
+function padUpdate() {
+  if (!IN.touch || G.state !== 'play') return;
+  const R = STICK_R(), m = PAD.move;
+  if (m) {   // the move stick: analog, and its base follows a thumb that slides too far
+    let dx = m.x - m.x0, dy = m.y - m.y0, l = Math.hypot(dx, dy);
+    if (l > R) { m.x0 = m.x - dx / l * R; m.y0 = m.y - dy / l * R; dx = m.x - m.x0; dy = m.y - m.y0; l = R; }
+    const k = l < R * 0.14 ? 0 : Math.min(1, (l / R - 0.14) / 0.6); IN.mvx = l ? dx / l * k : 0; IN.mvy = l ? dy / l * k : 0;
+  } else { IN.mvx = IN.mvy = 0; }
+  if (PAD.aim && !IN.fire) IN.fire = true;
+}
+// where the touch aim is: ⇧ while held (drag = direction and reach), else the right stick, else the last aim carried along with you
+function padAim() {
+  const R = STICK_R(), s = PAD.sh || PAD.aim;
+  let tx = P.x + PAD.ox, ty = P.y + PAD.oy; PAD.target = null;
+  if (s) {
+    const dx = s.x - s.x0, dy = s.y - s.y0, l = Math.hypot(dx, dy), dead = s === PAD.sh ? 18 : 12;
+    if (l > dead) s.drag = true;
+    if (l > dead) {
+      const ux = dx / l, uy = dy / l, reach = s === PAD.sh ? lerp(2.2, 9, clamp((l - dead) / (R * 1.1), 0, 1)) : 6;
+      const e = padAssist(ux, uy, s === PAD.sh ? 0.28 : 0.42, s === PAD.sh ? reach + 1.5 : 11);
+      if (e) { tx = e.x; ty = e.y; PAD.target = e; } else { tx = P.x + ux * reach; ty = P.y + uy * reach; }
+    } else if (!s.drag) {   // a tap or a held ⇧ without a drag: the nearest foe in reach
+      const e = padAssist(0, 0, 0, s === PAD.sh ? 9 : 11);
+      if (e) { tx = e.x; ty = e.y; PAD.target = e; }
+    }
+    PAD.ox = tx - P.x; PAD.oy = ty - P.y; PAD.aimT = G.time;
+  } else if (PAD.move && (IN.mvx || IN.mvy) && G.time - PAD.aimT > 0.6) {   // walking without aiming: face where you walk
+    const l = Math.hypot(IN.mvx, IN.mvy) || 1; PAD.ox = IN.mvx / l * 4; PAD.oy = IN.mvy / l * 4; tx = P.x + PAD.ox; ty = P.y + PAD.oy;
+  }
+  IN.wx = tx; IN.wy = ty;
+}
+const PADV = {};
+function padDraw() {
+  if (!IN.touch) return;
+  const on = G.state === 'play'; $('pad').classList.toggle('on', on); if (!on) return;
+  const st = (id, s) => {
+    const el = $(id), k = !!s; if (PADV[id] !== k) { PADV[id] = k; el.classList.toggle('on', k); }
+    if (s) { const R = STICK_R(), dx = s.x - s.x0, dy = s.y - s.y0, l = Math.hypot(dx, dy), q = l > R ? R / l : 1; el.style.transform = `translate(${s.x0}px,${s.y0}px)`; el.firstChild.style.transform = `translate(${dx * q}px,${dy * q}px)`; }
+  };
+  st('stL', PAD.move); st('stR', PAD.aim);
+  const sb = $('tShift'), mage = G.char === 'c', ready = P.meter >= upMin() || G.capsOn, m = Math.round(P.meter);
+  if (PADV.m !== m) { PADV.m = m; sb.style.setProperty('--m', m); }
+  const cls = (k, v) => { if (PADV[k] !== v) { PADV[k] = v; sb.classList.toggle(k, v); } };
+  cls('ready', ready); cls('up', P.upper || !!G.inc); cls('drag', !!(PAD.sh && PAD.sh.drag));
+  if (PAD.sh && PAD.sh.drag) { const R = STICK_R(), dx = PAD.sh.x - PAD.sh.x0, dy = PAD.sh.y - PAD.sh.y0, l = Math.hypot(dx, dy), q = l > R ? R / l : 1; sb.lastChild.style.transform = `translate(${dx * q}px,${dy * q}px)`; }
+  else sb.lastChild.style.transform = '';
+  if (mage !== PADV.mage) { PADV.mage = mage; sb.firstChild.textContent = '⇧'; }
+}
+
+if (matchMedia('(pointer: coarse)').matches && !matchMedia('(pointer: fine)').matches) IN.touch = true;   // a phone or a tablet: start with the sticks
+window.__SH.PAD = PAD;
+boot();

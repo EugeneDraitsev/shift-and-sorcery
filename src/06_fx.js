@@ -96,6 +96,10 @@ function after(x, y, slot, size, rot, col, life = 0.25) { G.fxs.push({ k: 'aft',
 function disc(x, y, r, c1, c2, life = 0.35) { G.fxs.push({ k: 'disc', x, y, r, c1, c2, t: 0, life, seed: Math.random() * 100 }); }
 function tele(x, y, r, life, col = RED4) { const f = { k: 'tele', x, y, r, t: 0, life, col }; G.fxs.push(f); return f; }
 function banner(txt, col = YEL, life = 1.6) { G.msg = txt; G.msgT = life; G.msgCol = col; }
+// a burst of streaks flying out of a point (anime impact lines); ang + spread narrow it to a cone
+function speedLines(x, y, n, col, len = 3, ang = null, spread = PI) { G.fxs.push({ k: 'lines', x, y, t: 0, life: 0.28, col, len, rays: Array.from({ length: n }, () => [ang === null ? rnd(0, TAU) : ang + rnd(-spread, spread), rnd(0.6, 1.2), rnd(0, 0.4)]) }); }
+// one frame of a foe or the hero blown up in white: the impact frame every kill gets
+function impact(x, y, slot, size, col) { G.fxs.push({ k: 'imp', x, y, t: 0, life: 0.14, slot, size, col }); }
 
 function shake(a) { G.cam.trauma = Math.min(1, G.cam.trauma + a); }
 function punch(z) { G.cam.punch = clamp(G.cam.punch + z, -0.25, 0.3); }
@@ -164,6 +168,14 @@ function fxDraw() {
       const s = f.t < 0.12 ? outBack(f.t / 0.12) : k > 0.8 ? (1 - (k - 0.8) / 0.2) : 1, by = f.y - 1.05 - Math.abs(Math.sin(f.t * 10)) * 0.12;
       gspr(2, sAct(f.txt[0]), f.x, by, 1.25 * s, 0, f.col, 1, [0, 0, 0], 1, 1);
       if (f.txt.length > 1) gspr(2, sAct(f.txt[1]), f.x + 0.38, by, 1.25 * s, 0, f.col, 1, [0, 0, 0], 1, 1);
+    } else if (f.k === 'lines') {
+      const e = outCubic(k), a = 1 - k;
+      for (const [an, sp, d0] of f.rays) {
+        const r0 = (0.5 + d0 + e * f.len * 0.9 * sp), r1 = r0 + f.len * 0.55 * sp * (1 - k * 0.7), c = Math.cos(an), s = Math.sin(an);
+        glyphLine(1, f.x + c * r0, f.y + s * r0, f.x + c * r1, f.y + s * r1, f.col, a, 0.5, 'line', 0, 1.1);
+      }
+    } else if (f.k === 'imp') {
+      const s = f.size * (1.15 + k * 0.5); gspr(2, f.slot, f.x, f.y, s, 0, [1, 1, 1], 1 - k, f.col, 1 - k, 2, 1);
     } else if (f.k === 'tele') {
       const n = clamp(Math.round(TAU * f.r / 0.5), 8, 60), pu = 0.5 + 0.5 * Math.sin(G.time * 20);
       for (let i = 0; i < n; i++) { const an = i / n * TAU; spr(0, f.x + Math.cos(an) * f.r, f.y + Math.sin(an) * f.r, 0.6, 0.6, 0, sAct('×'), f.col, 0.4 + 0.6 * k * pu, ink, 0.5, 0.8); }

@@ -1,4 +1,6 @@
-// ===== spelling: the Conjurer's spellbook. Hold ⇧, type a spell's word, let go. =====
+// ===== the Conjurer's spells: hold ⇧ and the spell writes itself, letter by letter. Let go to cast the last word finished. =====
+// One rule for keyboard and touch: a tap of ⇧ casts ZAP, a longer hold writes FIRE, then ICE, BOOM, VOID (the ones she knows
+// and can pay for). The world all but stops while she holds the pen; she can still walk. A click casts at once, Esc cancels.
 const ELEMDEF = {
   fire: { col: [1, 0.5, 0.12], col2: [1, 0.92, 0.45] },
   ice: { col: [0.45, 0.85, 1], col2: [0.92, 1, 1] },
@@ -6,68 +8,68 @@ const ELEMDEF = {
   stone: { col: [0.72, 0.62, 0.46], col2: [0.95, 0.86, 0.66] },
   arcane: { col: [0.85, 0.42, 1], col2: [1, 0.82, 1] }
 };
-// The whole book. A spell is learnt in its chapter (ch is the 0-based chapter index) and stays learnt after it.
-// Only these words can be typed: a letter that leads to no spell is refused, so there is no such thing as a typo.
+// The whole book, in the order the pen writes it. A spell is learnt in its chapter (ch, 0-based) and stays learnt.
 const BOOK = [
-  { w: 'FIRE', fx: 'inferno', el: 'fire', cost: 25, ch: 0, tag: 'ring of fire around you' },
-  { w: 'ZAP', fx: 'bolt', el: 'storm', cost: 25, ch: 0, tag: 'lightning, foe to foe' },
-  { w: 'ICE', fx: 'frost', el: 'ice', cost: 35, ch: 1, tag: 'freeze every foe in sight' },
-  { w: 'WARP', fx: 'blink', el: 'arcane', cost: 15, ch: 2, tag: 'teleport to the cursor' },
-  { w: 'WALL', fx: 'wall', el: 'stone', cost: 20, ch: 3, tag: 'stone cage at the cursor' },
-  { w: 'BOOM', fx: 'meteor', el: 'fire', cost: 40, ch: 4, tag: 'a falling star at the cursor' },
-  { w: 'STOP', fx: 'stop', el: 'ice', cost: 45, ch: 6, tag: 'the world stops, you do not' },
-  { w: 'VOID', fx: 'vortex', el: 'arcane', cost: 45, ch: 7, tag: 'black hole at the cursor' }
+  { w: 'ZAP', fx: 'bolt', el: 'storm', cost: 15, ch: 0, tag: 'lightning, foe to foe' },
+  { w: 'FIRE', fx: 'inferno', el: 'fire', cost: 25, ch: 0, tag: 'a ring of fire around you' },
+  { w: 'ICE', fx: 'frost', el: 'ice', cost: 30, ch: 1, tag: 'freezes every foe in sight' },
+  { w: 'BOOM', fx: 'meteor', el: 'fire', cost: 35, ch: 3, tag: 'a falling star at the aim' },
+  { w: 'VOID', fx: 'vortex', el: 'arcane', cost: 45, ch: 7, tag: 'a black hole at the aim' }
 ];
-const INC_MAX = 6, INC_BREATH = 4, INC_TS = 0.07, SPELL_N = 4, AFTERCAST = 0.8;
+const LETTER_T = 0.085, WORD_GAP = 0.16, CHARGE_MAX = 4.5, CHARGE_TS = 0.12, CHARGE_PS = 0.55, SPELL_N = 4, AFTERCAST = 0.4;
 const bookNow = () => BOOK.filter(s => s.ch <= G.lvl);
 const bookNew = () => BOOK.filter(s => s.ch === G.lvl);
 const bookMin = () => Math.min(...bookNow().map(s => s.cost));
-const bookFor = typed => bookNow().filter(s => s.w.startsWith(typed));   // the spells still possible
-const bookWord = typed => bookNow().find(s => s.w === typed) || null;
+const bookWord = w => bookNow().find(s => s.w === w) || null;
 
-// --- incantation (typing)
-const incWord = () => G.inc ? G.inc.typed : '';
-function incCan() { return G.char === 'c' && G.state === 'play' && P.alive && P.upper && !G.capsOn && !P.dash && !P.bite; }   // only the Conjurer spells
+// --- the pen
+function incCan() { return G.char === 'c' && G.state === 'play' && P.alive && !G.capsOn && !P.dash && !P.bite; }
 function incOpen() {
-  if (G.inc || !incCan()) return false;
-  G.inc = { typed: '', t: 0, max: INC_BREATH, bad: -9, badL: '' };
-  SFX.inhale(); punch(-0.05); aberr(5); ripple(P.x, P.y, 0.035);
+  if (G.inc || !incCan() || P.meter < bookMin()) return false;
+  G.inc = { t: 0, k: 0, li: 1, lt: 0, gap: 0, done: null, poor: null, max: CHARGE_MAX, wt: -1 };   // the first letter is on the page at once
+  SFX.inhale(); SFX.type(1); punch(-0.05); aberr(5); ripple(P.x, P.y, 0.035); P.pop = 0.6;
+  chargeLetter(bookNow()[0], 1);
   return true;
 }
-function incType(L) {
-  const I = G.inc; if (!I || !/^[A-Z]$/.test(L)) return;
-  const next = I.typed + L;
-  if (I.typed.length >= INC_MAX || !bookFor(next).length) {   // no spell goes that way: the letter is refused, it costs nothing
-    I.bad = G.time; I.badL = L; shake(0.06); if (lim('ibad', 120)) SFX.fizzle(); return;
+function chargeLetter(s, n) { const D = ELEMDEF[s.el]; ring(P.x, P.y, 1.6 + n * 0.25, 0.12, [...D.col, 1], 0.22, { chars: [s.w[n - 1]] }); }
+function chargeTick(rdt) {   // real time: the pen writes the next letter every LETTER_T, pauses between words, stops at a word she cannot pay for
+  const I = G.inc, book = bookNow(); I.t += rdt;
+  if (I.gap > 0) { I.gap -= rdt; return; }
+  const s = book[I.k]; if (!s) return;
+  if (P.meter < s.cost) { if (I.poor !== s) { I.poor = s; if (I.li > 0) { I.li = 0; I.lt = 0; } } return; }
+  I.poor = null; I.lt += rdt;
+  while (I.lt >= LETTER_T && I.li < s.w.length) { I.lt -= LETTER_T; I.li++; SFX.type(I.li + I.k * 2); P.pop = 0.35; punch(0.012); chargeLetter(s, I.li); }
+  if (I.li >= s.w.length) {   // a word is finished: it is armed, the pen moves on to the next
+    I.done = s; I.wt = G.time; I.k++; I.li = 0; I.lt = 0; I.gap = WORD_GAP;
+    const D = ELEMDEF[s.el]; SFX.power(0); flash(0.14, D.col2); aberr(6); shake(0.12); punch(0.04); P.pop = 0.8;
+    ring(P.x, P.y, 2.6, 0.3, [...D.col2, 1], 0.32, { chars: [s.w[0], '·', '*', '·'] }); dyn(P.x, P.y, 7, D.col, 2, 0.35);
+    if (book[I.k] && P.meter >= book[I.k].cost) I.li = 0;
   }
-  I.typed = next; I.t = Math.max(0, I.t - 0.4);   // every letter buys a little breath
-  SFX.type(next.length); punch(0.02); shake(0.07); P.pop = 0.5;
-  if (bookWord(next)) { SFX.power(0); flash(0.12, [1, 0.9, 0.5]); aberr(6); }
 }
-function incBack() { const I = G.inc; if (!I || !I.typed) return; I.typed = I.typed.slice(0, -1); SFX.key(); }
+// what a let-go would cast right now: the last word finished, or (a tap) the first word she can pay for
+const chargeSpell = () => { const I = G.inc; if (!I) return null; return I.done || bookNow().find(s => P.meter >= s.cost) || null; };
+const chargeWriting = () => { const I = G.inc; if (!I) return ''; const s = bookNow()[I.k]; return s && !I.poor ? s.w.slice(0, I.li) : ''; };
 function incClose(cast) {
   G.inc = null;
-  if (P.upper && !G.capsOn) G.linger = cast ? AFTERCAST : 0;   // after a spell you stay CAPITAL for a moment while it lands
-  for (const k of IN.down) if (KEYMAP[k]) IN[KEYMAP[k]] = true;
+  if (P.upper && !G.capsOn) G.linger = cast ? AFTERCAST : 0;   // after a spell she stays CAPITAL for a moment while it lands
 }
-function incCancel() { if (!G.inc) return; const had = !!G.inc.typed; incClose(false); if (had) SFX.fizzle(); }
+function incCancel() { if (!G.inc) return; incClose(false); SFX.fizzle(); }
 function fizzle(txt) { burst(P.x, P.y - 1.8, txt, 0.55, [0.7, 0.7, 0.8, 1], WHT, { dy: 0.4 }); SFX.fizzle(); }
 function incCast() {
   const I = G.inc; if (!I) return false;
-  const word = I.typed, S = bookWord(word);
-  if (!word) { incClose(false); return false; }   // a tap of ⇧ with nothing typed: nothing happens, nothing is spent
-  if (!S) { incClose(false); fizzle(word + '…?'); return false; }   // an unfinished word fizzles for free
-  if (P.meter < S.cost) { incClose(false); fizzle('NO MANA'); return false; }
+  const S = chargeSpell();
+  if (!S) { incClose(false); fizzle('NO MANA'); return false; }
   incClose(true);
   P.meter -= S.cost;
-  const D = ELEMDEF[S.el], ang = Math.atan2(IN.wy - P.y, IN.wx - P.x), col = CH[G.char].col;
+  const D = ELEMDEF[S.el], word = S.w, ang = Math.atan2(IN.wy - P.y, IN.wx - P.x), col = CH[G.char].col;
   G.casts++; G.lastWord = word; G.castT = 1.4; if (!G.tutCast) { G.tutCast = true; store.set('tutCast', true); }
-  hitstop(0.05); shake(0.35); aberr(8); punch(0.06); kickCam(ang + PI, 0.25); flash(0.3, D.col2); ripple(P.x, P.y, 0.05);
-  ring(P.x, P.y, 2.4, 0.25, [...D.col, 1], 0.35, { chars: [word[0], '·', '*', '·'] });
-  if (!['inferno', 'frost', 'stop'].includes(S.fx)) beam(P.x, P.y, IN.wx, IN.wy, 0.45, [...D.col2, 1], [...D.col, 1], 0.25, 1, 'dot');
-  figBurst(P.x, P.y - 3.2, word, 0.3, [1, 1, 0.8], D.col, 1.4, 4);
+  hitstop(0.06); shake(0.4); aberr(10); punch(0.08); kickCam(ang + PI, 0.3); flash(0.32, D.col2); ripple(P.x, P.y, 0.06);
+  ring(P.x, P.y, 2.8, 0.3, [...D.col, 1], 0.35, { chars: [word[0], '·', '*', '·'] });
+  if (!['inferno', 'frost'].includes(S.fx)) beam(P.x, P.y, IN.wx, IN.wy, 0.5, [...D.col2, 1], [...D.col, 1], 0.25, 1, 'dot');
+  figBurst(P.x, P.y - 3.2, word, 0.32, [1, 1, 0.85], D.col, 1.2, 4);
+  speedLines(P.x, P.y, 14, D.col2, 3.2);
   SFX.cast(word.length); SFX.power(1); noise(P.x, P.y, 9);
-  if (!G.grim[word]) { G.grim[word] = 1; store.set('grim', G.grim); G.score += 500; popup(P.x, P.y + 1.8, '+500', [1, 0.9, 0.5]); }
+  if (!G.grim[word]) { G.grim[word] = 1; store.set('grim', G.grim); G.score += 500; popup(P.x, P.y + 1.8, 'NEW +500', [1, 0.9, 0.5]); }
   SPELL_FX[S.fx]({ x: IN.wx, y: IN.wy, ang, n: SPELL_N, col });
   return true;
 }
@@ -80,18 +82,6 @@ function freeSpot(x, y) {
   for (let r = 1; r <= 5; r++) for (let dy = -r; dy <= r; dy++) for (let dx = -r; dx <= r; dx++) { const tx = Math.floor(x) + dx + 0.5, ty = Math.floor(y) + dy + 0.5; if (ok(tx, ty)) return [tx, ty]; }
   return null;
 }
-function stoneRing(cx, cy, R_, life) {
-  let n = 0;
-  for (let dy = -R_; dy <= R_; dy++) for (let dx = -R_; dx <= R_; dx++) {
-    if (Math.max(Math.abs(dx), Math.abs(dy)) !== R_) continue; const tx = cx + dx, ty = cy + dy;
-    if (Math.floor(P.x) === tx && Math.floor(P.y) === ty) continue;
-    if (raiseStone(tx, ty, life)) { n++; debris(tx + 0.5, ty + 0.5, [':', '.', '%', '#'], 3, ELEMDEF.stone.col, 4); }
-  }
-  refreshMap(); G.flowDirty = true;
-  for (const e of G.enemies) if (!e.dead && e.kind !== 'boss' && e.kind !== 'ghost' && tt(e.x, e.y) === T.STONE) killEnemy(e, 'stone', 0, 0, 0);
-  shake(0.5); hitstop(0.04); burst(cx + 0.5, cy - R_ - 1.2, 'KRA-KOOM', 1, [...ELEMDEF.stone.col2, 1], WHT); SFX.rune('stone');
-  return n;
-}
 // who a ZAP will hit: the foe nearest the cursor, then hop by hop to whoever is close and in sight
 function boltChain(x, y, hops) {
   const out = [], seen = new Set(); let sx = P.x, sy = P.y;
@@ -102,7 +92,6 @@ function boltChain(x, y, hops) {
   }
   return out;
 }
-const blinkSpot = () => { const dx = IN.wx - P.x, dy = IN.wy - P.y, d = Math.hypot(dx, dy) || 1, m = Math.min(d, 13); return freeSpot(P.x + dx / d * m, P.y + dy / d * m); };
 const INFERNO_R = n => 1.7 + (3 + n) * 0.65, METEOR_R = n => 2.8 + 0.3 * n, VORTEX_R = n => 2 + 0.2 * n, FROST_R = 16;
 const SPELL_FX = {
   bolt(c) {
@@ -149,7 +138,6 @@ const SPELL_FX = {
       if (s === 0) { burst(x0, y0 - 3.8, 'FWOOOOSH', 1.1, [1, 0.5, 0.12, 1], YEL); shake(0.5); dyn(x0, y0, 13, [1, 0.5, 0.15], 3, 0.9); SFX.rune('fire'); }
     });
   },
-  wall(c) { const sp = freeSpot(c.x, c.y) || [c.x, c.y]; stoneRing(Math.floor(sp[0]), Math.floor(sp[1]), 2, 7); for (const e of foesNear(sp[0], sp[1], 2.2)) if (e.kind !== 'boss') { stun(e, 1.2); bubble(e, '?!', YEL, 1); } },
   vortex(c) {
     const sp = freeSpot(c.x, c.y) || [c.x, c.y], D = ELEMDEF.arcane;
     G.spells.push({
@@ -169,14 +157,6 @@ const SPELL_FX = {
     });
     dyn(sp[0], sp[1], 11, D.col, 2.6, 1.1); SFX.suck();
   },
-  blink(c) {
-    const sp = blinkSpot(); if (!sp) return;
-    const ch = CH[G.char]; after(P.x, P.y, sAct('C'), ch.upSize, 0, ch.col, 0.5); beam(P.x, P.y, sp[0], sp[1], 0.7, [1, 1, 1, 1], [...ch.col, 1], 0.25, 1, 'dot');
-    P.x = sp[0]; P.y = sp[1]; P.vx = P.vy = 0; P.inv = Math.max(P.inv, 0.7); G.flowDirty = true;
-    ring(P.x, P.y, 3, 0.3, [...ch.col, 1], 0.4); ripple(P.x, P.y, 0.06); SFX.dash(); shake(0.3);
-    for (const e of foesNear(P.x, P.y, 2.8)) { if (e.kind === 'boss') continue; const dd = dist(e.x, e.y, P.x, P.y) || 1; e.vx += (e.x - P.x) / dd * 11; e.vy += (e.y - P.y) / dd * 11; stun(e, 1.1); }
-  },
-  stop(c) { G.stopT = 2 + 0.4 * c.n; G.inv = 0.7; flash(0.35, [0.8, 0.95, 1]); shake(0.3); SFX.caps(false); ring(P.x, P.y, 16, 0.4, [0.8, 0.95, 1, 1], 0.6, { chars: ['|', '·', ':', '·'] }); burst(P.x, P.y - 3.8, 'S T O P', 1.1, [0.8, 0.95, 1, 1], WHT); }
 };
 
 function runesUpdate(dt) {
@@ -190,30 +170,44 @@ function dotRing(x, y, r, col, a, ch = '·', gap = 0.75) {
   const n = clamp(Math.round(TAU * r / gap), 10, 120), dk = [0, 0, 0], sp = G.time * 0.6;
   for (let i = 0; i < n; i++) { const an = i / n * TAU + sp / Math.max(1, r); spr(0, x + Math.cos(an) * r, y + Math.sin(an) * r, 0.62, 0.62, 0, sAct(ch), col, a, dk, a * 0.6, 1); }
 }
-// while you spell: show exactly what the spell will do before you let go
+// while she holds the pen: show exactly what a let-go would do
 function spellPreview() {
-  const I = G.inc; if (!I || !P.alive || !I.typed) return;
-  const cand = bookFor(I.typed); if (cand.length !== 1) return;
-  const S = cand[0], done = S.w === I.typed, D = ELEMDEF[S.el], dk = [0, 0, 0];
-  const a = done ? 0.6 + 0.35 * Math.sin(G.time * 10) : 0.35, col = done ? D.col2 : D.col, n = SPELL_N;
+  const I = G.inc; if (!I || !P.alive) return;
+  const S = chargeSpell(); if (!S) return;
+  const D = ELEMDEF[S.el], dk = [0, 0, 0], armed = !!I.done, fresh = armed && G.time - I.wt < 0.25;
+  const a = armed ? 0.62 + 0.3 * Math.sin(G.time * 12) : 0.4, col = armed ? D.col2 : D.col, n = SPELL_N;
   const aimLine = (x, y) => glyphLine(0, P.x, P.y, x, y, D.col, a * 0.8, 0.4, 'dot', 0, 0.6);
-  const mark = e => { const s = e.kind === 'boss' ? 4 : e.size; spr(2, e.x, e.y - s * 0.62, 0.8, 0.8, G.time * 3, sAct('*'), col, a + 0.2, dk, 0.8, 1.4); };
-  if (S.fx === 'inferno') { dotRing(P.x, P.y, INFERNO_R(n), col, a, '^'); dotRing(P.x, P.y, 1.7, col, a * 0.6, '^'); }
-  else if (S.fx === 'frost') { for (const e of G.enemies) if (!e.dead && !e.gone && !(e.kind === 'ghost' && !e.vis) && dist(e.x, e.y, P.x, P.y) <= FROST_R) mark(e); dotRing(P.x, P.y, 2.2, col, a, '*'); }
-  else if (S.fx === 'stop') { dotRing(P.x, P.y, 2.2, col, a, ':'); for (const e of G.enemies) if (!e.dead && !e.gone && !(e.kind === 'ghost' && !e.vis) && dist(e.x, e.y, P.x, P.y) < 16) mark(e); }
+  const mark = e => { const s = e.kind === 'boss' ? 4 : e.size; spr(2, e.x, e.y - s * 0.62, 0.9, 0.9, G.time * 4, sAct('*'), col, Math.min(1, a + 0.25), dk, 0.8, 1.4); };
+  const grow = fresh ? 1 + (1 - (G.time - I.wt) / 0.25) * 0.25 : 1;
+  if (S.fx === 'inferno') { dotRing(P.x, P.y, INFERNO_R(n) * grow, col, a, '^'); dotRing(P.x, P.y, 1.7, col, a * 0.6, '^'); for (const e of foesNear(P.x, P.y, INFERNO_R(n) + 0.5)) if (e.kind === 'boss' || los(P.x, P.y, e.x, e.y)) mark(e); }
+  else if (S.fx === 'frost') { for (const e of G.enemies) if (!e.dead && !e.gone && !(e.kind === 'ghost' && !e.vis) && dist(e.x, e.y, P.x, P.y) <= FROST_R) mark(e); dotRing(P.x, P.y, 2.2 * grow, col, a, '*'); }
   else if (S.fx === 'bolt') {
     const ch = boltChain(IN.wx, IN.wy, 1 + n); let px = P.x, py = P.y;
     if (!ch.length) aimLine(IN.wx, IN.wy);
     for (const e of ch) { glyphLine(0, px, py, e.x, e.y, D.col2, a, 0.45, 'dot', 0, 1); mark(e); px = e.x; py = e.y; }
-    dotRing(IN.wx, IN.wy, 9, D.col, a * 0.35, '·', 1.6);
   }
-  else if (S.fx === 'blink') { const sp = blinkSpot(); if (sp) { aimLine(sp[0], sp[1]); gspr(1, sAct('C'), sp[0], sp[1], CH.c.upSize, 0, CH.c.col, a * 0.8, dk, a * 0.5, 0.8); } }
-  else if (S.fx === 'wall') {
-    const sp = freeSpot(IN.wx, IN.wy) || [IN.wx, IN.wy], cx = Math.floor(sp[0]), cy = Math.floor(sp[1]); aimLine(cx + 0.5, cy + 0.5);
-    for (let dy = -2; dy <= 2; dy++) for (let dx = -2; dx <= 2; dx++) if (Math.max(Math.abs(dx), Math.abs(dy)) === 2) spr(0, cx + dx + 0.5, cy + dy + 0.5, 0.9, 0.9, 0, sAct('#'), col, a, dk, a * 0.6, 0.8);
+  else if (S.fx === 'meteor') { const sp = freeSpot(IN.wx, IN.wy) || [IN.wx, IN.wy]; aimLine(sp[0], sp[1]); dotRing(sp[0], sp[1], METEOR_R(n) * grow, col, a, '!'); for (const e of foesNear(sp[0], sp[1], METEOR_R(n))) mark(e); }
+  else if (S.fx === 'vortex') { const sp = freeSpot(IN.wx, IN.wy) || [IN.wx, IN.wy]; aimLine(sp[0], sp[1]); dotRing(sp[0], sp[1], VORTEX_R(n) * grow, col, a, '@'); dotRing(sp[0], sp[1], 10, D.col, a * 0.3, '·', 1.6); }
+}
+// the pen over her head: the armed word big and burning, the next one being written beside it, ghost-letters still to come
+function chargeDraw() {
+  const I = G.inc, book = bookNow(), dk = [0, 0, 0], S = I.done, y0 = P.y - 3.1;
+  const fresh = S ? clamp((G.time - I.wt) / 0.3, 0, 1) : 1;
+  if (S) {
+    const D = ELEMDEF[S.el], cell = 0.3 * (1 + (1 - outBack(fresh)) * 0.6 + 0.04 * Math.sin(G.time * 14));
+    figText(2, S.w, P.x, y0, cell, Math.sin(G.time * 3) * 0.03, (r, i) => mix3(D.col2, D.col, r), 1, { jit: 0.03, t: G.time, glow: 0.9, depth: 3 });
   }
-  else if (S.fx === 'meteor') { const sp = freeSpot(IN.wx, IN.wy) || [IN.wx, IN.wy]; aimLine(sp[0], sp[1]); dotRing(sp[0], sp[1], METEOR_R(n), col, a, '!'); for (const e of foesNear(sp[0], sp[1], METEOR_R(n))) mark(e); }
-  else if (S.fx === 'vortex') { const sp = freeSpot(IN.wx, IN.wy) || [IN.wx, IN.wy]; aimLine(sp[0], sp[1]); dotRing(sp[0], sp[1], VORTEX_R(n), col, a, '@'); dotRing(sp[0], sp[1], 10, D.col, a * 0.3, '·', 1.6); }
+  const s = book[I.k];
+  if (s) {
+    const D = ELEMDEF[s.el], poor = P.meter < s.cost, txt = s.w, x0 = P.x - (txt.length - 1) * 0.3, yy = S ? y0 + 1.7 : y0;
+    for (let i = 0; i < txt.length; i++) {
+      const on = !poor && i < I.li, x = x0 + i * 0.6;
+      if (on) gspr(2, sAct(txt[i]), x, yy + Math.sin(G.time * 20 + i) * 0.04, 0.95, 0, D.col2, 1, dk, 1, 1.3);
+      else gspr(2, sAct(txt[i]), x, yy, 0.8, 0, poor ? [0.55, 0.3, 0.3] : [0.5, 0.5, 0.6], poor ? 0.55 : 0.28, dk, 0.4, 0);
+    }
+    if (poor) text(2, 'no mana', P.x, yy + 0.7, 0.42, 0, 'act', [1, 0.4, 0.4], 0.8, dk, 0.6);
+    if (!poor && I.li < txt.length) { const x = x0 + I.li * 0.6; gspr(2, sAct('_'), x, yy + 0.1, 0.9, 0, [1, 1, 1], 0.5 + 0.5 * Math.sin(G.time * 30), dk, 0.6, 1); }
+  }
 }
 function runesDraw() {
   const dk = [0, 0, 0];
@@ -231,12 +225,12 @@ function runesDraw() {
       for (let i = 0; i < 54; i++) { const q = i / 54, a = q * 19 + G.time * (7 + k * 12), r = 0.4 + q * R0; spr(1, o.x + Math.cos(a) * r, o.y + Math.sin(a) * r * 0.86, 0.5 + 0.4 * (1 - q), 0.5 + 0.4 * (1 - q), a, sRune(i), mix3(D.col2, D.col, q), 0.95 - q * 0.6, dk, 0.5, 1.4); }
     }
   }
-  // the spellbook is open: runes circle the Conjurer, the chosen spell shows where it lands
+  // the pen is up: runes circle the Conjurer (they go dark as her breath runs out), the armed spell shows where it lands
   const I = G.inc;
   if (I && P.alive) {
-    const S = bookWord(I.typed), col = S ? ELEMDEF[S.el].col2 : CH[G.char].col;
-    for (let i = 0; i < 10; i++) { const a = G.time * 2.5 + i / 10 * TAU; spr(2, P.x + Math.cos(a) * 1.9, P.y + Math.sin(a) * 1.9, 0.5, 0.5, 0, sRune(i * 2 + Math.floor(G.time * 4)), col, 0.9, dk, 0.6, 1.2); }
-    spellPreview();
+    const S = I.done, col = S ? ELEMDEF[S.el].col2 : CH[G.char].col, R0 = 1.9 + (S ? 0.25 * Math.sin(G.time * 10) : 0), fill = clamp(I.t / I.max, 0, 1);
+    for (let i = 0; i < 12; i++) { const a = G.time * (2.5 + I.k) + i / 12 * TAU, lit = i / 12 < 1 - fill; spr(2, P.x + Math.cos(a) * R0, P.y + Math.sin(a) * R0 * 0.9, 0.5, 0.5, 0, sRune(i * 2 + Math.floor(G.time * 4)), lit ? col : [0.3, 0.3, 0.35], lit ? 0.95 : 0.4, dk, 0.6, lit ? 1.2 : 0); }
+    spellPreview(); chargeDraw();
   }
   let nb = 0;
   for (const [i, b] of WD.burn) {

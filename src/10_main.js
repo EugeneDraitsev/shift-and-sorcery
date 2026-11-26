@@ -1,5 +1,5 @@
 // ===== input, camera, states, HUD, loop =====
-const IN = { u: false, d: false, l: false, r: false, shift: false, sk: new Set(), down: new Set(), buf: [], fresh: false, castBuf: false, fire: false, fireP: false, rollP: false, mx: innerWidth / 2, my: innerHeight / 2, wx: 0, wy: 0 };
+const IN = { u: false, d: false, l: false, r: false, mvx: 0, mvy: 0, shift: false, sk: new Set(), down: new Set(), fresh: false, struck: false, shAt: 0, fire: false, fireP: false, rollP: false, mx: innerWidth / 2, my: innerHeight / 2, wx: 0, wy: 0, touch: false };
 const KEYMAP = { KeyW: 'u', ArrowUp: 'u', KeyS: 'd', ArrowDown: 'd', KeyA: 'l', ArrowLeft: 'l', KeyD: 'r', ArrowRight: 'r' };
 const SHIFTKEYS = new Set(['ShiftLeft', 'ShiftRight', 'KeyQ']);
 const QUIPS = ['you have been backspaced.', 'a lowercase mistake.', 'a typo in the prophecy.', 'ctrl+z is R.', 'mind the kerning.', 'the bards will misspell your name.', 'autocorrect could not save you.'];
@@ -10,42 +10,25 @@ addEventListener('keydown', e => {
   if (!AU.on || !MUS.on) wake();
   IN.down.add(c);
   if (['Space', 'ArrowUp', 'ArrowDown', 'ArrowLeft', 'ArrowRight', 'Tab', 'Backspace'].includes(c)) e.preventDefault();
-  const letter = /^[a-zA-Z]$/.test(e.key || '') ? e.key.toUpperCase() : /^Key[A-Z]$/.test(c) ? c.slice(3) : '';   // the typed letter follows the keyboard layout, movement follows key position
   const play = G.state === 'play';
-  if (play && G.inc) {   // spell time: every key belongs to the word, W A S D included
-    if (c === 'ShiftLeft' || c === 'ShiftRight') { IN.sk.add(c); IN.shift = true; return; }
-    if (e.repeat && c !== 'Backspace') return;
-    if (letter && !(c === 'KeyQ' && IN.sk.has('KeyQ'))) incType(letter);
-    else if (c === 'Backspace') incBack(); else if (c === 'Enter' || c === 'Space' || c === 'Tab') incCast(); else if (c === 'Escape') incCancel();
-    return;
-  }
+  if (play && G.inc && c === 'Escape') { incCancel(); return; }   // the pen is up: Esc puts it down, nothing is spent
   if (SHIFTKEYS.has(c)) {
-    const was = IN.sk.size > 0; IN.sk.add(c); IN.shift = true;
-    if (!was && !e.repeat) {
-      if (play && P.alive && !G.capsOn) { IN.fresh = G.char === 'c'; if (!P.upper && P.meter < upMin() && G.freeCaps <= 0 && lim('nomana', 600)) { burst(P.x, P.y - 1.6, 'NO MANA', 0.5, [0.6, 0.6, 0.7, 1], WHT, { dy: 0.4 }); SFX.fizzle(); } }
-      onShiftPress();
-    }
+    const was = IN.sk.size > 0; IN.sk.add(c);
+    if (!was && !e.repeat) shiftPress();
     return;
   }
-  // ⇧ is down and the scroll is about to open (still turning CAPITAL): keep the letters, never drop or walk them
-  if (play && P.alive && letter && IN.shift && IN.fresh && !G.capsOn) { if (!e.repeat) IN.buf.push([letter, G.time]); return; }
   if (KEYMAP[c]) IN[KEYMAP[c]] = true;
+  if (IN.touch) { IN.touch = false; padShow(); }
   if (e.repeat) return;
   if (c === 'Space') IN.rollP = true;
   onKey(c);
 });
 addEventListener('keyup', e => {
   const c = e.code; IN.down.delete(c); if (KEYMAP[c]) IN[KEYMAP[c]] = false;
-  if (SHIFTKEYS.has(c)) {
-    IN.sk.delete(c); IN.shift = IN.sk.size > 0;
-    if (!IN.shift) {   // letting go casts the word right now and leaves you CAPITAL for a moment
-      if (G.state === 'play' && !G.capsOn && P.alive) { if (G.inc) incCast(); else if (IN.fresh && IN.buf.length) { G.linger = 0.3; IN.castBuf = true; } }   // typed and let go before the book even opened: open it, cast
-      IN.fresh = false;
-    }
-  }
+  if (SHIFTKEYS.has(c)) { IN.sk.delete(c); if (!IN.sk.size) shiftRelease(); }   // letting go unleashes it
 });
-addEventListener('blur', () => { if (G.inc) incCancel(); IN.sk.clear(); IN.down.clear(); IN.buf.length = 0; IN.fresh = IN.castBuf = false; IN.shift = IN.fire = IN.u = IN.d = IN.l = IN.r = false; if (G.state === 'play') pause(true); });
-addEventListener('mousemove', e => { IN.mx = e.clientX; IN.my = e.clientY; });
+addEventListener('blur', () => { if (G.inc) incCancel(); IN.sk.clear(); IN.down.clear(); IN.fresh = false; IN.shift = IN.fire = IN.u = IN.d = IN.l = IN.r = false; IN.mvx = IN.mvy = 0; padReset(); if (G.state === 'play') pause(true); });
+addEventListener('mousemove', e => { IN.mx = e.clientX; IN.my = e.clientY; if (IN.touch && e.movementX | e.movementY) { IN.touch = false; padShow(); } });
 // browsers only start audio after a gesture: the first click or key anywhere wakes it and the menu tune
 function wake() { auInit(); if (['title', 'select', 'issues'].includes(G.state) && (!MUS.on || MUS.cfg !== MENU_MUSIC)) musPlay(MENU_MUSIC); }
 addEventListener('pointerdown', () => { if (!AU.on || !MUS.on) wake(); }, true);
@@ -74,16 +57,17 @@ function onKey(c) {
 }
 $('gl').addEventListener('mousedown', e => {
   if (G.state !== 'play') return;
-  if (G.inc) { if (e.button === 0) incCast(); else if (e.button === 2) incCancel(); return; }
+  if (G.inc) { if (e.button === 0) IN.fireP = true; else if (e.button === 2) incCancel(); return; }
   if (e.button === 0) { IN.fire = true; IN.fireP = true; } else if (e.button === 2) IN.rollP = true;
 });
-$('mPlay').onclick = () => startGame();
-$('mChapters').onclick = () => { auInit(); SFX.ui(); toIssues(); };
+$('mPlay').onclick = e => { e.stopPropagation(); startGame(); };
+$('title').addEventListener('click', e => { if (!e.target.closest('.corner')) startGame(); });   // the whole splash is the play button
+$('mChapters').onclick = e => { e.stopPropagation(); auInit(); SFX.ui(); toIssues(); };
 $('bMenu').onclick = () => { SFX.ui(); toTitle(); };
-$('intro').addEventListener('click', () => beginPlay());
-$('dead').addEventListener('click', () => restart());
-$('results').addEventListener('click', () => { if (G.time - G.resAt > 0.9) nextIssue(); });
-document.querySelectorAll('.char').forEach(el => el.addEventListener('click', () => choose(el.dataset.c)));
+$('sBack').onclick = () => { SFX.ui(); toTitle(); };
+$('dead').addEventListener('click', () => { if (G.time - G.deadAt > 0.35) restart(); });
+$('results').addEventListener('click', () => { if (G.time - G.resAt > 0.7) nextIssue(); });
+document.querySelectorAll('.char').forEach(el => { el.addEventListener('click', () => choose(el.dataset.c)); el.addEventListener('pointerenter', () => { if (G.state === 'select' && lim('hov', 60)) SFX.key(); }); });
 $('bChar').onclick = () => { SFX.ui(); toSelect(); };
 $('bPlay').onclick = () => playNext();
 $('rIssues').onclick = () => toIssues(); $('rRetry').onclick = () => restart(); $('rNext').onclick = () => nextIssue();
@@ -91,10 +75,10 @@ $('pResume').onclick = () => pause(false); $('pRestart').onclick = () => { pause
 $('pMenu').onclick = () => { pause(false); toTitle(); };
 // music + sounds sliders (main menu and pause share them)
 function volSync() { document.querySelectorAll('input[data-vol]').forEach(el => { const v = AU.vol[el.dataset.vol]; el.value = v; el.style.setProperty('--p', v + '%'); el.nextElementSibling.textContent = v; }); }
-document.querySelectorAll('input[data-vol]').forEach(el => el.addEventListener('input', () => {
+document.querySelectorAll('input[data-vol]').forEach(el => { el.addEventListener('input', () => {
   const k = el.dataset.vol; auInit(); auVol(k, +el.value); volSync();
   if (k === 'sfx' && lim('volp', 80)) SFX.ui();
-}));
+}); el.addEventListener('click', e => e.stopPropagation()); });
 volSync();
 $('eIssues').onclick = () => toIssues();
 
@@ -103,67 +87,89 @@ const SCREENS = ['boot', 'title', 'select', 'issues', 'intro', 'dead', 'results'
 function show(id) {
   for (const s of SCREENS) $(s).classList.toggle('on', s === id); $('hud').classList.toggle('on', ['play', 'dead', 'paused'].includes(G.state));
   if (!id && document.activeElement && document.activeElement !== document.body) document.activeElement.blur();   // a menu button must not keep the keyboard during play
+  padShow();
+}
+// the splash: SHIFT & SORCERY drops in letter by letter, then a wave of ⇧ runs through it now and then (lowercase <-> CAPITAL)
+const LOGO = { el: null, t: 0, i: -1 };
+function logoBuild() {
+  const el = $('logo'); if (el.childNodes.length) return; LOGO.el = el;
+  const line = (cls, txt, d0) => { const s = document.createElement('span'); s.className = 'ln ' + cls; [...txt].forEach((ch, i) => { const c = document.createElement('span'); c.className = ch === '&' ? 'lc amp' : 'lc'; c.textContent = ch; c.style.animationDelay = (d0 + i * 0.06) + 's'; s.append(c); }); el.append(s); };
+  line('ln1', 'SHIFT&', 0.05); line('ln2', 'sorcery', 0.45);
+}
+function logoTick(rdt) {
+  if (G.state !== 'title' || !LOGO.el) return;
+  LOGO.t -= rdt; if (LOGO.t > 0) return;
+  const cs = LOGO.el.querySelectorAll('.lc:not(.amp)'); LOGO.i++;
+  if (LOGO.i >= cs.length + 4) { LOGO.i = -1; LOGO.t = 2.6; return; }
+  LOGO.t = 0.055;
+  const flip = c => { const up = c.textContent === c.textContent.toUpperCase(); c.textContent = up ? c.textContent.toLowerCase() : c.textContent.toUpperCase(); c.classList.toggle('up', !up); };
+  if (cs[LOGO.i]) flip(cs[LOGO.i]); if (cs[LOGO.i - 4]) flip(cs[LOGO.i - 4]);
+  if (cs[LOGO.i] && AU.on && LOGO.i % 2 === 0) SFX.key();
 }
 function toTitle() {   // the main menu, over a drifting view of chapter I
-  G.state = 'title'; G.paused = false; G.inc = null; loadLevel(0);
-  if (!$('logo').textContent) $('logo').textContent = [...figLines('SHIFT &'), '', ...figLines('SORCERY')].join('\n');
+  G.state = 'title'; G.paused = false; G.inc = null; loadLevel(0); logoBuild(); LOGO.t = 1.6; LOGO.i = -1;
   show('title'); volSync(); if (AU.on && (!MUS.on || MUS.cfg !== MENU_MUSIC)) musPlay(MENU_MUSIC);
 }
-function startGame() { auInit(); musPlay(MENU_MUSIC); SFX.ui(); toSelect(); }
-function toSelect() { G.state = 'select'; musPreload(LEVELS[Math.max(0, LEVELS.findIndex((_, k) => !G.done[k]))].music); if (!$('selFig').textContent) $('selFig').textContent = figLines('PICK YOUR LETTER', '█', '░').join('\n'); show('select'); document.querySelectorAll('.char').forEach(el => el.classList.toggle('sel', el.dataset.c === G.char)); }
+function startGame() { if (G.state !== 'title') return; auInit(); musPlay(MENU_MUSIC); SFX.shiftOn(); flash(0.25, [1, 0.85, 0.5]); toSelect(); }
+function toSelect() { G.state = 'select'; musPreload(LEVELS[Math.max(0, LEVELS.findIndex((_, k) => !G.done[k]))].music); show('select'); document.querySelectorAll('.char').forEach(el => el.classList.toggle('sel', el.dataset.c === G.char)); }
 function choose(c) { G.char = c; store.set('char', c); auInit(); SFX.shiftOn(); playNext(); }
 function toIssues() {
   G.state = 'issues'; G.paused = false;
   if (!MUS.on || (MUS.cfg !== MENU_MUSIC)) musPlay(MENU_MUSIC);
   const g = $('issueGrid'); g.textContent = '';
   LEVELS.forEach((L, i) => {
-    const el = document.createElement('button'); el.className = 'ch';
+    const el = document.createElement('button'); el.className = 'ch'; el.style.animationDelay = (i * 0.03) + 's';
     const mk = (c, t) => { const x = document.createElement('span'); x.className = c; x.textContent = t; return x; };
     const d = G.done[i];
-    el.append(mk('n', L.num + '.'), mk('t', L.name), mk('dots', ''), mk('m', L.mech), mk('g', d ? d.g : '·'));
+    el.append(mk('n', L.num), mk('t', L.name.toLowerCase()), mk('m', L.mech.toLowerCase()), mk('g' + (d ? '' : ' no'), d ? d.g : '—'));
     el.onclick = () => { auInit(); SFX.ui(); toIntro(i); };
     g.append(el);
   });
+  $('bChar').textContent = 'letter ' + G.char;
   show('issues');
 }
 function playNext() { let i = LEVELS.findIndex((_, k) => !G.done[k]); if (i < 0) i = 0; toIntro(i); }
-function toIntro(i) {   // no briefing card: load the chapter and play; its name flashes over the action for a moment
-  loadLevel(i); G.state = 'play'; G.paused = false; show(null); auInit(); musPlay(G.L.music); SFX.ui(); IN.fire = false; P.upCd = 0.4; G.titleT = G.char === 'c' && bookNew().length ? 5.5 : 3.4;
+function toIntro(i) {   // no briefing card: load the chapter and play; its name slams in over the action for a moment
+  loadLevel(i); G.state = 'play'; G.paused = false; show(null); auInit(); musPlay(G.L.music); SFX.ui(); IN.fire = false; P.upCd = 0.4; G.titleT = G.char === 'c' && bookNew().length ? 4.2 : 2.6;
+  flash(0.35, G.L.P.c.Acc); shake(0.25); punch(-0.12);
   if (LEVELS[i + 1]) musPreload(LEVELS[i + 1].music);
 }
 function beginPlay() { }
-function restart() { loadLevel(G.lvl); G.state = 'play'; G.paused = false; show(null); IN.fire = false; if (!MUS.on || MUS.cfg !== G.L.music) musPlay(G.L.music); }
+function restart() { if (!['play', 'dead', 'results', 'paused'].includes(G.state)) return; loadLevel(G.lvl); G.state = 'play'; G.paused = false; show(null); IN.fire = false; if (!MUS.on || MUS.cfg !== G.L.music) musPlay(G.L.music); punch(-0.08); flash(0.15, [1, 1, 1]); }
 function pause(on) {
-  if (on && G.state === 'play') { if (G.inc) incCancel(); G.state = 'paused'; G.paused = true; show('pause'); volSync(); }
+  if (on && G.state === 'play') { if (G.inc) incCancel(); padReset(); G.state = 'paused'; G.paused = true; show('pause'); volSync(); }
   else if (!on && G.state === 'paused') { G.state = 'play'; G.paused = false; show(null); }
 }
 const escH = t => String(t).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
-function tombHTML() { return 'slain by ' + escH(G.killer || 'a typo'); }
-function toDead() { G.state = 'dead'; G.msgT = 0; G.inc = null; $('tomb').innerHTML = tombHTML(); show('dead'); }
+function tombHTML() { return 'slain by <b>' + escH(G.killer || 'a typo') + '</b>'; }
+function toDead() { G.state = 'dead'; G.deadAt = G.time; G.msgT = 0; G.inc = null; padReset(); $('tomb').innerHTML = tombHTML(); show('dead'); }
 function openExit() {
-  G.exitOpen = true; figBurst(P.x, P.y - 2.6, 'CLEAR', 0.24, [1, 1, 0.7], [1, 0.6, 0.1], 1.4); SFX.clear(); G.slowT = Math.max(G.slowT, 0.8); flash(0.2, [1, 1, 0.8]);
+  G.exitOpen = true; figBurst(P.x, P.y - 2.6, 'CLEAR', 0.26, [1, 1, 0.7], [1, 0.6, 0.1], 1.6); SFX.clear(); G.slowT = Math.max(G.slowT, 1.1); flash(0.35, [1, 1, 0.8]);
+  punch(0.16); shake(0.5); aberr(10); ripple(P.x, P.y, 0.08); speedLines(P.x, P.y, 26, G.L.P.c.Acc, 5); banner('the way out is open', G.L.P.c.Acc.concat(1), 1.8);
   if (P.upper) goLower(false);
 }
 function levelComplete() {
-  G.state = 'results'; G.inc = null; G.resAt = G.time;
-  const par = 25 + G.total * 7, tb = Math.max(0, Math.round((par - G.lt) * 30)), final = G.score + tb;
-  const ratio = final / Math.max(1, G.total * 260);
-  const grade = ratio >= 1.7 ? 'A+' : ratio >= 1.25 ? 'A' : ratio >= 0.9 ? 'B' : ratio >= 0.6 ? 'C' : 'D';
-  $('rStats').textContent = `${fmtInt(final)}  ·  ${G.lt.toFixed(1)}s`;
-  $('rGrade').textContent = grade;
-  const prev = G.done[G.lvl]; if (!prev || final > prev.s) { G.done[G.lvl] = { g: grade, s: final }; store.set('done', G.done); }
+  G.state = 'results'; G.inc = null; G.resAt = G.time; padReset();
+  const par = 18 + G.total * 4.5, tb = Math.max(0, Math.round((par - G.lt) * 40)), final = G.score + tb;
+  const ratio = final / Math.max(1, G.total * 300);
+  const grade = ratio >= 2.1 ? 'S' : ratio >= 1.6 ? 'A' : ratio >= 1.15 ? 'B' : ratio >= 0.8 ? 'C' : 'D';
+  $('rStats').textContent = `${fmtInt(final)}  ·  ${G.lt.toFixed(1)}s  ·  ${G.maxCombo}x`;
+  $('rGrade').textContent = grade; $('rGrade').style.color = { S: '#ffcf5a', A: '#7fe07a', B: '#5fd7ff', C: '#c08cff', D: '#ff4a5a' }[grade];
+  const prev = G.done[G.lvl], best = !prev || final > prev.s; if (best) { G.done[G.lvl] = { g: grade, s: final }; store.set('done', G.done); }
+  $('rBest').textContent = best && prev ? 'new best' : prev && !best ? 'best ' + fmtInt(prev.s) + ' · ' + prev.g : '';
   show('results'); SFX.clear(); if (P.upper) goLower(false);
+  later(0.05, () => SFX.pound());
 }
-function nextIssue() { if (G.lvl < LEVELS.length - 1) toIntro(G.lvl + 1); else toIssues(); }
+function nextIssue() { if (G.state !== 'results') return; if (G.lvl < LEVELS.length - 1) toIntro(G.lvl + 1); else toIssues(); }
 function toEnding() {
-  G.state = 'ending'; G.done[G.lvl] = { g: 'A+', s: G.score }; store.set('done', G.done);
-  $('eStats').textContent = `Deleted by ${CH[G.char].name} ${G.char.toUpperCase()} in ${G.lt.toFixed(1)}s, ${G.casts} words cast in the final fight. Deaths along the way: ${G.deaths}.`;
+  G.state = 'ending'; G.done[G.lvl] = { g: 'S', s: G.score }; store.set('done', G.done); padReset();
+  $('eStats').textContent = `Deleted by the ${CH[G.char].name.toLowerCase()} ${G.char.toUpperCase()} in ${G.lt.toFixed(1)}s. Deaths along the way: ${G.deaths}.`;
   show('ending'); musPlay(MENU_MUSIC);
 }
 
 // --- level setup
 function loadLevel(i) {
-  G.lvl = i; G.L = LEVELS[i]; IN.buf.length = 0; IN.fresh = IN.castBuf = false;
+  G.lvl = i; G.L = LEVELS[i]; IN.fresh = false; IN.shift = false;   // a ⇧ still held from the menu does not count until it is pressed again
   const info = parseLevel(i); G.info = info;
   glLevel(WD.w, WD.h);
   Object.assign(G, { enemies: [], bullets: [], parts: [], fxs: [], dyn: [], delayed: [], shocks: [], rips: [], runes: [], spells: [], inc: null, freeCaps: 0, lastWord: '', killer: '', casts: 0, runeCd: 0, linger: 0, stopT: 0, castT: 0, lamps: info.lamps, boss: null, capsOn: false, cleared: false, exitOpen: false, score: 0, combo: 0, comboT: 0, maxCombo: 0, kills: 0, lt: 0, ups: 0, slowT: 0, hitstop: 0, endT: 0, flowDirty: true, ts: 1, deadT: 0, msgT: 0 });
@@ -176,7 +182,7 @@ function loadLevel(i) {
   glUpload(R.mapTex, WD.w, WD.h, WD.u8); glUpload(R.decalTex, WD.dW, WD.dH, WD.dec); WD.mapDirty = WD.decDirty = false;
   if (G.L.boss) G.total = 0;
   const learnt = G.char === 'c' ? bookNew() : [];   // the Conjurer learns a spell in some chapters: it is announced with the chapter's name
-  $('hTitle').innerHTML = `${escH(G.L.num)} · ${escH(G.L.name)}<small>${escH(G.L.mech)}</small>` + learnt.map(s => `<small class="ns">new spell ▸ ${s.w} · ${escH(s.tag)}</small>`).join('');
+  $('hTitle').innerHTML = `<span class="n">${escH(G.L.num)}</span><span class="t">${escH(G.L.name.toLowerCase())}</span><span class="m">${escH(G.L.mech.toLowerCase())}</span>` + learnt.map(s => `<span class="ns">new word ▸ ${s.w} · ${escH(s.tag)}</span>`).join('');
   G.titleT = 0; for (const k in HUD) delete HUD[k];
 }
 function playerLit() {
@@ -203,17 +209,13 @@ function gameUpdate(rdt) {
   if (G.slowT > 0) { G.slowT -= rdt; ts *= 0.3; }
   if (G.inc && !incCan()) incCancel();
   if (G.stopT > 0) { G.stopT -= rdt; ts = Math.min(ts, 0.04); }   // STOP: the world waits, you do not
-  if (G.inc) { ts = Math.min(ts, INC_TS); ps = INC_TS; G.inc.t += rdt; if (G.inc.t >= G.inc.max) { incCast(); IN.fresh = false; } }
+  if (G.inc) { ts = Math.min(ts, CHARGE_TS); ps = CHARGE_PS; if (G.inc.t >= G.inc.max) incCast(); }   // the pen is up: the world all but stops, she can still walk
   if (G.freeCaps > 0) G.freeCaps -= rdt;
   G.ts = ts; G.pScale = ps;
   const wdt = rdt * ts;
   waveUpdate(rdt);
   P.lit = playerLit();
   playerUpdate(rdt);
-  if (IN.buf.length) {   // letters typed a moment too early
-    if (G.time - IN.buf[0][1] > 0.9 || !P.alive || G.capsOn) { IN.buf.length = 0; IN.castBuf = false; }
-    else if (G.inc || (P.upper && incOpen())) { for (const [L] of IN.buf) incType(L); IN.buf.length = 0; if (IN.castBuf) { IN.castBuf = false; incCast(); } }
-  }
   G.flowT -= rdt; const ftx = Math.floor(P.x), fty = Math.floor(P.y);
   if (G.flowDirty || G.flowT <= 0 || ftx !== G.ftx || fty !== G.fty) { flowBuild(P.x, P.y); G.flowDirty = false; G.flowT = 0.5; G.ftx = ftx; G.fty = fty; }
   enemiesUpdate(wdt); bulletsUpdate(wdt); doorsUpdate(wdt); barrelsUpdate(wdt); shocksUpdate(wdt); delayedUpdate(wdt); partsUpdate(wdt); runesUpdate(rdt); worldTimers(wdt);
@@ -245,11 +247,13 @@ function camUpdate(rdt) {
   c.trauma = Math.max(0, c.trauma - rdt * 1.5); const s = c.trauma * c.trauma;
   c.sx = vnoise(G.time * 28) * s * 0.7; c.sy = vnoise(G.time * 28 + 50) * s * 0.7; const sr = vnoise(G.time * 22 + 90) * s * 0.06;
   c.kx = smooth(c.kx, 0, 10, rdt); c.ky = smooth(c.ky, 0, 10, rdt); c.punch = smooth(c.punch, 0, 7, rdt);
-  const base = R.H / 16.5 * (P.upper && G.char === 'b' ? 0.85 : 1) * (live ? 1 : 0.88) * (G.inc ? 0.86 : 1);
+  const rows = innerHeight < 520 ? 14 : 16.5, fit = Math.min(R.H / rows, R.W / 13);   // at least 13 tiles across in portrait
+  const base = fit * (P.upper && G.char === 'b' ? 0.85 : 1) * (live ? 1 : 0.88) * (G.inc ? 0.9 : 1) * (G.slowT > 0 && G.cleared ? 1.08 : 1) * (!P.alive && live ? 1.18 : 1);
   c.zb = smooth(c.zb || base, base, 4, rdt); c.zoom = c.zb * (1 + c.punch);
   c.rotT = smooth(c.rotT, (G.state === 'play' ? clamp(-P.vx * 0.0035, -0.025, 0.025) : 0) + Math.sin(G.time * 0.5) * 0.008, 2.5, rdt);
   c.rot = c.rotT + sr; c.vx = c.x + c.sx + c.kx; c.vy = c.y + c.sy + c.ky;
   if (IN.lock) { IN.wx = IN.lock[0]; IN.wy = IN.lock[1]; return; }
+  if (IN.touch) { padAim(); return; }   // on a phone the sticks aim (11_touch.js)
   const v = screenToWorld(IN.mx, IN.my); IN.wx = v[0]; IN.wy = v[1];
 }
 function screenToWorld(mx, my) {
@@ -268,48 +272,39 @@ const ELCOL = { fire: '#ff9a3a', ice: '#7fe0ff', storm: '#b4c0ff', stone: '#d8c4
 function hudUpdate(rdt) {
   if (!['play', 'dead', 'paused'].includes(G.state)) return;
   hset('score', Math.round(G.score), v => $('hScore').textContent = fmtInt(v));
-  hset('combo', G.combo >= 2 && G.comboT > 0 ? G.combo : 0, v => { $('hCombo').textContent = v ? `x${v}` : ''; });
+  hset('combo', G.combo >= 2 && G.comboT > 0 ? G.combo : 0, v => { const el = $('hCombo'); el.textContent = v ? `x${v}` : ''; el.classList.remove('pop'); if (v) { void el.offsetWidth; el.classList.add('pop'); el.style.color = v >= 10 ? '#ff4a5a' : v >= 5 ? '#ff9a3a' : ''; } });
   const ch = CH[G.char], hexc = '#' + ch.col.map(x => Math.round(x * 255).toString(16).padStart(2, '0')).join('');
-  hset('mana', clamp(Math.round(P.meter / 5), 0, 20) + (P.upper ? 'U' : 'l'), () => {
-    const n = clamp(Math.round(P.meter / 5), 0, 20), el = $('hMana');
-    el.innerHTML = `<span class="bar">[${'█'.repeat(n)}${'░'.repeat(20 - n)}]</span>`; el.classList.toggle('up', P.upper);
+  hset('mana', Math.round(P.meter) + (P.upper ? 'U' : 'l'), () => {
+    const el = $('hMana'), v = P.meter; el.firstChild.style.width = v + '%'; el.classList.toggle('up', P.upper); el.classList.toggle('low', v < upMin() && !P.upper);
+    if (v > (HUD.mv || 0) + 6) { el.classList.remove('gain'); void el.offsetWidth; el.classList.add('gain'); } HUD.mv = v;
+    if (!el.querySelector('.tk')) { const t = document.createElement('b'); t.className = 'tk'; el.append(t); }
+    el.querySelector('.tk').style.left = upMin() + '%';
   });
-  hset('letter', G.char + (P.upper ? '1' : '0'), () => { const el = $('hLetter'); el.textContent = P.upper ? G.char.toUpperCase() : G.char; el.style.color = hexc; el.style.transform = P.upper ? 'scale(1.2)' : ''; });
+  hset('letter', G.char + (P.upper ? '1' : '0'), () => { const el = $('hLetter'); el.textContent = P.upper ? G.char.toUpperCase() : G.char; el.style.color = hexc; el.style.transform = P.upper ? 'scale(1.25) rotate(-4deg)' : ''; });
   G.titleT -= rdt; hset('title', G.titleT > 0 && G.state === 'play', v => $('hTitle').classList.toggle('on', v));
-  // the open spellbook: what you typed, every spell you know (the ones still possible lit), the breath left
-  const I = G.inc, badL = I && G.time - I.bad < 0.4 ? I.badL : '';
-  hset('spell', I ? [I.typed, Math.ceil((1 - I.t / I.max) * 16), badL, bookNow().map(s => P.meter >= s.cost ? 1 : 0).join('')].join('|') : null, v => {
-    const el = $('hSpell'); el.classList.toggle('on', v !== null); if (v === null) return;
-    const typed = I.typed, S = bookWord(typed), cand = bookFor(typed), n = clamp(Math.ceil((1 - I.t / I.max) * 16), 0, 16);
-    const wcol = S ? ELCOL[S.el] : cand.length === 1 && typed ? ELCOL[cand[0].el] : '#ffffff';
-    let h = `<div class="w${S ? ' pow' : ''}" style="color:${wcol}">${escH(typed)}${badL ? `<span class="no">${escH(badL)}</span>` : ''}<span class="caret">_</span></div><div class="bk">`;
-    for (const s of bookNow()) {
-      const on = s.w.startsWith(typed), cls = !on ? ' off' : S === s ? ' done' : '', poor = P.meter < s.cost ? ' poor' : '';
-      h += `<span class="nm${cls}" style="${on ? 'color:' + ELCOL[s.el] : ''}">${on && typed ? `<b>${typed}</b>` + s.w.slice(typed.length) : s.w}</span><span class="tg${cls}">${escH(s.tag)}</span><span class="c${cls}${poor}">${s.cost}</span>`;
-    }
-    h += `</div><div class="br">${'▬'.repeat(n)}</div>`;
-    h += S ? (P.meter < S.cost ? '<div class="say bad">not enough mana</div>' : '<div class="say go">let go of ⇧ to cast</div>')
-      : badL ? `<div class="say bad">no spell starts with ${escH(typed + badL)}</div>` : `<div class="say">${typed ? 'keep typing' : 'type a spell'} · Backspace undoes · Esc closes</div>`;
-    el.innerHTML = h;
-  });
-  // walking with the Conjurer: the spells she knows, lit when she can pay for them
-  hset('book', G.char === 'c' && !I && !G.capsOn && G.state === 'play' && P.alive ? bookNow().map(s => s.w + (P.meter >= s.cost ? 1 : 0)).join(',') : '', v => {
-    const el = $('hBook'); el.classList.toggle('on', !!v); if (!v) return;
-    el.innerHTML = '<span class="k">hold ⇧ + type:</span>' + bookNow().map(s => { const off = P.meter >= s.cost ? '' : ' off'; return `<span class="sw${off}" style="color:${ELCOL[s.el]}">${s.w}</span><span class="sc${off}">${s.cost}</span>`; }).join('');
+  // the Conjurer's words: the ones she knows and can pay for are lit; while the pen is up, the armed one is big
+  const I = G.inc, book = G.char === 'c' && !G.capsOn && G.state === 'play' && P.alive ? bookNow() : [];
+  hset('spell', book.map(s => s.w + (P.meter >= s.cost ? 1 : 0) + (I && I.done === s ? '*' : '') + (I && book[I.k] === s && !I.poor ? I.li : '')).join(',') + (I ? 'o' : ''), v => {
+    const el = $('hSpell'); el.classList.toggle('on', !!book.length); el.classList.toggle('open', !!I); if (!book.length) return;
+    el.innerHTML = book.map(s => {
+      const ok = P.meter >= s.cost, arm = I && I.done === s, wr = I && book[I.k] === s && !I.poor ? I.li : 0;
+      const w = wr ? `${s.w.slice(0, wr)}<u>${s.w.slice(wr)}</u>` : s.w;
+      return `<span class="sp${ok ? ' ok' : ''}${arm ? ' arm' : ''}" style="color:${ELCOL[s.el]}">${w}<i>${s.cost}</i></span>`;
+    }).join('');
   });
   const live = G.enemies.filter(e => !e.dead && e.kind !== 'boss');
   hset('left', G.L.boss || G.cleared ? '' : live.map(e => e.g).sort().join(''), v => {
     $('hLeft').innerHTML = [...v].slice(0, 28).map(g => { const D = Object.values(EDEF).find(d => d.g === g); const c = D ? '#' + D.col.map(x => Math.round(x * 255).toString(16).padStart(2, '0')).join('') : '#fff'; return `<span style="color:${c}">${escH(g)}</span>`; }).join('');
   });
   const b = G.boss;
-  hset('boss', b && !b.gone ? Math.round(Math.max(0, b.hp) / b.maxhp * 24) : -1, v => { const el = $('hBoss'); el.style.display = v >= 0 ? 'block' : 'none'; if (v >= 0) el.textContent = `[${'█'.repeat(v)}${'░'.repeat(24 - v)}]`; });
-  hset('caps', G.L.boss && G.capsOn ? 1 : 0, v => { const el = $('hCaps'); el.style.display = v ? 'block' : 'none'; el.textContent = 'CAPS LOCK — hold ⇧ to hit it'; el.style.color = '#5aff8a'; });
+  hset('boss', b && !b.gone && b.state !== 'intro' ? Math.round(Math.max(0, b.hp) / b.maxhp * 200) : -1, v => { const el = $('hBoss'); el.style.display = v >= 0 ? 'block' : 'none'; if (v >= 0) el.firstChild.style.width = (v / 2) + '%'; });
+  hset('caps', G.L.boss && G.capsOn ? 1 : 0, v => { const el = $('hCaps'); el.style.display = v ? 'block' : 'none'; el.textContent = IN.touch ? 'CAPS LOCK · hold ⇧ to be small and hurt it' : 'CAPS LOCK · hold ⇧ to be small and hurt it'; });
   G.msgT = (G.msgT || 0) - rdt;
   hset('msg', G.msgT > 0 ? G.msg : '', v => { const el = $('hMsg'); if (v) { el.textContent = v; const c = G.msgCol || YEL; el.style.color = `rgb(${c[0] * 255},${c[1] * 255},${c[2] * 255})`; } el.classList.toggle('on', !!v); });
-  let hint = '';   // the whole tutorial: two prompts, gone for good after the first word
-  if (G.state === 'play' && P.alive && !G.inc) {
+  let hint = '';   // the whole tutorial: two prompts, gone for good once you have let go of ⇧ once
+  if (G.state === 'play' && P.alive && !G.inc && !P.upper) {
     const done = G.char === 'c' ? G.tutCast : G.tutUp;
-    if (!done) hint = G.lvl === 0 && G.kills === 0 && G.lt < 10 ? 'WASD + click' : G.char === 'c' ? 'hold SHIFT · type FIRE · let go' : 'hold SHIFT';
+    if (!done) hint = G.lvl === 0 && G.kills === 0 && G.lt < 8 ? (IN.touch ? 'left thumb: move · right thumb: strike' : 'WASD · click') : IN.touch ? 'hold ⇧ · drag to aim · let go' : G.char === 'c' ? 'hold ⇧ · let go to cast' : 'hold ⇧ · let go';
   }
   hset('hint', hint, v => $('hHint').textContent = v);
 }
@@ -328,7 +323,7 @@ function aimFoe() {
   return best;
 }
 function cursorDraw() {
-  if (G.state !== 'play' || !P.alive) { AIM.live = false; return; }
+  if (G.state !== 'play' || !P.alive || (IN.touch && !PAD.sh && !PAD.aim && !PAD.target && !G.inc)) { AIM.live = false; return; }
   const ch = CH[G.char], up = P.upper, sp = 0.42 + (P.cd > 0 ? 0.18 : 0) + P.up * 0.1, dt = G.fdt || 1 / 60;
   const cc = mix3(ch.col, [1, 1, 1], 0.55 + 0.25 * Math.sin(G.time * 7)), dk = [0, 0, 0];
   const foe = aimFoe(); let lx, ly, rx, ry, s, sx = 1, rot;
@@ -345,7 +340,7 @@ function cursorDraw() {
   gspr(2, sAct(up ? '{' : '['), AIM.lx, AIM.ly, AIM.s, AIM.rot, bc, 1, dk, 1, glow, 0, AIM.sx, 1);
   gspr(2, sAct(up ? '}' : ']'), AIM.rx, AIM.ry, AIM.s, AIM.rot, bc, 1, dk, 1, glow, 0, AIM.sx, 1);
   spr(2, IN.wx, IN.wy, 0.6, 0.6, 0, sAct(up ? '+' : '·'), [1, 1, 1], 1, dk, 1, 0.6);
-  if (up && !G.inc) for (let i = 0; i < 4; i++) { const an = G.time * 2 + i * PI / 2; spr(2, IN.wx + Math.cos(an) * 1.1, IN.wy + Math.sin(an) * 1.1, 0.4, 0.4, 0, sRune(i * 5 + Math.floor(G.time * 3)), G.L.P.c.Sh, 0.7, [0, 0, 0], 0.5, 1); }
+  if (up && !G.inc && !IN.touch) for (let i = 0; i < 4; i++) { const an = G.time * 2 + i * PI / 2; spr(2, IN.wx + Math.cos(an) * 1.1, IN.wy + Math.sin(an) * 1.1, 0.4, 0.4, 0, sRune(i * 5 + Math.floor(G.time * 3)), G.L.P.c.Sh, 0.7, [0, 0, 0], 0.5, 1); }
 }
 function exitArrowDraw() {
   if (!G.cleared || G.L.boss || !P.alive || G.state !== 'play' || !G.info.exits.length) return;
@@ -376,7 +371,8 @@ function loop(now) {
   let rdt = (now - last) / 1000; last = now; rdt = clamp(rdt, 0, 1 / 20);
   try {
     G.time += rdt; musTick(); MUS.beat *= Math.exp(-rdt * 7);
-    if (G.state === 'play') gameUpdate(rdt);
+    padUpdate(rdt); logoTick(rdt);
+    if (G.state === 'play') { if (!G.frozen) gameUpdate(rdt); }
     else if (['title', 'select', 'issues', 'intro'].includes(G.state)) demoUpdate(rdt);
     else if (G.state === 'dead' || G.state === 'results') { partsUpdate(rdt * 0.3); waveUpdate(rdt); }
     camUpdate(rdt); fxUpdate(rdt);
@@ -386,7 +382,7 @@ function loop(now) {
     G.desat = smooth(G.desat, !P.alive && G.state !== 'title' ? 0.6 : inc ? 0.5 : 0, inc ? 14 : 4, rdt); G.vig = smooth(G.vig, inc ? 1.75 : 1.15, 10, rdt);
     { const a = G.L.amb, la = (a[0] + a[1] + a[2]) / 3, up = P.up || 0, lc = G.L.P.c.LampC, sh = G.L.P.c.Sh, k = 0.13 + 0.5 * la; for (let i = 0; i < 3; i++) G.sky[i] = lerp(k * (0.6 + 0.4 * lc[i]), sh[i] * 0.45, up * 0.6); }
     musMix(P.upper && P.alive && G.state === 'play', G.ts, G.state === 'paused' || inc, !P.alive && ['play', 'dead'].includes(G.state));
-    hudUpdate(rdt);
+    hudUpdate(rdt); padDraw();
     G.fdt = rdt; render();
   } catch (e) { if (errs++ < 5) console.error(e); }
   IN.fireP = false; IN.rollP = false;
@@ -413,9 +409,10 @@ window.__SH = {
   sim(sec, dt = 1 / 60) { const n = Math.round(sec / dt); for (let i = 0; i < n; i++) { G.time += dt; if (G.state === 'play') gameUpdate(dt); camUpdate(dt); fxUpdate(dt); IN.fireP = false; IN.rollP = false; } },
   tp(x, y) { P.x = x; P.y = y; P.vx = P.vy = 0; G.camSnap = true; },
   // test helpers: spell('ZAP', x, y) opens the book, types the word and casts it at (x, y); state() is a summary for bots
-  spell(word, x, y) { if (G.char !== 'c') return false; if (x !== undefined) this.lock(x, y); P.meter = 100; P.upCd = 0; if (!P.upper) { IN.shift = IN.fresh = true; this.sim(1 / 60); } if (!G.inc && !incOpen()) return false; for (const L of word.toUpperCase()) incType(L); IN.shift = IN.fresh = false; return incCast(); },
+  shiftKey(on) { if (on) shiftPress(); else shiftRelease(); },   // the bot's ⇧
+  freeze(v = true) { G.frozen = v; },   // stop the page's own loop from updating the game (the harness drives it with sim)
+  chargeWord() { const s = chargeSpell(); return G.inc && G.inc.done ? G.inc.done.w : ''; },
   capital(sec = 99) { G.linger = sec; },
-  state() { return { state: G.state, lvl: G.lvl, char: G.char, alive: P.alive, upper: P.upper, mana: Math.round(P.meter), x: +P.x.toFixed(2), y: +P.y.toFixed(2), inc: G.inc ? incWord() : null, score: Math.round(G.score), kills: G.kills, total: G.total, cleared: G.cleared, lt: +G.lt.toFixed(1), casts: G.casts, lastWord: G.lastWord, killer: G.killer, boss: G.boss ? { hp: G.boss.hp, state: G.boss.state, caps: G.capsOn } : null, foes: G.enemies.filter(e => !e.dead && !e.gone).map(e => ({ k: e.kind, g: e.g, x: +e.x.toFixed(1), y: +e.y.toFixed(1), st: e.state, hp: e.hp })) }; },
-  BOOK, bookNow, LEVELS, AIM, aimFoe, incOpen, incType, incCast, incCancel, INC_TS
+  state() { return { state: G.state, lvl: G.lvl, char: G.char, alive: P.alive, upper: P.upper, mana: Math.round(P.meter), x: +P.x.toFixed(2), y: +P.y.toFixed(2), inc: G.inc ? (G.inc.done ? G.inc.done.w : '') + '|' + chargeWriting() : null, score: Math.round(G.score), kills: G.kills, total: G.total, cleared: G.cleared, lt: +G.lt.toFixed(1), casts: G.casts, lastWord: G.lastWord, killer: G.killer, boss: G.boss ? { hp: G.boss.hp, state: G.boss.state, caps: G.capsOn } : null, foes: G.enemies.filter(e => !e.dead && !e.gone).map(e => ({ k: e.kind, g: e.g, x: +e.x.toFixed(1), y: +e.y.toFixed(1), st: e.state, hp: e.hp })) }; },
+  BOOK, bookNow, LEVELS, AIM, aimFoe, incOpen, incCast, incCancel, toSelect, toIssues, toTitle, toEnding, pause, restart
 };
-boot();

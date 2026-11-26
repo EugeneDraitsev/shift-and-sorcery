@@ -19,28 +19,31 @@ function playerUpdate(rdt) {
   if (!P.alive) { P.deadT += rdt; if (P.fall > 0) P.fall = Math.max(0, P.fall - rdt * 1.2); return; }
   const ch = CH[G.char], pdt = rdt * G.pScale;
   P.ang = Math.atan2(IN.wy - P.y, IN.wx - P.x);
-  // Assassin and Barbarian: hold ⇧ = CAPITAL, plain and simple, it drains mana while held.
-  // Conjurer: hold ⇧ = the spellbook opens and the world all but stops; type a spell's word, let go to cast it.
-  // Holding the book is free, each spell costs its price; after a spell she stays CAPITAL for a moment while it lands.
+  // One rule for all three letters: hold ⇧ to be CAPITAL, let go to unleash it (see shiftPress / shiftRelease below).
+  // a, b: CAPITAL drains mana while held. c: holding ⇧ holds her pen up; the spell costs its price when it is cast.
   const free = G.capsOn || G.freeCaps > 0, mage = G.char === 'c'; let want;
-  if (G.capsOn) want = !IN.shift;   // the CAPS LORD's rule: stuck CAPITAL, no spelling, ⇧ makes you small
+  if (G.capsOn) want = !IN.shift;   // the CAPS LORD's rule: stuck CAPITAL, no spells, ⇧ makes you small
   else if (!mage) want = IN.shift || G.linger > 0;
   else {
     if (G.inc && !IN.shift) incCast();
-    want = (IN.shift && (IN.fresh || !!G.inc)) || G.linger > 0;
+    want = !!G.inc || G.linger > 0;
   }
   P.upCd -= rdt;
-  if (want && !P.upper && P.upCd <= 0 && (P.meter >= upMin() || free)) goUpper();
-  else if (P.upper && (!want || (P.meter <= 0 && !free && !mage))) { goLower(P.meter <= 0 && !free && !mage); G.linger = 0; IN.fresh = false; }
-  if (mage && P.upper && !G.capsOn && IN.shift && IN.fresh && !G.inc && incOpen()) IN.fresh = false;
+  if (IN.fresh && IN.shift && !G.capsOn) shiftTry();   // ⇧ was pressed during the cooldown: transform the moment it ends
+  if (want && !P.upper && P.upCd <= 0 && (P.meter >= upMin() || free) && (!mage || G.capsOn)) goUpper();
+  else if (P.upper && (!want || (P.meter <= 0 && !free && !mage))) { goLower(P.meter <= 0 && !free && !mage); G.linger = 0; }
   if (G.linger > 0 && !G.inc) G.linger -= rdt;
+  if (G.inc) chargeTick(rdt);
   if (P.upper) { if (free) P.meter += 4 * rdt; else if (!mage) P.meter -= ch.drain * rdt; } else P.meter += (G.capsOn ? 7 : 3.2) * rdt;
   P.meter = clamp(P.meter, 0, 100);
   P.up = smooth(P.up, P.upper ? 1 : 0, 16, rdt); P.pop = Math.max(0, P.pop - rdt * 4);
   P.cd -= pdt; P.rollCd -= pdt; P.inv -= rdt; P.flash = Math.max(0, P.flash - rdt * 5); P.swing = Math.max(0, P.swing - rdt * 7);
-  let ix = (IN.r ? 1 : 0) - (IN.l ? 1 : 0), iy = (IN.d ? 1 : 0) - (IN.u ? 1 : 0); if (G.inc) ix = iy = 0; const il = Math.hypot(ix, iy); if (il) { ix /= il; iy /= il; }
-  if (IN.rollP && P.rollCd <= 0 && !P.dash && !P.bite && !G.inc) {
-    P.roll = 0.24; P.rollCd = 0.5; const a = il ? Math.atan2(iy, ix) : P.ang; P.rdx = Math.cos(a); P.rdy = Math.sin(a); P.inv = Math.max(P.inv, 0.27); SFX.roll(); dust(P.x, P.y, 5);
+  let ix = (IN.r ? 1 : 0) - (IN.l ? 1 : 0), iy = (IN.d ? 1 : 0) - (IN.u ? 1 : 0);
+  if (IN.mvx || IN.mvy) { ix = IN.mvx; iy = IN.mvy; }   // the touch stick is analog
+  let il = Math.hypot(ix, iy); if (il > 1) { ix /= il; iy /= il; il = 1; }
+  if (IN.rollP && P.rollCd <= 0 && !P.dash && !P.bite) {
+    P.roll = 0.24; P.rollCd = 0.5; const a = il > 0.1 ? Math.atan2(iy, ix) : P.ang; P.rdx = Math.cos(a); P.rdy = Math.sin(a); P.inv = Math.max(P.inv, 0.27); SFX.roll(); dust(P.x, P.y, 5);
+    after(P.x, P.y, sAct(P.upper ? G.char.toUpperCase() : G.char), lerp(2.3, ch.upSize, P.up), 0, ch.col, 0.22);
   }
   P.r = (G.char === 'b' && P.upper) ? 0.62 : ch.r;
   let hit = null;
@@ -61,14 +64,40 @@ function playerUpdate(rdt) {
   const sp = Math.hypot(P.vx, P.vy); P.stepT += sp * pdt;
   if (sp > 2 && chance(pdt * (P.upper && G.char === 'b' ? 14 : 4))) dust(P.x, P.y + 0.2, 1);
   if (P.upper && G.char === 'a' && sp > 3 && chance(rdt * 30)) after(P.x, P.y, sAct('A'), ch.upSize, 0, ch.col, 0.2);
-  if (!G.inc && (IN.fireP || (IN.fire && (G.char === 'a' || G.char === 'b') && !P.upper))) attack();
+  if (G.inc) { if (IN.fireP) incCast(); }   // a click while the pen is up casts at once
+  else if (IN.fireP || (IN.fire && (G.char === 'a' || G.char === 'b') && !P.upper) || (IN.fire && G.char === 'c' && !P.boom && !(P.upper && G.capsOn))) attack();
   if (P.upper && G.char === 'b') bCrush();
   if (P.upper && G.char === 'c' && G.capsOn) cInhale(pdt);
   if (P.boom) boomUpdate(pdt);
   playerHazards(pdt);
   if (G.L.boss && G.boss && !G.boss.dead && G.char === 'b' && P.upper) { const b = G.boss; if (Math.abs(P.x - b.x) < b.w / 2 + P.r && Math.abs(P.y - b.y) < b.h / 2 + P.r && b.z < 0.5 && lim('bcrush', 400)) hitEnemy(b, 1, 'crush', 0, 0); }
 }
-const upMin = () => G.char === 'c' ? bookMin() : 18;   // the Conjurer opens her book only when she can pay for a spell in it
+const upMin = () => G.char === 'c' ? bookMin() : 18;   // the Conjurer lifts her pen only when she can pay for a spell
+function noMana() { if (lim('nomana', 500)) { burst(P.x, P.y - 1.6, 'NO MANA', 0.5, [0.6, 0.6, 0.7, 1], WHT, { dy: 0.4 }); SFX.fizzle(); } }
+// ⇧ went down: from the keyboard, the touch button or a bot
+function shiftPress() {
+  if (IN.shift) return; IN.shift = true; IN.fresh = true; IN.struck = false; IN.shAt = G.time;
+  if (G.state !== 'play') { IN.fresh = false; return onShiftPress(); }
+  if (!P.alive || G.capsOn) { IN.fresh = false; return; }
+  if (P.upCd > 0 && !P.upper) return;   // shiftTry() runs again when the cooldown is over
+  shiftTry(true);
+}
+function shiftTry(pressed) {
+  if (!P.alive || G.capsOn || G.state !== 'play') { IN.fresh = false; return; }
+  if (P.upCd > 0 && !P.upper) return;
+  IN.fresh = false;
+  if (G.char === 'c') { if (P.meter < bookMin()) { if (pressed) noMana(); return; } if (!P.upper) goUpper(); incOpen(); }
+  else if (!P.upper) { if (P.meter < upMin() && G.freeCaps <= 0) { if (pressed) noMana(); return; } goUpper(); }
+}
+// ⇧ came up: let go = unleash. a blinks through the aim, b slams the ground, c casts the word on the page.
+function shiftRelease() {
+  if (!IN.shift) return; IN.shift = false; IN.fresh = false;
+  if (G.state !== 'play' || !P.alive || G.capsOn) return;
+  if (G.char === 'c') { if (G.inc) incCast(); return; }
+  if (!P.upper || IN.struck) return;   // already struck while holding (a click): letting go just lets go
+  if (G.char === 'a') { if (aDash(true)) G.linger = Math.max(G.linger, 0.2); }
+  else if (G.char === 'b') bPound(true);
+}
 function goUpper() {
   P.upper = true; P.pop = 1; G.ups++; if (!G.tutUp) { G.tutUp = true; store.set('tutUp', true); } startWave(P.x, P.y, 1); SFX.shiftOn(); musMix(true, G.ts, false, false);
   const sc = G.L.P.c.Sh;
@@ -82,6 +111,7 @@ function goUpper() {
   }
   for (const b of G.bullets) if (b.own === 'e' && dist(P.x, P.y, b.x, b.y) < 3.2) { b.dead = true; sparks(b.x, b.y, 3); }
   figBurst(P.x, P.y - 2.3, pick(SHOUT[G.char]), 0.21, [1, 1, 1], CH[G.char].col, 0.75);
+  speedLines(P.x, P.y, 16, mix3(sc, [1, 1, 1], 0.4), 3); impact(P.x, P.y, sAct(G.char.toUpperCase()), CH[G.char].upSize, CH[G.char].col);
   if (G.L.flare) flare();
 }
 function goLower(out) {
@@ -120,8 +150,8 @@ function pushOut(e) {
 }
 function attack() {
   const c = G.char, up = P.upper;
-  if (c === 'a') { if (!up) aSlash(); else if (IN.fireP) aDash(); }
-  else if (c === 'b') { if (!up) bShotgun(); else if (IN.fireP) bPound(); }
+  if (c === 'a') { if (!up) aSlash(); else if (IN.fireP) aDash(false); }
+  else if (c === 'b') { if (!up) bShotgun(); else if (IN.fireP) bPound(false); }
   else { if (!up || !G.capsOn) cThrow(); else if (IN.fireP) cBite(); }   // the maw bites only while CAPS LOCK holds her CAPITAL
 }
 // --- a
@@ -149,12 +179,13 @@ function reflect(b, a) {
   b.own = 'p'; b.vx = Math.cos(a) * sp; b.vy = Math.sin(a) * sp; b.cause = 'reflect'; b.dmg = 1; b.t = 0; b.life = 1.2;
   sparks(b.x, b.y, 6); SFX.ping(); burst(b.x, b.y, 'PING!', 0.55, WHT, WHT, { tc: [0.15, 0.15, 0.15] }); hitstop(0.03);
 }
-function aDash() {
-  if (P.cd > 0 || P.dash || P.meter < 6) return;
-  P.meter -= 9; P.cd = 0.12;
-  const a = P.ang, L = clamp(Math.hypot(IN.wx - P.x, IN.wy - P.y) + 0.8, 2.5, 7);
+function aDash(release) {
+  if ((P.cd > 0 && !release) || P.dash || P.meter < 6) return false;
+  P.meter -= 9; P.cd = 0.12; IN.struck = !release;
+  const a = Math.atan2(IN.wy - P.y, IN.wx - P.x), L = clamp(Math.hypot(IN.wx - P.x, IN.wy - P.y) + 0.8, 2.5, 7); P.ang = a;
   P.dash = { t: 0, dur: 0.11, dx: Math.cos(a), dy: Math.sin(a), L, done: 0, hit: new Set() };
-  P.inv = Math.max(P.inv, 0.25); SFX.dash(); shake(0.12); kickCam(a, 0.3);
+  P.inv = Math.max(P.inv, 0.25); SFX.dash(); shake(0.15); kickCam(a, 0.35); punch(0.04); speedLines(P.x, P.y, 10, CH.a.col, 2.5, a + PI, 0.5);
+  return true;
 }
 function dashUpdate(rdt) {
   const D = P.dash; D.t += rdt; const k = Math.min(1, D.t / D.dur), want = D.L * k, step = want - D.done; D.done = want;
@@ -180,8 +211,8 @@ function bShotgun() {
   P.vx -= Math.cos(a) * 3; P.vy -= Math.sin(a) * 3;
   SFX.hurl(); kickCam(a, 0.25); shake(0.15); noise(P.x, P.y, 8); slashFx(P.x, P.y, a, 1.3, CH.b.col, P.swingDir *= -1, 0.14);
 }
-function bPound() {
-  if (P.cd > 0 || P.meter < 15) return; P.cd = 0.8; P.meter -= 20; const R_ = 3.4;
+function bPound(release) {
+  if ((P.cd > 0 && !release) || P.meter < 15) return false; P.cd = 0.8; P.meter -= 20; IN.struck = !release; const R_ = 3.4;
   for (const e of G.enemies) {
     if (e.dead) continue;
     if (e.kind === 'boss') { if (bossNear(e, P.x, P.y, R_)) hitEnemy(e, 3, 'pound', 0, 0); continue; }
@@ -196,7 +227,9 @@ function bPound() {
   for (const d of G.doors) if (!d.broken && dist(d.hx, d.hy, P.x, P.y) < R_) d.w += rnd(-12, 12);
   ring(P.x, P.y, R_, 0.4, [...CH.b.col, 1], 0.45); ring(P.x, P.y, R_ * 0.6, 0.25, [1, 1, 1, 1], 0.3);
   burst(P.x, P.y - 0.6, 'KRA-THOOM!', 1.25, CYN, WHT); debris(P.x, P.y, ['.', ',', "'", '`'], 18, G.L.P.c.FB, 8);
-  SFX.pound(); shake(0.75); hitstop(0.07); punch(0.12); aberr(10); ripple(P.x, P.y, 0.06); noise(P.x, P.y, 16);
+  SFX.pound(); shake(0.8); hitstop(0.08); punch(0.14); aberr(12); ripple(P.x, P.y, 0.07); noise(P.x, P.y, 16); flash(0.18, [1, 0.8, 0.5]);
+  speedLines(P.x, P.y, 22, CH.b.col, 4.2); stamp(P.x, P.y, 2.2, [0.06, 0.05, 0.05], 0.55); dyn(P.x, P.y, 9, CH.b.col, 2.4, 0.4);
+  return true;
 }
 function bCrush() {
   const sp = Math.hypot(P.vx, P.vy);
@@ -296,7 +329,8 @@ function killPlayer(cause) {
     debris(P.x, P.y, [G.char, G.char.toUpperCase(), '.', "'", ','], 10, ch.col, 7, { ol: 1 });
   } else { P.fall = 1; SFX.fall(); }
   figBurst(P.x, P.y - 2, pick(['DELETED', 'R.I.P.', 'TYPO']), 0.2, [1, 0.4, 0.4], [0.6, 0, 0.1], 1.4);
-  SFX.death(); flash(0.45, [1, 0.15, 0.2]); shake(0.85); hitstop(0.1); aberr(14); ripple(P.x, P.y, 0.07);
+  SFX.death(); flash(0.5, [1, 0.15, 0.2]); shake(0.9); hitstop(0.14); aberr(16); ripple(P.x, P.y, 0.08); buzz(70); punch(0.18);
+  speedLines(P.x, P.y, 24, [1, 0.3, 0.35], 4); impact(P.x, P.y, sAct(P.upper ? G.char.toUpperCase() : G.char), 2.6, ch.col);
   P.upper = false; startWave(P.x, P.y, 0);
 }
 function playerDraw() {
