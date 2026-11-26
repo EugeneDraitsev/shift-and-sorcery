@@ -4,7 +4,7 @@ const CH = {
   b: { name: 'BARBARIAN', col: hex('#ffb347'), speed: 6.1, upSpeed: 5.7, drain: 13, upSize: 4.0, r: 0.38 },
   c: { name: 'CONJURER', col: hex('#5fd7ff'), speed: 6.9, upSpeed: 6.4, drain: 15, upSize: 3.2, r: 0.34 }
 };
-const SHOUT = { a: ['AAAH', 'AHA!', 'ARGH'], b: ['BWOAH', 'BRAAH', 'BOOM'], c: ['CHAAA', 'COME!', 'CAST!'] };
+const SHOUT = { a: ['AAAH', 'AHA!', 'HAH!'], b: ['BWOAH', 'BRAAH', 'RAAGH'], c: ['CHAAA', 'COME!', 'HAAA'] };
 const CONV_SPEED = 5.0, convSpeed = () => CONV_SPEED / Math.max(0.3, G.ts);   // belts (and what rides them) keep real time
 const P = { x: 0, y: 0, vx: 0, vy: 0, r: 0.34, ang: 0, upper: false, up: 0, meter: 60, cd: 0, roll: 0, rollCd: 0, rdx: 1, rdy: 0, inv: 0, alive: true, dash: null, boom: null, mouth: 0, swing: 0, swingDir: 1, flash: 0, upCd: 0, lit: 1, bite: null, stepT: 0, fall: 0, pop: 0, deadT: 0 };
 
@@ -35,6 +35,7 @@ function playerUpdate(rdt) {
   if (G.linger > 0 && !G.inc) G.linger -= rdt;
   if (G.inc) chargeTick(rdt);
   if (P.upper) { if (free) P.meter += 4 * rdt; else if (!mage) P.meter -= ch.drain * rdt; } else P.meter += (G.capsOn ? 7 : 3.2) * rdt;
+  if (P.upper && !free && !mage && P.meter < 20 && lim('lowmana', 180)) { SFX.tick(); P.pop = Math.max(P.pop, 0.3); }
   P.meter = clamp(P.meter, 0, 100);
   P.up = smooth(P.up, P.upper ? 1 : 0, 16, rdt); P.pop = Math.max(0, P.pop - rdt * 4);
   P.cd -= pdt; P.rollCd -= pdt; P.inv -= rdt; P.flash = Math.max(0, P.flash - rdt * 5); P.swing = Math.max(0, P.swing - rdt * 7);
@@ -72,7 +73,7 @@ function playerUpdate(rdt) {
   playerHazards(pdt);
   if (G.L.boss && G.boss && !G.boss.dead && G.char === 'b' && P.upper) { const b = G.boss; if (Math.abs(P.x - b.x) < b.w / 2 + P.r && Math.abs(P.y - b.y) < b.h / 2 + P.r && b.z < 0.5 && lim('bcrush', 400)) hitEnemy(b, 1, 'crush', 0, 0); }
 }
-const upMin = () => G.char === 'c' ? bookMin() : 18;   // the Conjurer lifts her pen only when she can pay for a spell
+const upMin = () => G.char === 'c' ? bookMin() : G.char === 'b' ? 20 : 18;   // the Conjurer lifts her pen only when she can pay for a spell
 function noMana() { if (lim('nomana', 500)) { burst(P.x, P.y - 1.6, 'NO MANA', 0.5, [0.6, 0.6, 0.7, 1], WHT, { dy: 0.4 }); SFX.fizzle(); } }
 // ⇧ went down: from the keyboard, the touch button or a bot
 function shiftPress() {
@@ -95,14 +96,28 @@ function shiftRelease() {
   if (G.state !== 'play' || !P.alive || G.capsOn) return;
   if (G.char === 'c') { if (G.inc) incCast(); return; }
   if (!P.upper || IN.struck) return;   // already struck while holding (a click): letting go just lets go
-  if (G.char === 'a') { if (aDash(true)) G.linger = Math.max(G.linger, 0.2); }
-  else if (G.char === 'b') bPound(true);
+  // only when there is someone to strike: ⇧ held just to pass a ward, turn a belt or see a wraith lets go quietly
+  if (G.char === 'a') { if (strikeWorth() && aDash(true)) G.linger = Math.max(G.linger, 0.2); }
+  else if (G.char === 'b') { if (quakeWorth()) bPound(true); }
 }
+const foeLive = e => !e.dead && !e.gone && !(e.kind === 'ghost' && !e.vis) && !(e.kind === 'boss' && e.state !== 'fight');
+function strikeWorth() {
+  const a = Math.atan2(IN.wy - P.y, IN.wx - P.x), L = clamp(Math.hypot(IN.wx - P.x, IN.wy - P.y) + 0.8, 2.5, 7), ex = P.x + Math.cos(a) * L, ey = P.y + Math.sin(a) * L;
+  return G.enemies.some(e => foeLive(e) && (e.kind === 'boss' ? bossNear(e, ex, ey, 1.5) : segDist(e.x, e.y, P.x, P.y, ex, ey) < e.r + 1.1)) || G.barrels.some(b => b.alive && segDist(b.x, b.y, P.x, P.y, ex, ey) < 0.9);
+}
+const quakeWorth = () => G.enemies.some(e => foeLive(e) && (e.kind === 'boss' ? bossNear(e, P.x, P.y, 4.4) : dist(e.x, e.y, P.x, P.y) < 4.6 + e.r)) || G.barrels.some(b => b.alive && dist(b.x, b.y, P.x, P.y) < 3.4);
 function goUpper() {
   P.upper = true; P.pop = 1; G.ups++; if (!G.tutUp) { G.tutUp = true; store.set('tutUp', true); } startWave(P.x, P.y, 1); SFX.shiftOn(); musMix(true, G.ts, false, false);
   const sc = G.L.P.c.Sh;
-  flash(0.3, sc); punch(-0.09); shake(0.25); aberr(7); hitstop(0.045);
-  ring(P.x, P.y, 3.2, 0.3, [sc[0], sc[1], sc[2], 1], 0.4); ripple(P.x, P.y, 0.05);
+  flash(0.12, sc); punch(-0.09); shake(0.25); aberr(7); hitstop(0.045);
+  ring(P.x, P.y, 3.2, 0.3, [sc[0], sc[1], sc[2], 1], 0.4); ripple(P.x, P.y, 0.03);
+  if (G.char !== 'c') shoveNova();   // the Conjurer's nova goes off when she casts, not when she lifts the pen
+  if (G.time - (G.shoutT || -9) > 1.5) { G.shoutT = G.time; figBurst(P.x, P.y - 2.3, pick(SHOUT[G.char]), 0.21, [1, 1, 1], CH[G.char].col, 0.75); }
+  speedLines(P.x, P.y, 16, mix3(sc, [1, 1, 1], 0.4), 3); impact(P.x, P.y, sAct(G.char.toUpperCase()), CH[G.char].upSize * 0.7, CH[G.char].col);
+  if (G.L.flare) flare();
+}
+// going CAPITAL shoves and dazes whoever is right next to you, and swats the arrows out of the air
+function shoveNova() {
   for (const e of G.enemies) {
     if (e.dead || e.kind === 'boss') continue;
     const d = dist(P.x, P.y, e.x, e.y); if (d > 2.9 || d < 0.01) continue;
@@ -110,9 +125,6 @@ function goUpper() {
     if (e.kind !== 'heavy' && e.kind !== 'ghost') stun(e, 0.8);
   }
   for (const b of G.bullets) if (b.own === 'e' && dist(P.x, P.y, b.x, b.y) < 3.2) { b.dead = true; sparks(b.x, b.y, 3); }
-  figBurst(P.x, P.y - 2.3, pick(SHOUT[G.char]), 0.21, [1, 1, 1], CH[G.char].col, 0.75);
-  speedLines(P.x, P.y, 16, mix3(sc, [1, 1, 1], 0.4), 3); impact(P.x, P.y, sAct(G.char.toUpperCase()), CH[G.char].upSize, CH[G.char].col);
-  if (G.L.flare) flare();
 }
 function goLower(out) {
   P.upper = false; P.upCd = out ? 0.9 : 0.2; P.pop = 0.6; startWave(P.x, P.y, 0); SFX.shiftOff(); punch(0.04);
@@ -207,18 +219,19 @@ function dashUpdate(rdt) {
   if (tt(P.x + D.dx * 0.5, P.y + D.dy * 0.5) === T.GLASS) breakGlass(P.x + D.dx * 0.5, P.y + D.dy * 0.5);
   after(P.x, P.y, sAct('A'), CH.a.upSize, 0, CH.a.col, 0.3);
   beam(x0, y0, P.x, P.y, 0.9, [1, 1, 1, 1], [...CH.a.col, 0.8], 0.18, 0.6);
-  if (k >= 1 || hit) { P.dash = null; P.vx *= 0.25; P.vy *= 0.25; if (hit) { sparks(P.x, P.y, 6); shake(0.1); } throughBoss(D.dx, D.dy); P.inv = Math.max(P.inv, 0.3); }
+  const head = hit && hit.nx * D.dx + hit.ny * D.dy < -0.7;   // a wall it only grazes, it slides along
+  if (k >= 1 || head) { P.dash = null; P.vx *= 0.25; P.vy *= 0.25; if (head) { sparks(P.x, P.y, 6); shake(0.1); if (D.done < 1.2 && !D.hit.size) { P.meter = Math.min(100, P.meter + 9); burst(P.x, P.y - 1, 'TINK', 0.5, WHT, WHT, { tc: [0.1, 0.1, 0.1] }); SFX.clang(); } } throughBoss(D.dx, D.dy); P.inv = Math.max(P.inv, 0.3); }
 }
 // --- b
 function bShotgun() {
   if (P.cd > 0) return; P.cd = 0.55; const a = P.ang;
   const mx = P.x + Math.cos(a) * 0.6, my = P.y + Math.sin(a) * 0.6;
-  const vol = G.vol = (G.vol || 0) + 1; for (let i = 0; i < 5; i++) { const s = a + (i - 2) * 0.13 + rnd(-0.05, 0.05), v = rnd(17, 21); bullet({ x: mx, y: my, vx: Math.cos(s) * v, vy: Math.sin(s) * v, own: 'p', life: rnd(0.38, 0.46), r: 0.18, kind: 'pellet', dmg: 1, cause: 'shot', slot: sAct('¥'), vol }); }
+  const vol = G.vol = (G.vol || 0) + 1; for (let i = 0; i < 5; i++) { const s = a + (i - 2) * 0.16 + rnd(-0.05, 0.05), v = rnd(17, 21); bullet({ x: mx, y: my, vx: Math.cos(s) * v, vy: Math.sin(s) * v, own: 'p', life: rnd(0.38, 0.46), r: 0.18, kind: 'pellet', dmg: 1, cause: 'shot', slot: sAct('¥'), vol }); }
   P.vx -= Math.cos(a) * 3; P.vy -= Math.sin(a) * 3;
   SFX.hurl(); kickCam(a, 0.25); shake(0.15); noise(P.x, P.y, 8); slashFx(P.x, P.y, a, 1.3, CH.b.col, P.swingDir *= -1, 0.14);
 }
 function bPound(release) {
-  if ((P.cd > 0 && !release) || P.meter < 15) return false; P.cd = 0.8; P.meter -= 20; IN.struck = !release; const R_ = 3.4;
+  if ((P.cd > 0 && !release) || P.meter < 20) { if (release || P.cd <= 0) noMana(); return false; } P.cd = 0.8; P.meter -= 20; IN.struck = !release; const R_ = 3.4;
   for (const e of G.enemies) {
     if (e.dead) continue;
     if (e.kind === 'boss') { if (bossNear(e, P.x, P.y, R_)) hitEnemy(e, 3, 'pound', 0, 0); continue; }
@@ -264,7 +277,7 @@ function boomUpdate(dt) {
     }
     if (b.t > 0.5 || sp < 6) b.out = false;
   } else {
-    const dx = P.x - b.x, dy = P.y - b.y, d = Math.hypot(dx, dy) || 1, sp = Math.min(26, 12 + b.t * 12);
+    const dx = P.x - b.x, dy = P.y - b.y, d = Math.hypot(dx, dy) || 1, sp = Math.min(30, 16 + b.t * 16);
     b.vx = smooth(b.vx, dx / d * sp, 9, dt); b.vy = smooth(b.vy, dy / d * sp, 9, dt); b.x += b.vx * dt; b.y += b.vy * dt;
     if (d < 0.75 && P.alive) { P.boom = null; P.meter = Math.min(100, P.meter + 2); SFX.catch(); P.pop = 0.4; return; }
   }

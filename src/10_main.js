@@ -11,7 +11,8 @@ addEventListener('keydown', e => {
   IN.down.add(c);
   if (['Space', 'ArrowUp', 'ArrowDown', 'ArrowLeft', 'ArrowRight', 'Tab', 'Backspace'].includes(c)) e.preventDefault();
   const play = G.state === 'play';
-  if (play && G.inc && c === 'Escape') { incCancel(); return; }   // the pen is up: Esc puts it down, nothing is spent
+  if (play && G.inc && c === 'Escape') { incCancel(); return; }   // the pen is up: Esc puts it down
+  if (play && IN.shift && P.upper && !G.capsOn && c === 'Escape' && !IN.struck) { IN.struck = true; burst(P.x, P.y - 1.4, 'stand down', 0.45, [0.7, 0.7, 0.8, 1], WHT, { dy: 0.3 }); SFX.shiftOff(); return; }   // holding ⇧: Esc lets go without unleashing
   if (SHIFTKEYS.has(c)) {
     const was = IN.sk.size > 0; IN.sk.add(c);
     if (!was && !e.repeat) shiftPress();
@@ -148,7 +149,7 @@ const escH = t => String(t).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;
 function tombHTML() { return 'slain by <b>' + escH(G.killer || 'a typo') + '</b>'; }
 function toDead() { G.state = 'dead'; G.deadAt = G.time; G.msgT = 0; G.inc = null; padReset(); $('tomb').innerHTML = tombHTML(); show('dead'); }
 function openExit() {
-  G.exitOpen = true; figBurst(P.x, P.y - 2.6, 'CLEAR', 0.26, [1, 1, 0.7], [1, 0.6, 0.1], 1.6); SFX.clear(); G.slowT = Math.max(G.slowT, 1.1); flash(0.35, [1, 1, 0.8]);
+  G.exitOpen = true; figBurst(P.x, P.y - 2.8, 'CLEAR', 0.34, [1, 1, 0.75], [1, 0.6, 0.1], 1.8, 3); SFX.clear(); G.slowT = Math.max(G.slowT, 1.1); flash(0.35, [1, 1, 0.8]);
   punch(0.16); shake(0.5); aberr(10); ripple(P.x, P.y, 0.08); speedLines(P.x, P.y, 26, G.L.P.c.Acc, 5); banner('the way out is open', G.L.P.c.Acc.concat(1), 1.8);
   if (G.inc) incClose(false);
   if (P.upper) goLower(false);
@@ -255,7 +256,7 @@ function camUpdate(rdt) {
   c.sx = vnoise(G.time * 28) * s * 0.7; c.sy = vnoise(G.time * 28 + 50) * s * 0.7; const sr = vnoise(G.time * 22 + 90) * s * 0.06;
   c.kx = smooth(c.kx, 0, 10, rdt); c.ky = smooth(c.ky, 0, 10, rdt); c.punch = smooth(c.punch, 0, 7, rdt);
   const rows = innerHeight < 520 ? (G.L.boss ? 18 : 14) : 16.5, fit = Math.min(R.H / rows, R.W / 13);   // at least 13 tiles across in portrait
-  const base = fit * (P.upper && G.char === 'b' ? 0.85 : 1) * (live ? 1 : 0.88) * (G.inc ? 0.9 : 1) * (G.slowT > 0 && G.cleared ? 1.08 : 1) * (!P.alive && live ? 1.18 : 1);
+  const base = fit * (P.upper && G.char === 'b' ? 0.85 : 1) * (live ? 1 : 0.88) * (G.inc ? 0.9 : 1) * (G.slowT > 0 && G.cleared ? 1.15 : 1) * (!P.alive && live ? 1.18 : 1);
   c.zb = smooth(c.zb || base, base, 4, rdt); c.zoom = c.zb * (1 + c.punch);
   c.rotT = smooth(c.rotT, (G.state === 'play' ? clamp(-P.vx * 0.0035, -0.025, 0.025) : 0) + Math.sin(G.time * 0.5) * 0.008, 2.5, rdt);
   c.rot = c.rotT + sr; c.vx = c.x + c.sx + c.kx; c.vy = c.y + c.sy + c.ky;
@@ -372,7 +373,7 @@ function render() {
   glFrame({
     cx: c.vx, cy: c.vy, zoom: c.zoom, rot: c.rot, time: G.time, beat: MUS.beat, exit: G.cleared && !G.L.boss ? 1 : 0,
     wave: [WAVE.x, WAVE.y, WAVE.r, WAVE.state, WAVE.prev], amb: G.L.amb, pal: G.L.P, sky: G.sky, air: G.L.air || 0.026,
-    post: { ab: 0.5 + Math.min(G.ab, 11), flash: G.flash, flashCol: G.flashCol, inv: G.inv, speed: G.speed, fx: f[0], fy: f[1], desat: G.desat, vig: G.vig, bloom: 1.05, thr: 0.42, scan: 0.12 }
+    post: { ab: 0.5 + Math.min(G.ab, 11), flash: G.flash, flashCol: G.flashCol, inv: G.inv > 0.3 ? 1 : 0,   /* a crisp negative for a few frames, never a grey fade */ speed: G.speed, fx: f[0], fy: f[1], desat: G.desat, vig: G.vig, bloom: 1.05, thr: 0.42, scan: 0.12 }
   });
 }
 let last = performance.now(), errs = 0;

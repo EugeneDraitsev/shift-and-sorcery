@@ -99,7 +99,7 @@ function banner(txt, col = YEL, life = 1.6) { G.msg = txt; G.msgT = life; G.msgC
 // a burst of streaks flying out of a point (anime impact lines); ang + spread narrow it to a cone
 function speedLines(x, y, n, col, len = 3, ang = null, spread = PI) { G.fxs.push({ k: 'lines', x, y, t: 0, life: 0.28, col, len, rays: Array.from({ length: n }, () => [ang === null ? rnd(0, TAU) : ang + rnd(-spread, spread), rnd(0.6, 1.2), rnd(0, 0.4)]) }); }
 // one frame of a foe or the hero blown up in white: the impact frame every kill gets
-function impact(x, y, slot, size, col) { G.fxs.push({ k: 'imp', x, y, t: 0, life: 0.14, slot, size, col }); }
+function impact(x, y, slot, size, col) { G.fxs.push({ k: 'imp', x, y, t: 0, life: 0.09, slot, size, col }); }
 
 function shake(a) { G.cam.trauma = Math.min(1, G.cam.trauma + a); }
 function punch(z) { G.cam.punch = clamp(G.cam.punch + z, -0.25, 0.3); }
@@ -175,7 +175,7 @@ function fxDraw() {
         glyphLine(1, f.x + c * r0, f.y + s * r0, f.x + c * r1, f.y + s * r1, f.col, a, 0.5, 'line', 0, 1.1);
       }
     } else if (f.k === 'imp') {
-      const s = f.size * (1.15 + k * 0.5); gspr(2, f.slot, f.x, f.y, s, 0, [1, 1, 1], 1 - k, f.col, 1 - k, 2, 1);
+      const s = f.size * (1.05 + k * 0.35); gspr(2, f.slot, f.x, f.y, s, 0, [1, 1, 1], 1 - k, f.col, 1 - k, 0.7, 1);
     } else if (f.k === 'tele') {
       const pu = 0.5 + 0.5 * Math.sin(G.time * 20), al = 0.4 + 0.6 * k * pu;
       if (f.w) { const nx = Math.round(f.w * 2 / 0.5), ny = Math.round(f.h * 2 / 0.5); for (let i = 0; i <= nx; i++) for (const sy of [-1, 1]) spr(0, f.x - f.w + i * f.w * 2 / nx, f.y + sy * f.h, 0.6, 0.6, 0, sAct('×'), f.col, al, ink, 0.5, 0.8); for (let i = 1; i < ny; i++) for (const sx of [-1, 1]) spr(0, f.x + sx * f.w, f.y - f.h + i * f.h * 2 / ny, 0.6, 0.6, 0, sAct('×'), f.col, al, ink, 0.5, 0.8); spr(0, f.x, f.y, f.w * 2, f.h * 2, 0, SLOT.SOLID, f.col, 0.08 + 0.12 * k, ink, 0, 0); }

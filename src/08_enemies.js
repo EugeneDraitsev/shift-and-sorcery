@@ -267,7 +267,7 @@ function addKill(e, cause) {
   const pts = Math.round((EDEF[e.kind].score + bonus) * (1 + (G.combo - 1) * 0.5));
   G.score += pts; popup(e.x, e.y - 0.7, '+' + pts);
   const spell = cause === 'fire' || cause === 'zap' || cause === 'arcane' || cause === 'stone' || cause === 'shatter' || cause === 'ice';
-  P.meter = Math.min(100, P.meter + (spell ? 4 + Math.min(4, G.combo) : 12 + Math.min(10, G.combo * 2)));   // steel refills the scroll, words do not pay for themselves
+  P.meter = Math.min(100, P.meter + (spell ? 6 + Math.min(6, G.combo) : cause === 'crush' ? 6 : 12 + Math.min(10, G.combo * 2)));   // steel refills the mana best; trampling and words less
   if (G.combo >= 2) SFX.combo(G.combo);
 }
 function killEnemy(e, cause, dx = 0, dy = 0, power = 6) {
@@ -291,12 +291,12 @@ function killEnemy(e, cause, dx = 0, dy = 0, power = 6) {
     burst(e.x, e.y - 0.4, 'SPLIT!', 0.65, WHT, WHT, { tc: [0.1, 0.1, 0.1] }); e.gone = true;
   }
   SFX.hit(); if (cause !== 'chomp' && cause !== 'pop') SFX.gore();
-  hitstop(cause === 'dash' ? 0.035 : 0.055); shake(0.26); punch(0.04); aberr(5); buzz(14);
+  hitstop((cause === 'dash' ? 0.07 : 0.055) + (G.combo >= 5 ? 0.02 : 0)); shake(0.26); punch(0.04); aberr(5); buzz(14);
   if (cause !== 'pop') { impact(e.x, e.y, sAct(e.g), e.size, EDEF[e.kind].col); speedLines(e.x, e.y, 7 + Math.min(8, G.combo), mix3(EDEF[e.kind].col, [1, 1, 1], 0.5), 1.6, (dx || dy) ? Math.atan2(dy, dx) : null, (dx || dy) ? 0.9 : PI); dyn(e.x, e.y, 4, mix3(EDEF[e.kind].col, [1, 0.3, 0.3], 0.5), 1.4, 0.25); }
   if (!G.L.boss && !G.enemies.some(o => !o.dead && o !== e && o.kind !== 'boss')) { G.slowT = Math.max(G.slowT, 0.9); hitstop(0.12); punch(0.14); flash(0.3, [1, 1, 1]); }   // the last one: freeze-frame and slow-mo
   const special = ['door', 'shred', 'squish', 'pit', 'reflect', 'explode', 'teamkill', 'pound'].includes(cause);
   if (WORDS[cause] && cause !== 'pit' && cause !== 'pound' && cause !== 'explode' && (chance(0.55) || G.combo >= 3 || special)) burst(e.x, e.y - 0.3, pick(WORDS[cause]), 0.75 + Math.min(0.45, G.combo * 0.05), pick([YEL, RED4, CYN, MAG]), WHT);
-  if (G.combo >= 5 && G.combo % 5 === 0) { G.inv = 0.4; hitstop(0.1); shake(0.45); punch(0.12); speedLines(P.x, P.y, 30, YEL, 5); banner(G.combo + 'x ' + pick(['RAMPAGE!', 'TYPHOON!', 'ALL CAPS!', 'UNSTOPPABLE!', 'MASSACRE!']), YEL, 1.2); }
+  if (G.combo >= 5 && G.combo % 5 === 0) { G.inv = 0.5; hitstop(0.1); shake(0.45); punch(0.12); speedLines(P.x, P.y, 30, YEL, 5); banner(G.combo + 'x ' + pick(['RAMPAGE!', 'TYPHOON!', 'ALL CAPS!', 'UNSTOPPABLE!', 'MASSACRE!']), YEL, 1.2); }
   else if (G.combo >= 3 && G.combo % 2 === 1) burst(P.x + rnd(-2, 2), P.y - 2, G.combo + 'x COMBO!', 0.6 + Math.min(0.6, G.combo * 0.04), YEL, RED4, { life: 0.7 });
 }
 function hitEnemy(e, dmg, cause, dx, dy, o = {}) {
@@ -364,7 +364,7 @@ function bulletsDraw() {
     const sp = Math.hypot(b.vx, b.vy) || 1, ux = b.vx / sp, uy = b.vy / sp, a = Math.atan2(uy, ux);
     if (b.kind === 'glyph') { gspr(1, b.slot, b.x, b.y, 1.15, Math.sin(b.t * 6) * 0.3, G.capsOn ? [0.4, 1, 0.55] : [1, 0.35, 0.4], 1, dk, 1, 1); continue; }
     if (b.kind === 'spit') { gspr(1, b.slot, b.x, b.y, 1.0, b.t * 12, CH.c.col, 1, dk, 1, 1.2); spr(1, b.x - ux * 0.5, b.y - uy * 0.5, 0.5, 0.5, 0, sAct('·'), CH.c.col, 0.6, dk, 0, 1); continue; }
-    if (b.kind === 'pellet') { gspr(1, b.slot || sAct('*'), b.x, b.y, 1.0, b.t * 22, b.own === 'x' ? [0.6, 0.6, 0.6] : [0.88, 0.84, 0.78], 1, dk, 1, 0.3); continue; }
+    if (b.kind === 'pellet') { const c = b.own === 'x' ? [0.6, 0.6, 0.6] : [1, 0.78, 0.45]; gspr(1, b.slot || sAct('*'), b.x - ux * 0.35, b.y - uy * 0.35, 0.9, b.t * 22 - 0.6, c, 0.35, dk, 0.2, 0.4); gspr(1, b.slot || sAct('*'), b.x, b.y, 1.2, b.t * 22, c, 1, dk, 1, 0.8); continue; }   // a spinning axe with an after-image
     const col = b.own === 'e' ? (b.bolt ? [1, 0.75, 0.35] : [0.95, 0.9, 0.78]) : b.own === 'p' ? [0.6, 1, 1] : [0.55, 0.55, 0.55];
     spr(1, b.x - ux * 0.28, b.y - uy * 0.28, 0.75, 0.75, a, sAct(b.bolt ? '=' : '-'), col, 1, dk, 1, b.own === 'p' ? 1 : 0.35);
     spr(1, b.x + ux * 0.05, b.y + uy * 0.05, 0.75, 0.75, a, sAct('>'), b.own === 'e' ? [1, 0.45, 0.35] : col, 1, dk, 1, 0.6);

@@ -35,22 +35,23 @@ Volumes and best grades are remembered.
 Being CAPITAL runs on mana: for a and b it drains while you hold ⇧, for c each spell costs its price. Mana regenerates in
 lowercase, and kills (steel more than spells) refill it.
 
-**a → A · ASSASSIN.** Dagger; slashes arrows back. ⇧: time crawls; let go to flash through everything between you and the aim (a click while holding blinks at once and chains).
-**b → B · BARBARIAN.** Throws a fan of axes. ⇧: berserk, huge, arrow- and blade-proof, crushes foes and smashes walls (not blast-proof); let go to quake the ground.
+**a → A · ASSASSIN.** Dagger; slashes arrows back. ⇧: time crawls; let go to flash through whoever stands between you and the aim (a click while holding blinks at once and chains; with nobody to strike, letting go just lets go).
+**b → B · BARBARIAN.** Throws a fan of axes. ⇧: berserk, huge, arrow- and blade-proof, crushes foes and smashes walls (not blast-proof); let go to quake the ground under whoever is near (a click quakes at once).
 **c → C · CONJURER.** Crescent moon-blade that flies back to her. ⇧: the world all but stops and the spell writes itself (below).
 
 ## The Conjurer's spells
 Hold ⇧: the world nearly stops, she can still walk, and her pen writes the words she knows and can pay for, cheapest
 first. A finished word burns over her head and the floor shows where it will land; let go to cast it. A quick tap casts
-ZAP; a click casts at once; Esc or right click puts the pen down for free. She learns words as the story goes:
+ZAP; a click casts at once; Esc or right click puts the pen down (it costs 5). Holding the pen drains a little mana, never
+below the price of the word already written, and after 4.5 s it casts by itself. She learns words as the story goes:
 
 | word | learnt in | mana | what it does |
 |---|---|---|---|
-| ZAP | I | 15 | lightning hits the foe nearest the aim and jumps foe to foe |
+| ZAP | I | 15 | lightning hits the foe in sight nearest the aim and jumps to two more |
 | FIRE | I | 25 | a ring of fire rolls out around her |
 | ICE | II | 30 | freezes every foe in sight; arrows in the air shatter |
-| BOOM | IV | 35 | a falling star at the aim |
-| VOID | VIII | 45 | a black hole at the aim pulls everything in, then bursts |
+| BOOM | IV | 30 | a falling star at the aim |
+| VOID | VIII | 40 | a black hole at the aim pulls everything in, then bursts |
 
 In the CAPS LORD's fight, CAPS LOCK jams her pen: stuck CAPITAL, her maw inhales arrows, click bites, and they are spat
 back when she shrinks again.

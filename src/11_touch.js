@@ -55,7 +55,12 @@ function padUp(e) {
   if (e.pointerType !== 'touch') return;
   if (PAD.move && PAD.move.id === e.pointerId) { PAD.move = null; IN.mvx = IN.mvy = 0; }
   if (PAD.aim && PAD.aim.id === e.pointerId) { PAD.aim = null; IN.fire = false; }
-  if (PAD.sh && PAD.sh.id === e.pointerId) { padAim(); PAD.sh = null; shiftRelease(); buzz(G.char === 'b' ? 30 : 15); }
+  if (PAD.sh && PAD.sh.id === e.pointerId) {
+    const s = PAD.sh, back = s.drag && Math.hypot(s.x - s.x0, s.y - s.y0) < 16;   // dragged out and brought back to the button: cancel
+    padAim(); PAD.sh = null;
+    if (back) { if (G.inc) incCancel(); else IN.struck = true; }
+    shiftRelease(); buzz(back ? 6 : G.char === 'b' ? 30 : 15);
+  }
 }
 cv_.addEventListener('pointerup', padUp); cv_.addEventListener('pointercancel', padUp);
 
