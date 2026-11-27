@@ -336,6 +336,7 @@ function bulletsUpdate(dt) {
     const sp = Math.hypot(b.vx, b.vy) || 1, n = Math.max(1, Math.ceil(sp * dt / 0.2));
     for (let s = 0; s < n && !b.dead; s++) {
       b.x += b.vx * dt / n; b.y += b.vy * dt / n;
+      if (b.own === 'p' && b.vol) for (const o of G.bullets) if (o.own === 'e' && !o.dead && Math.abs(o.x - b.x) < 0.55 && Math.abs(o.y - b.y) < 0.55) { o.dead = true; sparks(o.x, o.y, 5); if (lim('axeCut', 120)) SFX.ping(); }   // an axe cuts an arrow out of the air
       const t = tt(b.x, b.y);
       if (t === T.GLASS) { breakGlass(b.x, b.y); if (b.kind === 'pellet') { b.vx *= 0.8; b.vy *= 0.8; } }
       else if (t === T.WALL || t === T.VOID || t === T.STONE || ((t === T.PLO || t === T.PUP) && solid(b.x, b.y))) { sparks(b.x - b.vx / sp * 0.15, b.y - b.vy / sp * 0.15, 3); b.dead = true; if (b.kind === 'pellet' && chance(0.3)) stamp(b.x - b.vx / sp * 0.2, b.y - b.vy / sp * 0.2, 0.2, [0.1, 0.1, 0.1], 0.5); break; }
@@ -497,7 +498,7 @@ function bossUpdate(b, dt) {
       const ax = P.x - b.x, ay = (P.y - b.y) || 0.01, l = Math.hypot(ax / (b.w / 2 + P.r + 0.4), ay / Math.max(b.h / 2 + P.r + 0.4, 3.6)) || 1, nx = b.x + ax / l, ny = b.y + ay / l;
       if (!solid(nx, ny)) { P.x = nx; P.y = ny; } P.vx = P.vy = 0; P.inv = Math.max(P.inv, 0.5); b.shoveT = G.time;
     }
-    if (b.t > 2.4) { b.state = 'fight'; b.t = 0; if (bossBody(b, P.x, P.y, P.r + 0.5) || G.time - (b.shoveT || -9) < 0.25) { const ax = P.x - b.x, ay = (P.y - b.y) || 0.01, l = Math.hypot(ax / (b.w / 2 + P.r + 0.6), ay / Math.max(b.h / 2 + P.r + 0.6, 3.7)) || 1, nx = b.x + ax / l, ny = b.y + ay / l; if (!solid(nx, ny)) { P.x = nx; P.y = ny; } P.vx = P.vy = 0; P.inv = Math.max(P.inv, 0.9); b.flash = 0.3; burst(P.x, P.y + Math.sign(P.y - b.y || 1) * 1.8, 'MOVE!', 1.3, WHT, RED4, { tc: WHT, now: true }); } }   // from now on his touch kills: say so
+    if (b.t > 2.4) { b.state = 'fight'; b.t = 0; if (bossBody(b, P.x, P.y, P.r + 0.5) || G.time - (b.shoveT || -9) < 0.25) { const ax = P.x - b.x, ay = (P.y - b.y) || 0.01, l = Math.hypot(ax / (b.w / 2 + P.r + 0.6), ay / Math.max(b.h / 2 + P.r + 0.6, 3.7)) || 1, nx = b.x + ax / l, ny = b.y + ay / l; if (!solid(nx, ny)) { P.x = nx; P.y = ny; } P.vx = P.vy = 0; P.inv = Math.max(P.inv, 0.9); b.flash = 0.3; { const dx = P.x - b.x, dy = P.y - b.y, dl = Math.hypot(dx, dy) || 1; burst(P.x + dx / dl * 1.7, P.y + dy / dl * 1.7, 'MOVE!', 1.3, WHT, RED4, { tc: WHT, now: true }); } } }   // from now on his touch kills: say so
     return;
   }
   if (b.state === 'dying') {

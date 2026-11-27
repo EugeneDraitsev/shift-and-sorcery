@@ -155,7 +155,7 @@ function playerHazards(dt) {
   if (t === T.CRACK) {
     const i = Math.floor(y) * WD.w + Math.floor(x);
     WD.s[i] += dt / ((G.char === 'b' && P.upper) ? 0.65 : 0.8);
-    if (WD.s[i] >= 1) { crumble(x, y); } else if (lim('crk', 50)) { refreshMap(); if (chance(0.3 + WD.s[i])) debris(x, y, [',', '.'], 1 + (WD.s[i] > 0.5 ? 2 : 0), G.L.P.c.FB, 1 + WD.s[i] * 2); if (WD.s[i] > 0.4 && lim('creak', 260)) { SFX.crumble(); shake(0.06); if (!(G.char === 'b' && P.upper)) bubble(P, '!', [1, 0.6, 0.3, 1], 0.35); if (!G.tutLeap) { G.tutLeap = true; banner(IN.touch ? 'it gives way · » a roll leaps a gap' : 'it gives way · space: a roll leaps a gap', [1, 0.8, 0.5, 1], 2.4); } } }   // it groans before it goes
+    if (WD.s[i] >= 1) { crumble(x, y); } else if (lim('crk', 50)) { refreshMap(); if (chance(0.3 + WD.s[i])) debris(x, y, [',', '.'], 1 + (WD.s[i] > 0.5 ? 2 : 0), G.L.P.c.FB, 1 + WD.s[i] * 2); if (WD.s[i] > 0.4 && lim('creak', 260)) { SFX.crumble(); shake(0.06); if (!(G.char === 'b' && P.upper)) bubble(P, '!', [1, 0.6, 0.3, 1], 0.35); } if (!G.tutLeap && WD.s[i] > 0.15) { G.tutLeap = true; banner(IN.touch ? 'it gives way · » a roll leaps a gap' : 'it gives way · space: a roll leaps a gap', [1, 0.8, 0.5, 1], 2.4); } }   // it groans before it goes
   }
   if (t === T.EXIT && G.cleared && G.state === 'play') levelComplete();
 }
