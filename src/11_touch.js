@@ -30,8 +30,15 @@ function padAssist(dx, dy, cone, reach) {
     if (e.kind !== 'boss' && !los(P.x, P.y, e.x, e.y)) continue;
     const s = ang * 6 + d * 0.15; if (s < bs) { bs = s; best = e; }
   }
+  if (dx || dy) for (const b of G.barrels) {   // a dragged aim can pick a keg too (never kept as a lock)
+    if (!b.alive) continue; const ex = b.x - P.x, ey = b.y - P.y, d = Math.hypot(ex, ey); if (d > reach || d < 0.2) continue;
+    const ang = Math.acos(clamp((ex * dx + ey * dy) / d, -1, 1)); if (ang > cone || !los(P.x, P.y, b.x, b.y)) continue;
+    const s = ang * 6 + d * 0.15; if (s < bs) { bs = s; best = b; }
+  }
   return best;
 }
+// where a moving foe will be when the axe or the blade arrives (b and c on the aim stick), at most 1.5 tiles ahead
+const lead = e => { if (!e.kind || PAD.sh || (G.char !== 'b' && G.char !== 'c')) return [e.x, e.y]; const d = dist(e.x, e.y, P.x, P.y), t = Math.min(0.35, d / (G.char === 'c' ? 21 : 19)); let ox = (e.vx || 0) * t, oy = (e.vy || 0) * t; const l = Math.hypot(ox, oy); if (l > 1.5) { ox *= 1.5 / l; oy *= 1.5 / l; } return [e.x + ox, e.y + oy]; };
 const cv_ = $('gl');
 cv_.addEventListener('touchstart', e => { if (e.cancelable) e.preventDefault(); }, { passive: false });   // no emulated mouse clicks, no double-tap zoom
 cv_.addEventListener('pointerdown', e => {
@@ -98,12 +105,13 @@ function padAim() {
       const best = padAssist(ux, uy, s === PAD.sh ? 0.5 : 0.55, far), L = PAD.lock;
       let e = best;
       if (lockOk(L, Math.min(cap, far + 1.5))) { const aL = angOf(L, ux, uy); if (aL < (s === PAD.sh ? 0.8 : 0.55) && !(best && best !== L && angOf(best, ux, uy) + Math.min(0.3, 0.5 * aL) < aL)) e = L; }   // keep the lock unless the stick turns nearer another foe (pointing straight at one always takes it)
-      if (e) { tx = e.x; ty = e.y; PAD.target = e; if (e !== PAD.lock && PAD.lock) { buzz(8); SFX.tick(); AIM.s *= 1.25; } PAD.lock = e; PAD.lockT = G.time; } else { tx = P.x + ux * reach; ty = P.y + uy * reach; }   // a detent when the lock moves
+      if (e && !e.kind) { tx = e.x; ty = e.y; }   // a keg: aimed at, never locked
+      else if (e) { [tx, ty] = lead(e); PAD.target = e; if (e !== PAD.lock && PAD.lock && lim('lockTick', 150)) { buzz(8); SFX.tick(); AIM.s *= 1.25; } PAD.lock = e; PAD.lockT = G.time; } else { tx = P.x + ux * reach; ty = P.y + uy * reach; }   // a detent when the lock moves
     } else if (!s.drag) {   // a tap or a held ⇧ without a drag: the foe already locked, else the nearest in reach
       const far = s === PAD.sh ? Math.min(cap, 9) : 11, near = padAssist(0, 0, 0, far), L = lockOk(PAD.lock, far) && G.time - (PAD.lockT || -9) < 2.5 ? PAD.lock : null;
       const dN = near ? dist(near.x, near.y, P.x, P.y) : 99, dL = L ? dist(L.x, L.y, P.x, P.y) : 99;
       const e = L && !(near && near !== L && dN < 2.6) ? L : near;   // a tap keeps the lock, unless a foe is clearly closer (it strikes the one at her side)
-      if (e) { tx = e.x; ty = e.y; PAD.target = e; if (e !== PAD.lock) { PAD.lock = e; PAD.lockT = G.time; } }   // a tap never stretches an old lock's life
+      if (e) { [tx, ty] = lead(e); PAD.target = e; if (e !== PAD.lock) { PAD.lock = e; PAD.lockT = G.time; } }   // a tap never stretches an old lock's life
     }
     PAD.ox = tx - P.x; PAD.oy = ty - P.y; PAD.aimT = G.time;
   } else if ((PAD.side = (n => n && n !== PAD.lock ? n : null)(padAssist(0, 0, 0, 2.6))) && (PAD.lock || G.time - PAD.aimT < 2.5)) {   // a foe at her side: what a tap would strike, and the brackets show it

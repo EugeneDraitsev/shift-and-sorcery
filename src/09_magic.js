@@ -47,11 +47,12 @@ function chargeTick(rdt) {   // real time: the pen writes the picked word a lett
   if (I.max - I.t < 1.2 && lim('breath', 240)) { SFX.tick(); P.pop = Math.max(P.pop, 0.25); }   // out of breath soon: the pen casts by itself
   if (I.done) return;
   I.lt += rdt;
-  while (I.lt >= LETTER_T && I.li < s.w.length) { I.lt -= LETTER_T; I.li++; SFX.type(I.li + I.k * 2); P.pop = 0.35; punch(0.012); chargeLetter(s, I.li); }
+  const LT = 0.18 / Math.max(1, s.w.length - 1);
+  while (I.lt >= LT && I.li < s.w.length) { I.lt -= LT; I.li++; SFX.type(I.li + I.k * 2); P.pop = 0.35; punch(0.012); chargeLetter(s, I.li); }
   if (I.li >= s.w.length && I.t >= 0.2) {   // the word is written and the tap window is over: armed means full: it burns over her head, armed
-    I.done = s; I.wt = G.time; buzz(10);
-    const D = ELEMDEF[s.el]; SFX.power(0); flash(0.06, D.col2); aberr(6); shake(0.12); punch(0.04); P.pop = 0.8;
-    ring(P.x, P.y, 2.6, 0.3, [...D.col2, 1], 0.32, { chars: [s.w[0], '·', '*', '·'] }); dyn(P.x, P.y, 7, D.col, 2, 0.35);
+    I.done = s; I.wt = G.time;
+    if (spellTargets(s)) { buzz(10); const D = ELEMDEF[s.el]; SFX.power(0); flash(0.06, D.col2); aberr(6); shake(0.12); punch(0.04); P.pop = 0.8;
+    ring(P.x, P.y, 2.6, 0.3, [...D.col2, 1], 0.32, { chars: [s.w[0], '·', '*', '·'] }); dyn(P.x, P.y, 7, D.col, 2, 0.35); } else P.pop = 0.3;   // armed at nothing: quietly, no promise
   }
 }
 // the picked word: kept between chapters; a word learnt in a chapter is picked when it opens
@@ -83,7 +84,7 @@ const chargeSpell = () => { if (!G.inc) return null; const s = selSpell(); retur
 const chargeWriting = () => { const I = G.inc; if (!I) return ''; const s = selSpell(); return s && !I.poor ? s.w.slice(0, I.li) : ''; };
 function incClose(cast) {
   G.inc = null;
-  if (P.upper && !G.capsOn) G.linger = G.L.mech === 'WRAITHS' ? 1.5 : cast ? AFTERCAST : 0;   // among wraiths she keeps her CAPITAL sight a moment, cast or not   // after a spell she stays CAPITAL for a moment while it lands (longer among wraiths, so she can see them)
+  if (P.upper && !G.capsOn) { G.linger = cast ? (G.L.mech === 'WRAITHS' ? 1.5 : AFTERCAST) : 0; G.sight = !cast && G.L.mech === 'WRAITHS' ? 0.6 : 0; }   // after a spell she stays CAPITAL (and slowed) while it lands; a pen put down among wraiths keeps her CAPITAL sight a moment, without the slow-motion
 }
 function incCancel() { if (!G.inc) return; const paid = !!G.inc.done && G.inc.t > 0.25; incClose(false); SFX.fizzle(); if (paid) P.meter = Math.max(0, P.meter - 5); P.upCd = 0.6; }   // putting the pen down costs a little once a word is written
 function fizzle(txt) { const atAim = txt === 'no target'; burst(atAim ? IN.wx : P.x, atAim ? IN.wy - 1 : P.y - 1.8, txt, atAim ? 0.8 : 0.55, atAim ? [1, 0.45, 0.4, 1] : [0.7, 0.7, 0.8, 1], WHT, { dy: 0.4 }); if (atAim) G.fxs[G.fxs.length - 1].t = 0.1; SFX.fizzle(); }

@@ -29,13 +29,14 @@ function playerUpdate(rdt) {
     if (P.tapQ && !IN.shift && P.upCd <= 0 && !P.upper) { const q = G.time - P.tapQ < 0.4; P.tapQ = 0; if (q && (P.meter >= upMin() || G.freeCaps > 0)) { goUpper(); if (G.char === 'a') { if (strikeWorth() && aDash(true)) G.linger = Math.max(G.linger, 0.2); else standDown(); } else if (quakeWorth()) bPound(true); else standDown(); } } }
   else {
     if (G.inc && !IN.shift) incCast();
-    want = !!G.inc || G.linger > 0 || (IN.shift && P.upper && IN.fresh);   // still holding ⇧ between two pens: stay CAPITAL (a cancelled pen lets her down)
+    want = !!G.inc || G.linger > 0 || G.sight > 0 || (IN.shift && P.upper && IN.fresh);   // still holding ⇧ between two pens: stay CAPITAL (a cancelled pen lets her down)
     if (P.tapQ && !IN.shift && !G.inc && P.upCd <= 0) { const q = G.time - P.tapQ < 0.4; P.tapQ = 0; if (q && incCan()) { if (!P.upper) goUpper(); if (incOpen()) incCast(); } }   // a tap let go during the cooldown is cast the moment it ends
   }
   if (want && !P.upper && P.upCd <= 0 && (P.meter >= upMin() || free) && (!mage || G.capsOn)) goUpper();
   else if (P.upper && !P.dash && (!want || (P.meter <= 0 && !free && !mage))) { goLower(P.meter <= 0 && !free && !mage); G.linger = 0; }
-  if (G.linger > 0 && (!G.inc || G.inc.idle)) G.linger -= rdt;   // an idle pen (re-opened after a cast) never freezes the after-cast slow-motion
+  if (G.linger > 0 && (!G.inc || G.inc.idle)) G.linger -= rdt; if (G.sight > 0 && !G.inc) G.sight -= rdt;   // an idle pen (re-opened after a cast) never freezes the after-cast slow-motion
   if (G.inc) chargeTick(rdt);
+  if (mage && P.upper && !free && !G.inc && G.linger <= 0 && G.time - (G.castAt || -9) > 0.4) P.meter = Math.max(0, P.meter - CH.c.drain * rdt);   // CAPITAL with no pen and no fresh cast costs her what it costs a and b
   if (P.upper) { if (free) P.meter += 4 * rdt; else if (!mage) P.meter -= ch.drain * rdt * (!G.L.boss && !G.enemies.some(e => foeLive(e) && (dist(e.x, e.y, P.x, P.y) < 6 || ((e.kind === 'gunner' || e.kind === 'watch') && dist(e.x, e.y, P.x, P.y) < 12 && los(e.x, e.y, P.x, P.y)))) && !G.bullets.some(o => o.own === 'e' && !o.dead && dist(o.x, o.y, P.x, P.y) < 5) ? 0.35 : 1); } else P.meter += (G.capsOn ? 7 : 3.2) * rdt;   // CAPITAL with nobody near (a ward, a belt, a wraith hunt) costs a third
   if (P.upper && !free && !mage && P.meter < 20 && lim('lowmana', 180)) { SFX.tick(); P.pop = Math.max(P.pop, 0.3); }
   if (G.char === 'b' && P.upper && !free && IN.shift && !IN.struck && P.meter <= 20.5 && P.meter + ch.drain * rdt > 20.5 && quakeWorth()) { P.meter = 20; if (bPound(true)) { IN.struck = true; G.linger = 0; IN.shift = false; } }   // the rage runs out in a quake
