@@ -474,7 +474,7 @@ function bossNear(b, x, y, r) { return !b.dead && b.state !== 'dying' && Math.ab
 function bossHit(b, dmg, cause) {
   if (b.state !== 'fight') return false;
   const word = cause === 'fire' || cause === 'zap' || cause === 'arcane' || cause === 'stone' || cause === 'ice';   // it is deaf to shouting, not to spelling
-  if (G.char === 'b' && !word) dmg *= 1.35;   // axes and quakes bite deeper: the Barbarian's fight should not run twice as long as the others'
+  if (G.char === 'b' && !word) dmg *= 1.5;   // axes and quakes bite deeper: the Barbarian's fight should not run twice as long as the others'
   if (G.capsOn && P.upper && !word) { if (lim('immune', 700)) { burst(b.x, b.y - 2, 'NO SHOUTING!', 0.85, RED4, WHT); banner('hold ⇧ to be small and hurt it', [0.35, 1, 0.55, 1], 1.6); SFX.clang(); } return false; }
   b.hp -= dmg; b.flash = 0.15; SFX.thud(); shake(0.12); hitstop(0.02); popup(b.x + rnd(-1, 1), b.y - 1.6, '-' + (Math.round(dmg * 10) / 10));
   G.score += Math.round(dmg * 60);

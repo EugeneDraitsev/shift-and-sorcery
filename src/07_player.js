@@ -177,10 +177,10 @@ function attack() {
 function aSlash() {
   if (P.cd > 0) return; P.cd = 0.23; P.swing = 1; P.swingDir *= -1;
   const a = P.ang, R_ = 1.5, ch = CH.a;
-  slashFx(P.x, P.y, a, R_, ch.col, P.swingDir); SFX.slash(); kickCam(a, 0.12); P.vx += Math.cos(a) * 2.5; P.vy += Math.sin(a) * 2.5;
+  slashFx(P.x, P.y, a, R_, ch.col, P.swingDir); SFX.slash(); kickCam(a, 0.12); { const Bz = G.boss && !G.boss.dead && G.boss.state === 'fight' ? G.boss : null; if (!(Bz && bossNear(Bz, P.x + Math.cos(a) * 1.4, P.y + Math.sin(a) * 1.4, P.r + 0.4))) { P.vx += Math.cos(a) * 2.5; P.vy += Math.sin(a) * 2.5; } }   // no lunge into the CAPS LORD
   for (const e of G.enemies) {
     if (e.dead) continue; const dx = e.x - P.x, dy = e.y - P.y, d = Math.hypot(dx, dy);
-    if (e.kind === 'boss') { if (bossNear(e, P.x + Math.cos(a) * 1.5, P.y + Math.sin(a) * 1.5, 1.6)) hitEnemy(e, 1.5, 'slash', Math.cos(a), Math.sin(a)); continue; }
+    if (e.kind === 'boss') { if (bossNear(e, P.x + Math.cos(a) * 1.5, P.y + Math.sin(a) * 1.5, 1.6) && hitEnemy(e, 1.5, 'slash', Math.cos(a), Math.sin(a))) { const nx = clamp(P.x, e.x - e.w / 2, e.x + e.w / 2), ny = clamp(P.y, e.y - e.h / 2, e.y + e.h / 2); sparks(nx, ny, 7, ch.col); beam(P.x + Math.cos(a) * 1.2, P.y + Math.sin(a) * 1.2, nx, ny, 0.35, [...ch.col, 1], [1, 1, 1, 1], 0.12, 1, 'dot'); P.vx -= Math.cos(a) * 1.5; P.vy -= Math.sin(a) * 1.5; } continue; }   // the cut lands on him where you can see it, and you bounce off
     if (d - e.r > R_) continue;
     if (Math.abs(angN(Math.atan2(dy, dx) - a)) > 1.1 && d > 0.6) continue;
     hitEnemy(e, 1, 'slash', dx / (d || 1), dy / (d || 1), { power: 5 });
@@ -270,13 +270,14 @@ function bCrush() {
 }
 // --- c
 function cThrow() {
-  if (P.boom) { if (P.boom.out && P.boom.t >= 0.18) { P.boom.out = false; P.boom.t = Math.max(P.boom.t, 0.3); SFX.ui(); } return; }
+  if (P.boom) { if (P.boom.out && P.boom.t < 0.18) { P.boom.recall = true; return; } if (P.boom.out) { P.boom.out = false; P.boom.t = Math.max(P.boom.t, 0.3); SFX.ui(); } return; }
   if (P.cd > 0) return; P.cd = 0.12; const a = P.ang;
   P.boom = { x: P.x + Math.cos(a) * 0.5, y: P.y + Math.sin(a) * 0.5, vx: Math.cos(a) * 21, vy: Math.sin(a) * 21, out: true, t: 0, spin: 0, r: 0.32, hit: new Map() };
   SFX.throw(); kickCam(a, 0.1);
 }
 function boomUpdate(dt) {
   const b = P.boom; b.t += dt; b.spin += dt * 30; SFX.whirr();
+  if (b.out && b.recall && b.t >= 0.18) { b.recall = false; b.out = false; b.t = Math.max(b.t, 0.3); SFX.ui(); }   // a click in its first 0.18 s calls it back as soon as it may
   if (b.out) {
     const k = Math.exp(-dt * 1.2); b.vx *= k; b.vy *= k; const sp = Math.hypot(b.vx, b.vy), n = Math.ceil(sp * dt / 0.18) + 1;
     for (let i = 0; i < n; i++) {

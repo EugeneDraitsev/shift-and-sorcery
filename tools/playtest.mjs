@@ -133,7 +133,7 @@ window.BOT = (() => {
       else { moveTo(P.x + th.x * 3, P.y + th.y * 3); if (P.rollCd <= 0 && (th.k !== 'melee' || ch === 'c')) { IN.rollP = true; } }
     } else if (tgt === boss && boss) {   // the CAPS LORD: touching him kills, so keep to his edge
       const ex = Math.max(0, Math.abs(P.x - boss.x) - boss.w / 2), ey = Math.max(0, Math.abs(P.y - boss.y) - boss.h / 2), edge = Math.hypot(ex, ey);
-      const want = ch === 'a' ? 0.9 : 3.5;
+      const want = ch === 'a' ? (boss && tgt === boss ? 2.2 : 0.9) : 3.5;
       if (edge < want - 0.2) moveTo(P.x + (P.x - boss.x), P.y + (P.y - boss.y)); else if (edge > want + 0.6) moveTo(boss.x, boss.y);
       else moveTo(P.x - (P.y - boss.y), P.y + (P.x - boss.x));   // circle him
     } else if (wp) {
@@ -150,7 +150,7 @@ window.BOT = (() => {
     const ghostHidden = tgt && tgt.kind === 'ghost' && !tgt.vis;
     if (tgt && seeT && !ghostHidden) {
       const bEdge = tgt === boss ? Math.hypot(Math.max(0, Math.abs(P.x - boss.x) - boss.w / 2), Math.max(0, Math.abs(P.y - boss.y) - boss.h / 2)) : dT;
-      if (ch === 'a' && bEdge < 1.5) { IN.fireP = true; IN.fire = true; }
+      if (ch === 'a' && bEdge < (tgt === boss ? 2.9 : 1.5)) { IN.fireP = true; IN.fire = true; }
       if (ch === 'b' && dT < 7.5) { IN.fireP = true; IN.fire = true; }
       if (ch === 'c' && dT < 7) { IN.fire = true; if (!P.boom && P.cd <= 0) IN.fireP = true; }   // hold the click like a person: a click while the moon-blade is out calls it back
     }
