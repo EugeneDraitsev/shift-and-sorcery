@@ -539,7 +539,7 @@ function bossUpdate(b, dt) {
         b.atk = null; b.atkT = b.phase === 2 ? 1.0 : 1.6;
       }
     } else if (A.k === 'spiral') {
-      const arms = b.phase === 2 ? 4 : (G.capsOn || A.first ? 2 : 3), wu = b.phase === 2 ? 0.3 : 0.38;
+      const arms = A.arms || (A.arms = b.phase === 2 ? 4 : (G.capsOn || A.first ? 2 : 3)), wu = b.phase === 2 ? 0.3 : 0.38;
       A.wu = wu; if (A.t < wu) { if (lim('wind', 70)) SFX.key(); }   // the wind-up (drawn in bossDraw)
       else A.et -= dt;
       if (A.t >= wu && A.et <= 0) {
@@ -582,7 +582,7 @@ function bossDraw(b) {
   const z = b.z, oy = -z * 0.55, s = 1 + z * 0.05, dk = [0, 0, 0], cw = 0.46 * s, rh = 0.6 * s;
   for (const sh of G.shocks) { const n = clamp(Math.round(TAU * sh.r / 0.5), 10, 120), al = (sh.age || 0) < 0.12 ? 0.35 : 0.95; for (let i = 0; i < n; i++) { const an = i / n * TAU; spr(0, sh.x + Math.cos(an) * sh.r, sh.y + Math.sin(an) * sh.r, 0.7, 0.7, an, sAct(i & 1 ? '#' : '%'), [1, 0.3, 0.25], al, dk, 0.6 * al, 1); } const r2 = sh.r + sh.speed * 0.25; if (r2 < sh.max) { const pu = 0.5 + 0.5 * Math.sin(G.time * 24); dotRing(sh.x, sh.y, r2, mix3([1, 1, 1], [1, 0.3, 0.25], pu), 0.75, '-', 0.3); } }   // a faint ring where the wave will be in a quarter second: when to roll
   if (b.gone) return;
-  const A = b.atk; if (A && A.k === 'spiral' && A.wu && A.t < A.wu) { const arms = b.phase === 2 ? 4 : (G.capsOn || A.first ? 2 : 3); for (let i = 0; i < arms; i++) { const a = A.base + i * TAU / arms; glyphLine(0, b.x + Math.cos(a) * 1.8, b.y + Math.sin(a) * 1.4, b.x + Math.cos(a) * 9, b.y + Math.sin(a) * 9, [1, 0.3, 0.3], 0.35 + 0.6 * A.t / A.wu, 0.55, 'dot', 0, 1); } }   // the spiral's wind-up: where its arms start
+  const A = b.atk; if (A && A.k === 'spiral' && A.wu && A.t < A.wu) { const arms = A.arms || (b.phase === 2 ? 4 : (G.capsOn || A.first ? 2 : 3)); for (let i = 0; i < arms; i++) { const a = A.base + i * TAU / arms; glyphLine(0, b.x + Math.cos(a) * 1.8, b.y + Math.sin(a) * 1.4, b.x + Math.cos(a) * 9, b.y + Math.sin(a) * 9, [1, 0.3, 0.3], 0.35 + 0.6 * A.t / A.wu, 0.55, 'dot', 0, 1); } }   // the spiral's wind-up: where its arms start
   { const ex = Math.max(0, Math.abs(P.x - b.x) - b.w / 2), ey = Math.max(0, Math.abs(P.y - b.y) - b.h / 2); if (P.alive && b.state === 'fight' && b.z < 0.6 && Math.hypot(ex, ey) < 1.5) { const n = 40; for (let i = 0; i < n; i++) { const an = i / n * TAU; spr(0, b.x + Math.cos(an) * (b.w / 2 + 0.2), b.y + Math.sin(an) * (b.h / 2 + 0.2), 0.8, 0.8, 0, sAct('·'), [1, 0.35, 0.3], 0.9, dk, 0.5, 0.8); } } }   // his body, when you are close enough to touch it
   const hit = b.flash > 0, caps = G.capsOn, x0 = b.x - 5 * cw, y0 = b.y + oy - 3.5 * rh;
   for (let r = 0; r < LICH.length; r++) for (let c = 0; c < LICH[r].length; c++) {
