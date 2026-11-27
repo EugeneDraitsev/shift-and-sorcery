@@ -288,7 +288,7 @@ void main(){
   bool side=(dir==0||dir==2)?((sb.y==0&&TT(ti+ivec2(0,-1))!=6)||(sb.y==CY-1&&TT(ti+ivec2(0,1))!=6)):((sb.x==0&&TT(ti+ivec2(-1,0))!=6)||(sb.x==CX-1&&TT(ti+ivec2(1,0))!=6));
   bg=uWall*0.58*(0.45+0.6*ditherLum);ns=true;
   if(side){code=(((ci.x+ci.y+int(uTime*8.0))&3)<2)?61:45;gc=uWallInk*(0.8+1.2*ditherLum);}
-  else{float al=dot(cc,dv)*3.0-uTime*15.0;float f=fract(al/4.0);code=f<0.3?(dir==0?62:dir==2?60:dir==1?118:94):(f<0.55?(dir==0||dir==2?45:124):32);gc=mix(uAcc,vec3(0.95,0.92,0.8),0.3)*(1.15+0.6*sin(al*0.8));}
+  else{float al=dot(cc,dv)*3.0-uTime*15.0;float f=fract(al/4.0);code=f<0.3?(dir==0?62:dir==2?60:dir==1?118:94):(f<0.55?(dir==0||dir==2?45:124):32);gc=mix(uAcc,vec3(0.95,0.92,0.8),0.45)*(1.7+0.6*sin(al*0.8));}
  }else if(t==7){ // Molten lava
   float f=sin(w.x*3.0+uTime*4.0)+sin(w.y*2.6-uTime*3.0);
   float crust=step(bd,clamp(0.5+0.25*f,0.0,1.0));
@@ -299,7 +299,7 @@ void main(){
   bool e=(sb.x==0&&TT(ti+ivec2(-1,0))!=t)||(sb.x==CX-1&&TT(ti+ivec2(1,0))!=t)||(sb.y==0&&TT(ti+ivec2(0,-1))!=t)||(sb.y==CY-1&&TT(ti+ivec2(0,1))!=t);
   code=(lower?97:65)+int(h*25.99);ns=true;
   if(solid){bg=pc*(0.22+0.34*ditherLum);gc=mix(pc,vec3(0.96,0.94,0.86),0.2)*(0.88+0.3*sin(uTime*3.0+h*9.0));if(e){code=35;gc=pc*1.28;}}
-  else{bg=uPaper+pc*0.06;gc=pc*0.6;ga=0.22;if(e){code=((ci.x+ci.y)&1)==0?43:46;gc=pc*0.95;ga=0.75;}}
+  else{bg=uPaper+pc*0.11;gc=pc*0.8;ga=0.3;if(e){code=((ci.x+ci.y)&1)==0?43:46;gc=mix(pc,vec3(0.96,0.94,0.86),0.3)*1.7;ga=1.0;}}
  }else if(t==11){ // Chasm
   bool edge=(sb.x==0&&TT(ti+ivec2(-1,0))!=11)||(sb.x==CX-1&&TT(ti+ivec2(1,0))!=11)||(sb.y==0&&TT(ti+ivec2(0,-1))!=11)||(sb.y==CY-1&&TT(ti+ivec2(0,1))!=11);
   bg=vec3(0.012,0.015,0.012);gc=uFB*0.48*(0.3+ditherLum);code=edge?131:(h<0.025?46:32);ns=true;
@@ -310,17 +310,17 @@ void main(){
   float mossMask=(uStyle==0||uStyle==2||uStyle==5||uStyle==7)?smoothstep(0.58,0.86,nM)*0.55:0.0;
   vec3 stoneTone=mix(fa,mossCol*(0.7+0.4*nW),mossMask);
   // Vermis ground: subtle stone-moss ambient -> 4x4 Bayer stippled torch pools
-  vec3 litBg=uPaper*0.72+stoneTone*dlt*0.26*beatPulse;
+  vec3 litBg=uPaper*0.72+stoneTone*dlt*0.19*beatPulse;
   float lowShad=smoothstep(0.58,0.08,ditherLum);
   float stip=step(bd,clamp(ditherLum*1.7,0.0,1.0));
   bg=mix(litBg,litBg*(0.52+0.48*stip),lowShad*0.72);
   // Crisp ASCII floor glyphs illuminated by dithered torchlight!
   gc=mix(stoneTone,mix(stoneTone,vec3(0.95,0.88,0.68),0.22),clamp(ditherLum*0.6,0.0,1.0))*(0.16+dlt*1.38*beatPulse);
-  ga=clamp(0.42+ditherLum*1.35,0.0,1.0);
+  ga=clamp(0.3+ditherLum*1.35,0.0,1.0);
   code=floorGlyph(w,ci,ti,sb,h,h2);
   if(t==4&&h2<0.24){code=h3<0.5?47:42;gc=mix(uAcc,vec3(0.96,0.95,0.88),0.42)*(0.4+ditherLum);}
-  if(t==10){bg=mix(bg,vec3(0.6,0.08,0.04),clamp(st*0.6,0.0,0.6));float thr=0.34+st*0.6;if(h2<thr){int cs[5]=int[5](47,92,95,96,118);code=cs[int(h3*4.99)];gc=mix(vec3(0.9,0.7,0.42),vec3(1.0,0.22,0.12),clamp(st*1.4,0.0,1.0))*(0.45+1.15*ditherLum+st*0.8);ga=1.0;ns=true;}
-   bg*=0.72;if(st>0.02)lc+=vec2(sin(uTime*70.0+h*20.0),cos(uTime*63.0+h2*20.0))*0.08*st;}
+  if(t==10){bg=mix(bg,vec3(0.6,0.08,0.04),clamp(st*0.6,0.0,0.6));float thr=0.5+st*0.5;if(h2<thr){int cs[5]=int[5](47,92,95,96,118);code=cs[int(h3*4.99)];gc=mix(vec3(0.98,0.84,0.6),vec3(1.0,0.22,0.12),clamp(st*1.4,0.0,1.0))*(0.85+1.2*ditherLum+st*0.8);ga=1.0;ns=true;}
+   bg*=0.5;if(st>0.02)lc+=vec2(sin(uTime*70.0+h*20.0),cos(uTime*63.0+h2*20.0))*0.08*st;}
   if(t==12&&uExit>0.5){
    float pu=0.5+0.5*sin(uTime*6.0-float(ci.x+ci.y)*0.6);
    bg=mix(bg,uAcc*0.28*pu,0.75);

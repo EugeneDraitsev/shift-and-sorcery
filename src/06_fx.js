@@ -246,13 +246,13 @@ function collectLights() {
     P_[k] = x; P_[k + 1] = y; P_[k + 2] = rad; P_[k + 3] = 0; C_[k] = c[0]; C_[k + 1] = c[1]; C_[k + 2] = c[2]; C_[k + 3] = i; D_[k] = dx; D_[k + 1] = dy; D_[k + 2] = cut; D_[k + 3] = cone; n++;
   };
   const L = G.L, lc = L.P.lamp, bp = 1 + MUS.beat * 0.08;
-  for (const l of G.lamps) { const fl = 0.86 + 0.14 * Math.sin(G.time * 13 + l.x * 7) * Math.sin(G.time * 7.3 + l.y); add(l.x, l.y, 7.8, lc, 1.22 * fl * bp); }
+  for (const l of G.lamps) { const fl = 0.86 + 0.14 * Math.sin(G.time * 13 + l.x * 7) * Math.sin(G.time * 7.3 + l.y); add(l.x, l.y, L.blind ? 5.2 : 7.8, lc, (L.blind ? 0.75 : 1.22) * fl * bp); }   // in the dark chapter the braziers keep small pools: only the lanterns' cones search
   if (['play', 'dead', 'paused', 'results', 'intro'].includes(G.state)) {
     const ch = CH[G.char];
     if (P.alive) add(P.x, P.y, P.upper ? 8.5 : 3.4, P.upper ? mix3(ch.col, L.P.c.Sh, 0.45) : mix3(ch.col, lc, 0.35), P.upper ? 1.45 : 0.58);
     for (const e of G.enemies) {
       if (e.dead) continue;
-      if (e.kind === 'watch' && e.state !== 'stun') add(e.x, e.y, LANTERN.r, [0.96, 0.76, 0.36], 1.55, Math.cos(e.ang), Math.sin(e.ang), Math.cos(LANTERN.a), 1);
+      if (e.kind === 'watch' && e.state !== 'stun') add(e.x, e.y, LANTERN.r, [1.0, 0.94, 0.78], 1.6, Math.cos(e.ang), Math.sin(e.ang), Math.cos(LANTERN.a), 1);
       else if (e.kind === 'ghost' && e.vis) add(e.x, e.y, 3.8, hex('#9a86d4'), 0.95);
       else if (e.kind === 'bomber') add(e.x, e.y, e.arm > 0 ? 3.8 : 2.5, [0.92, 0.38, 0.18], e.arm > 0 ? 1.25 * (0.5 + 0.5 * Math.sin(G.time * 40)) : 0.65);
       else if (e.kind === 'boss') add(e.x, e.y, 11.5, G.capsOn ? hex('#68c968') : [0.92, 0.42, 0.3], G.capsOn ? 1.45 : 0.88);

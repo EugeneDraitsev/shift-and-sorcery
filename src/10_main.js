@@ -9,6 +9,7 @@ addEventListener('keydown', e => {
   if (G.state !== 'play' && tg && (tg.tagName === 'INPUT' || tg.tagName === 'BUTTON') && ['Enter', 'Space', 'Tab', 'ArrowUp', 'ArrowDown', 'ArrowLeft', 'ArrowRight', 'Home', 'End'].includes(c)) return;   // a focused menu control handles its own keys
   if (!AU.on || !MUS.on) wake();
   IN.down.add(c);
+  if (c === 'Tab' && G.state !== 'play') return;   // Tab walks the menus
   if (['Space', 'ArrowUp', 'ArrowDown', 'ArrowLeft', 'ArrowRight', 'Tab', 'Backspace'].includes(c)) e.preventDefault();
   const play = G.state === 'play';
   if (play && G.inc && c === 'Escape') { incCancel(); return; }   // the pen is up: Esc puts it down
@@ -45,7 +46,7 @@ function onShiftPress() {
 }
 function onKey(c) {
   switch (G.state) {
-    case 'title': if (c === 'Enter' || c === 'Space') startGame(); break;
+    case 'title': if (c === 'Enter' || c === 'Space') startGame(); else if (c === 'KeyC') { auInit(); SFX.ui(); toIssues(); } break;
     case 'select': if (c === 'KeyA' || c === 'Digit1') choose('a'); else if (c === 'KeyB' || c === 'Digit2') choose('b'); else if (c === 'KeyC' || c === 'Digit3') choose('c'); else if (c === 'Escape') toTitle(); break;
     case 'issues': if (c === 'Enter' || c === 'Space') playNext(); else if (/^Digit\d$/.test(c)) { const n = +c.slice(5); toIntro(n === 0 ? 9 : n - 1); } else if (c === 'Escape') toTitle(); break;
     case 'intro': if (c === 'Enter' || c === 'Space') beginPlay(); else if (c === 'Escape') toIssues(); break;
@@ -71,7 +72,7 @@ $('gl').addEventListener('mousedown', e => {
   if (e.button === 0) { IN.fire = true; IN.fireP = true; } else if (e.button === 2) IN.rollP = true;
 });
 $('mPlay').onclick = e => { e.stopPropagation(); startGame(); };
-$('title').addEventListener('click', e => { if (!e.target.closest('.corner, .menu')) startGame(); });   // the whole splash is the play button (the menu's own controls aside)
+$('title').addEventListener('click', e => { const q = document.querySelector('#title .menu').getBoundingClientRect(); if (e.target.closest('.corner, .menu') || (e.clientX > q.left - 28 && e.clientX < q.right + 28 && e.clientY > q.top - 16 && e.clientY < q.bottom + 32)) return; startGame(); });   // the whole splash is the play button (the menu's own controls aside)
 $('mChapters').onclick = e => { e.stopPropagation(); auInit(); SFX.ui(); toIssues(); };
 $('bMenu').onclick = () => { SFX.ui(); toTitle(); };
 $('sBack').onclick = () => { SFX.ui(); toTitle(); };
@@ -183,7 +184,7 @@ function levelComplete() {
   const gk = (G.L.gk || 1) * ((G.L.gkK || {})[G.char] || 1) * ({ a: 1.03, b: 0.84, c: 1.35 }[G.char] || 1), grade = ratio >= 2.6 * gk ? 'S' : ratio >= 2.0 * gk ? 'A' : ratio >= 1.2 * gk ? 'B' : ratio >= 0.7 * gk ? 'C' : 'D';   // gk: how many combos a chapter allows
   $('rTitle').textContent = G.L.num + ' · ' + G.L.name.toLowerCase();
   G.resCount = { to: final, t: 0, txt: ` pts  ·  ${G.lt.toFixed(1)} s  ·  ×${G.maxCombo} combo` }; $('rStats').textContent = '0' + G.resCount.txt;   // the score counts up under the grade
-  $('rGrade').textContent = grade; $('rGrade').style.color = { S: '#ffcf5a', A: '#7fe07a', B: '#5fd7ff', C: '#c08cff', D: '#ff4a5a' }[grade];
+  $('rGrade').textContent = grade; $('rGrade').style.color = { S: '#e8b84e', A: '#9fb86a', B: '#ece3cf', C: '#c8603f', D: '#8a8378' }[grade];
   const prev = G.done[G.lvl], best = !prev || final > prev.s; if (best) { G.done[G.lvl] = { g: grade, s: final }; store.set('done', G.done); }
   $('rBest').textContent = best && prev ? 'new best' : prev && !best ? 'best ' + fmtInt(prev.s) + ' · ' + prev.g : '';
   show('results'); SFX.clear(); if (P.upper) goLower(false);
@@ -215,7 +216,7 @@ function loadLevel(i) {
   if (G.L.boss) G.total = 0;
   const learnt = G.char === 'c' ? bookNew() : [];   // the Conjurer learns a spell in some chapters: it is announced with the chapter's name, and picked
   if (learnt.length && G.char === 'c' && G.autoPick !== G.lvl) { G.autoPick = G.lvl; spellPick(G.lvl === 0 ? 'ZAP' : learnt[learnt.length - 1].w, true); } else if (G.char === 'c' && !bookWord(G.selW)) G.selW = bookNow()[0].w;   // the word a chapter teaches is picked only the first time in: a restart keeps her pick
-  $('hTitle').innerHTML = `<span class="n">${escH(G.L.num)}</span><span class="t">${escH(G.L.name.toLowerCase())}</span><span class="m">${escH(G.L.teach)}</span>` + learnt.map(s => `<span class="ns">new word ▸ ${s.w} · ${escH(s.tag)}</span>`).join('');
+  $('hTitle').innerHTML = `<span class="n">${escH(G.L.num)}</span><span class="t">${escH(G.L.name.toLowerCase())}</span><span class="m">${escH(G.L.teach)}</span>` + learnt.map(s => `<span class="ns">▸ ${s.w} · ${escH(s.tag)}</span>`).join('');
   G.titleT = 0; for (const k in HUD) delete HUD[k];
 }
 function playerLit() {
@@ -366,11 +367,11 @@ function hudUpdate(rdt) {
   const selS = book.length ? selSpell() : null;
   hset('spell', book.map(s => s.w + (P.meter >= s.cost ? 1 : 0) + (s === selS ? '*' : '') + (I && s === selS && !I.poor && !I.done ? I.li : '')).join(',') + (I ? 'o' : '') + innerHeight, v => {
     const el = $('hSpell'); el.classList.toggle('on', !!book.length); el.classList.toggle('open', !!I); if (!book.length) return;
-    if (IN.touch) el.style.setProperty('--row', clamp((innerHeight - 215) / book.length, 24, 40) + 'px');   // thumb-sized rows, as tall as the screen allows under the score
+    if (IN.touch) { const top = $('hScoreBox').getBoundingClientRect().bottom + 8, bot = el.getBoundingClientRect().bottom; el.style.setProperty('--row', clamp((bot - top) / book.length - 6, 22, 44) + 'px'); }   // thumb-sized spell buttons, as tall as the room under the score allows
     el.innerHTML = book.map(s => {
       const ok = P.meter >= s.cost, sel = s === selS, wr = I && sel && !I.poor && !I.done ? I.li : 0;
       const w = wr ? `${s.w.slice(0, wr)}<u>${s.w.slice(wr)}</u>` : s.w;
-      return `<span class="sp${ok ? ' ok' : ''}${sel ? ' sel' : ''}${sel && I ? ' arm' : ''}" data-w="${s.w}" style="color:${s.hc || ELCOL[s.el]}"><b class="n">${book.indexOf(s) + 1}</b>${w}<i>${s.cost}</i>${s.ch === G.lvl ? '<em>new</em>' : ''}</span>`;
+      return `<span class="sp${ok ? ' ok' : ''}${sel ? ' sel' : ''}${sel && I ? ' arm' : ''}" data-w="${s.w}" style="color:${s.hc || ELCOL[s.el]}"><b class="n">${book.indexOf(s) + 1}</b>${w}<i>${s.cost}</i></span>`;
     }).join('');
     { const e = el.querySelector('.sel'), a = G.time - G.selT; if (e && a < 0.28) { e.classList.add('pick'); e.style.animationDelay = -a + 's'; } }   // a rebuild mid-kick keeps the kick going
   });
@@ -391,11 +392,11 @@ function hudUpdate(rdt) {
   if (G.state === 'play' && P.alive && G.rollHint && !G.tutRoll && G.time - G.rollHint < 3) hint = IN.touch ? '» rolls through arrows' : 'space · roll through arrows';
   else if (G.state === 'play' && P.alive && !G.inc && !P.upper) {
     const done = G.char === 'c' ? G.castN >= 1 && (G.tutSel || bookNow().length < 2) : G.tutUp;
-    if (!done) hint = G.lvl === 0 && G.kills === 0 && G.lt < 8 ? (IN.touch ? (innerWidth <= 360 ? 'left: move\nright: strike' : 'left: move · right: strike') : 'WASD · click') : IN.touch ? (G.char === 'c' && G.castN >= 1 ? 'tap a word: change spell' : innerWidth <= 360 ? '⇧ hold · drag\nlet go' : 'hold ⇧ · drag to aim · let go') : G.char === 'c' ? (G.castN >= 1 ? 'wheel / 1–5: change spell' : 'hold ⇧ · let go to cast') : 'hold ⇧ · let go';
+    if (!done) hint = G.lvl === 0 && G.kills === 0 && G.lt < 8 ? (IN.touch ? (innerWidth <= 360 ? 'left: move\nright: strike' : 'left: move · right: strike') : 'WASD · click') : IN.touch ? (G.char === 'c' ? 'hold a spell · drag · let go' : innerWidth <= 360 ? '⇧ hold · drag\nlet go' : 'hold ⇧ · drag to aim · let go') : G.char === 'c' ? (G.castN >= 1 ? 'wheel / 1–5: change spell' : 'hold ⇧ · let go to cast') : 'hold ⇧ · let go';
   }
-  if (G.state === 'play' && P.alive && G.char === 'c' && G.inc && G.inc.done && G.castN < 6) hint = (IN.touch ? 'let go = ' : 'let go ⇧ = ') + G.inc.done.w + (G.tutSel || bookNow().length < 2 ? '' : IN.touch ? ' · tap a word' : ' · wheel: change');   // while the pen is up: what letting go will do
+  if (G.state === 'play' && P.alive && G.char === 'c' && G.inc && G.inc.done && G.castN < 6) hint = (IN.touch ? 'let go = ' : 'let go ⇧ = ') + G.inc.done.w + (G.tutSel || bookNow().length < 2 ? '' : IN.touch ? '' : ' · wheel: change');   // while the pen is up: what letting go will do
   if (G.capsOn || (G.titleT > 0 && IN.touch) || G.msgT > 0 || (G.boss && !G.boss.dead) || G.fxs.some(f => f.k === 'fig' && f.txt === 'CLEAR')) hint = '';   // one thing at a time
-  hset('hint', hint, v => { $('hHint').textContent = v; $('hSpell').classList.toggle('teach', /change spell/.test(v)); });   // the hint about the list makes the list glow
+  hset('hint', hint, v => { $('hHint').textContent = v; $('hSpell').classList.toggle('teach', /change spell|hold a spell/.test(v)); });   // the hint about the list makes the list glow
 }
 
 // --- draw helpers

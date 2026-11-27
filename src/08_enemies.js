@@ -2,13 +2,13 @@
 const EDEF = {
   thug: { g: 'g', name: 'goblin', col: hex('#7eb86c'), r: 0.36, spd: 4.7, hp: 1, size: 2.35, score: 100 },
   gunner: { g: 's', name: 'skeleton archer', col: hex('#dcd1b4'), r: 0.37, spd: 3.3, hp: 1, size: 2.35, score: 150 },
-  watch: { g: 'h', name: 'hobgoblin', col: hex('#db8e46'), r: 0.37, spd: 3.0, hp: 1, size: 2.45, score: 150 },
+  watch: { g: 'h', name: 'hobgoblin', col: hex('#d86c34'), r: 0.37, spd: 3.0, hp: 1, size: 2.45, score: 150 },
   split: { g: 'J', name: 'jelly', col: hex('#9bc264'), r: 0.38, spd: 4.1, hp: 1, size: 2.5, score: 150 },
   roller: { g: 'j', name: 'jellyling', col: hex('#c4d88c'), r: 0.27, spd: 8, hp: 1, size: 1.95, score: 60 },
   shield: { g: 'K', name: 'knight', col: hex('#90a4cc'), r: 0.42, spd: 3.0, hp: 1, size: 2.65, score: 200 },
-  bomber: { g: 'i', name: 'fire imp', col: hex('#d44d56'), r: 0.35, spd: 6.2, hp: 1, size: 2.45, score: 150 },
+  bomber: { g: 'i', name: 'fire imp', col: hex('#e26030'), r: 0.35, spd: 6.2, hp: 1, size: 2.45, score: 150 },
   dasher: { g: 'd', name: 'dire wolf', col: hex('#c49d72'), r: 0.37, spd: 2.4, hp: 1, size: 2.55, score: 200 },
-  heavy: { g: 'O', name: 'ogre', col: hex('#cc9f58'), r: 0.52, spd: 2.9, hp: 3, size: 3.2, score: 400 },
+  heavy: { g: 'O', name: 'ogre', col: hex('#b48a5a'), r: 0.52, spd: 2.9, hp: 3, size: 3.2, score: 400 },
   ghost: { g: 'W', name: 'wraith', col: hex('#a694d8'), r: 0.4, spd: 2.5, hp: 1, size: 2.8, score: 250 },
   boss: { g: 'L', name: 'the CAPS LORD', col: hex('#e8dec4'), r: 1.5, spd: 0, hp: 40, size: 1, score: 5000 }
 };
@@ -643,7 +643,7 @@ function enemiesDraw() {
       else if (e.kind === 'shield') gspr(1, sAct('['), e.x + Math.cos(a) * 0.62, e.y + Math.sin(a) * 0.62, 1.4, a, [0.75, 0.8, 0.9], 1, dk, 1, 0.3);
       else if (e.kind === 'heavy') gspr(1, sAct('|'), e.x + Math.cos(a + 0.5) * 0.85, e.y + Math.sin(a + 0.5) * 0.85, 1.2, a + PI / 2 + (e.wind > 0 ? -1 : 0), [0.55, 0.4, 0.25], 1, dk, 1);
       else if (e.kind === 'bomber') { spr(1, e.x + rnd(-0.06, 0.06), e.y - 0.55, 0.6, 0.6, 0, sAct(pick(['^', '*', '\''])), [1, 0.8, 0.3], 1, dk, 0.5, 1.4); }
-      if ((e.kind === 'gunner' || e.kind === 'watch') && e.aim > 0) { const L = rayLen(e.x, e.y, a, 14), k = e.aim / (e.kind === 'watch' ? 0.36 : 0.55); glyphLine(0, e.x + Math.cos(a) * 0.8, e.y + Math.sin(a) * 0.8, e.x + Math.cos(a) * L, e.y + Math.sin(a) * L, [1, 0.25, 0.25], 0.35 + 0.6 * k, 0.45, 'dot', 0, 0.8); }
+      if ((e.kind === 'gunner' || e.kind === 'watch') && e.aim > 0) { const L = rayLen(e.x, e.y, a, 14), k = e.aim / (e.kind === 'watch' ? 0.36 : 0.55); glyphLine(0, e.x + Math.cos(a) * 0.8, e.y + Math.sin(a) * 0.8, e.x + Math.cos(a) * L, e.y + Math.sin(a) * L, [1, 0.25, 0.25], 0.35 + 0.6 * k, IN.touch ? 0.6 : 0.45, 'dot', 0, 0.8); }
       if (e.kind === 'shield' && e.wind > 0) { gspr(2, sAct('!'), e.x, e.y - e.size * 0.7, 1.45, 0, [1, 0.3, 0.25], 1, dk, 1, 1.4); glyphLine(0, e.x + Math.cos(a) * 0.7, e.y + Math.sin(a) * 0.7, e.x + Math.cos(a) * 1.3, e.y + Math.sin(a) * 1.3, [1, 0.25, 0.25], 0.5 + 0.5 * Math.sin(G.time * 30), 0.55, 'dash', 0, 1); }   // the bash is coming
       if (e.kind === 'dasher' && e.aimT > 0) { const L = rayLen(e.x, e.y, e.dashA, 12), bl = Math.floor(G.time * 16) % 2 ? 1 : 0.5; glyphLine(0, e.x, e.y, e.x + Math.cos(e.dashA) * L, e.y + Math.sin(e.dashA) * L, [1, 0.2, 0.25], bl, 0.6, 'dash', 0, 1); }
     }

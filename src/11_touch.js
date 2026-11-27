@@ -11,7 +11,7 @@ function padShow() {
 }
 function padReset() {
   if (PAD.sh) { PAD.sh = null; if (IN.shift && !IN.sk.size) { IN.shift = false; IN.fresh = false; } }
-  PAD.move = PAD.aim = PAD.pk = null; IN.mvx = IN.mvy = 0; if (IN.touch) IN.fire = false;
+  PAD.move = PAD.aim = null; IN.mvx = IN.mvy = 0; if (IN.touch) IN.fire = false;
 }
 function padRects() {
   if (!PAD.dirty) return PAD.rects; PAD.dirty = false;
@@ -44,7 +44,7 @@ cv_.addEventListener('pointerdown', e => {
   if (padHit('tPause', x, y)) { pause(true); return; }
   if (G.titleT > 0.5 && (padHit('tShift', x, y) || padHit('tRoll', x, y))) G.titleT = 0.5;   // a thumb on a button closes the chapter card, like one on a stick
   if (!PAD.sh && padHit('tShift', x, y)) { PAD.sh = { id, x0: x, y0: y, x, y, drag: false, max: 0, t: G.time }; padAim(); buzz(12); shiftPress(); return; }
-  { const w = spellHit(x, y); if (w) { if (PAD.sh) spellPick(w); else PAD.pk = { id, w, x0: x, y0: y }; return; } }   // a word in the list: picked at once while ⇧ is held, else on lift (a drag from it aims)
+  { const w = spellHit(x, y); if (w) { spellPick(w); if (!PAD.sh) { PAD.sh = { id, x0: x, y0: y, x, y, drag: false, max: 0, t: G.time, word: w }; padAim(); buzz(12); shiftPress(); } return; } }   // each word is its own ⇧: press it, drag to aim, let go to cast (while ⇧ is already held, a word just swaps the spell)
   { const el = $('hSpell'); if (G.inc && el.classList.contains('far')) { const q = el.getBoundingClientRect(); if (x > q.left - 10 && x < q.right + 10 && y > q.top - 10 && y < q.bottom + 10) return; } }   // the list stepped aside: a tap where it was is never a cast
   if (padHit('tRoll', x, y)) { IN.rollP = true; buzz(8); $('tRoll').classList.add('on'); setTimeout(() => $('tRoll').classList.remove('on'), 120); return; }
   if (x < innerWidth * 0.45) { if (!PAD.move) PAD.move = { id, x0: x, y0: y, x, y }; }
@@ -52,12 +52,10 @@ cv_.addEventListener('pointerdown', e => {
 }, { passive: false });
 cv_.addEventListener('pointermove', e => {
   if (e.pointerType !== 'touch') return;
-  if (PAD.pk && PAD.pk.id === e.pointerId && Math.hypot(e.clientX - PAD.pk.x0, e.clientY - PAD.pk.y0) > 14 && !PAD.aim) { const k = PAD.pk; PAD.pk = null; PAD.aim = { id: k.id, x0: k.x0, y0: k.y0, x: e.clientX, y: e.clientY, drag: false, t: G.time }; padAim(); IN.fire = true; IN.fireP = true; }   // a drag that began on a word is an aim
   for (const k of ['move', 'aim', 'sh']) { const s = PAD[k]; if (s && s.id === e.pointerId) { s.x = e.clientX; s.y = e.clientY; s.max = Math.max(s.max || 0, Math.hypot(s.x - s.x0, s.y - s.y0)); if (G.titleT > 0.5 && k !== 'sh') G.titleT = 0.5; } }   // the first thumb on the glass closes the chapter card
 });
 function padUp(e) {
   if (e.pointerType !== 'touch') return;
-  if (PAD.pk && PAD.pk.id === e.pointerId) { spellPick(PAD.pk.w); PAD.pk = null; }
   if (PAD.move && PAD.move.id === e.pointerId) { PAD.move = null; IN.mvx = IN.mvy = 0; }
   if (PAD.aim && PAD.aim.id === e.pointerId) { PAD.aim = null; IN.fire = false; }
   if (PAD.sh && PAD.sh.id === e.pointerId) {

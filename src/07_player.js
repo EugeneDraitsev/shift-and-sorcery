@@ -371,7 +371,7 @@ function playerDraw() {
   if (!P.alive && !(P.fall > 0)) return;
   const fallS = P.alive ? 1 : P.fall;
   const letter = P.upper ? G.char.toUpperCase() : G.char, slot = sGoth(letter);
-  const size = lerp(2.15, ch.upSize, P.up) * (1 + P.pop * 0.25) * fallS;
+  const size = lerp(2.45, ch.upSize, P.up) * (1 + P.pop * 0.25) * fallS;
   const bob = Math.abs(Math.sin(P.stepT * 2.2)), sp = Math.hypot(P.vx, P.vy);
   if (P.alive) spr(0, P.x + 0.1, P.y + size * 0.24, size * 0.68, size * 0.34, 0, SLOT.SOFT, dk, 0.72, dk, 0, 0);
   const sx = 1 + bob * 0.06 * Math.min(1, sp / 3), sy = 1 - bob * 0.08 * Math.min(1, sp / 3);
@@ -387,7 +387,7 @@ function playerDraw() {
       spr(1, P.x + Math.cos(an) * R_, P.y + Math.sin(an) * R_ * 0.85, 0.56, 0.56, 0, i % 4 === 0 ? sAct('✦') : sRune(i * 3 + Math.floor(G.time * 2)), mix3(sc, [0.95, 0.9, 0.72], 0.35), 0.92 * blink, dk, 0.85 * blink, 0.95);
     }
   }
-  gspr(P.dash || G.time - (P.dashEnd || -9) < 0.15 ? 2 : 1, slot, P.x, P.y, size, rot, mix3(ch.col, [0.98, 0.94, 0.82], P.up * 0.18), blink, dk, blink, 0.55 + P.up * 0.65, P.flash, sx, sy);   // the illuminated drop-cap: a blackletter hero
+  gspr(P.dash || G.time - (P.dashEnd || -9) < 0.15 ? 2 : 1, slot, P.x, P.y, size, rot, mix3(ch.col, [0.98, 0.94, 0.82], P.up * 0.18), blink, mix3(ch.trim, dk, 0.6), blink, 0.8 + P.up * 0.5, P.flash, sx, sy);   // the illuminated drop-cap: a blackletter hero
   if (!P.alive) return;
   const a = P.ang, wr = 0.72 + P.up * 0.48, wx = P.x + Math.cos(a) * wr, wy = P.y + Math.sin(a) * wr;
   if (G.char === 'a' && !P.upper) gspr(1, sAct('†'), wx, wy, 1.05, a + PI / 2 + P.swing * P.swingDir * 1.25, [0.88, 0.9, 0.86], 1, dk, 1, 0.45);

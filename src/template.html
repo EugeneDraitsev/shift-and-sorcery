@@ -14,33 +14,6 @@
 #hTitle .m{text-wrap:balance}
 #hCaps{background:rgba(6,5,9,.72);padding:2px 8px;border-radius:4px}@media (max-width:360px){#hCaps.ping{animation-name:cping2}@keyframes cping2{0%{transform:translateX(-50%) scale(1.15);color:#fff}100%{transform:translateX(-50%) scale(1)}}}
 body.cardOn #pad .tb{opacity:.35;transition:opacity .2s,transform .08s,border-color .1s,box-shadow .1s}body.cardOn #pad .tb.up,body.cardOn #pad .tb.on,body.cardOn #pad #tShift.drag{opacity:1}
-
-/* the codex: Blankenburg blackletter for names and the cast, EB Garamond small caps for the words of the interface, mono for numbers */
-:root{--serif:'EB Garamond',Georgia,serif;--goth:'Blankenburg','EB Garamond',Georgia,serif;--ter:#c8603f;--gold:#e8b84e}
-#title::after,#select::after,#issues::after,#pause::after,#results::after,#ending::after{content:'';position:absolute;inset:calc(10px + var(--sat)) calc(10px + var(--sar)) calc(10px + var(--sab)) calc(10px + var(--sal));border:1px solid rgba(200,96,63,.3);border-radius:16px;pointer-events:none}
-#logo{font-family:var(--goth);font-weight:400;letter-spacing:0;line-height:1}
-#logo .ln1 .lc{color:var(--gold);text-shadow:0 0 30px rgba(232,170,70,.4),0 .04em 0 #000}
-#logo .ln2{letter-spacing:.04em;margin-top:.02em;color:#ece3cf}#logo .amp{color:var(--ter);font-family:var(--serif);font-style:italic;font-weight:700}
-.tsub{font-family:var(--serif);font-style:italic;color:var(--ter);font-size:clamp(13px,1.9vw,18px);letter-spacing:.06em;margin-top:.5em}
-.trio{font-family:var(--goth);font-weight:400;margin:min(3.4vh,26px) 0 min(3.4vh,24px)}
-.menu{display:flex;flex-direction:column;align-items:center;gap:0}
-.menu button,.pp button,.toc .row button,#sBack{font-family:var(--serif);font-weight:700;font-variant:small-caps;text-transform:lowercase;letter-spacing:.2em}
-.menu button{font-size:clamp(17px,2.2vw,21px);min-height:40px;padding:6px 10px}
-.menu .cta{font-size:clamp(22px,2.8vw,27px);letter-spacing:.24em;animation:pulse2 1.6s ease-in-out infinite}.menu .cta kbd{font-family:var(--mono);font-size:.6em;vertical-align:.18em;font-variant:normal}
-.menu .vols{margin-top:10px;gap:22px}.vol span{font-family:var(--serif);font-variant:small-caps;text-transform:lowercase;letter-spacing:.2em;font-size:14px;font-weight:700}
-.vol input::-webkit-slider-runnable-track{background:linear-gradient(90deg,var(--ter) 0 var(--p),var(--faint) var(--p))}.vol input::-moz-range-track{background:linear-gradient(90deg,var(--ter) 0 var(--p),var(--faint) var(--p))}
-.kick{font-family:var(--serif);font-variant:small-caps;text-transform:lowercase;letter-spacing:.32em;color:var(--ter);font-size:15px;font-weight:700}
-.char .L{font-family:var(--goth);font-weight:400}.char .nm{font-family:var(--serif);font-variant:small-caps;letter-spacing:.3em;font-size:15px;font-weight:700}
-#hTitle .n{font-family:var(--serif);font-variant:small-caps;letter-spacing:.5em;color:var(--ter);font-size:14px}#hTitle .t{font-family:var(--goth);font-weight:400;letter-spacing:.03em}
-#hLetter,.grade,#tomb .L{font-family:var(--goth);font-weight:400}
-@media (max-width:520px){.menu .vols{flex-direction:column;gap:0;margin-top:6px}.menu .vol input{width:min(160px,42vw)}}
-.char .nm{font-size:17px}
-@media (max-height:420px){.tsub{margin-top:.2em;font-size:13px}.trio{margin:8px 0 6px;font-size:34px}.menu button{min-height:34px;padding:3px 8px;font-size:16px}.menu .cta{font-size:20px}.menu .vols{margin-top:2px}}
-#hSpell.open .sp.ok:not(.sel){opacity:.6}body.touch #hSpell.open .sp.ok:not(.sel){opacity:.55}
-#hSpell.teach .sp{opacity:.9!important;animation:pulse 1s ease-in-out infinite}#hSpell .sp.hov:not(.sel){opacity:.95}
-@media (orientation:landscape) and (max-height:420px){body.touch #hScoreBox{display:flex;flex-direction:row-reverse;align-items:center;gap:10px}body.touch #hCombo{min-height:0;font-size:22px}}
-@media (min-height:340px){body.touch #hTitle .ns{display:block;font-size:11px;margin-top:6px}}
-@media (orientation:portrait){body.touch #hSpell{bottom:calc(146px + var(--sab))}}
 </style>
 <style>
 /* minimal: near-black, one typeface (JetBrains Mono), one accent (torch gold) + the three heroes' colours.
@@ -265,6 +238,54 @@ body.touch .kick,body.touch .vol,body.touch #rTitle{font-size:13px;letter-spacin
   #select .chars{grid-template-columns:1fr;gap:6px}.char{display:grid;grid-template-columns:64px 1fr;grid-template-rows:auto auto;text-align:left;align-items:center;column-gap:12px;row-gap:0;padding:4px}
   .char .L{grid-row:1/3;font-size:56px}.char .nm{margin:0;align-self:end}.char .ds{max-width:none;text-align:left;white-space:nowrap}.char .k{display:none}.char.sel::after{display:none}}
 @media (prefers-reduced-motion:reduce){*{animation:none!important}}
+
+/* the codex: Blankenburg blackletter for names and the cast, EB Garamond small caps for the words of the interface, mono for numbers */
+:root{--serif:'EB Garamond',Georgia,serif;--goth:'Blankenburg','EB Garamond',Georgia,serif;--ter:#c8603f;--gold:#e8b84e}
+#title::after,#select::after,#issues::after,#pause::after,#results::after,#ending::after{content:'';position:absolute;inset:calc(10px + var(--sat)) calc(10px + var(--sar)) calc(10px + var(--sab)) calc(10px + var(--sal));border:1px solid rgba(200,96,63,.3);border-radius:16px;pointer-events:none}
+#logo{font-family:var(--goth);font-weight:400;letter-spacing:0;line-height:1}
+#logo .ln1 .lc{color:var(--gold);text-shadow:0 0 30px rgba(232,170,70,.4),0 .04em 0 #000}
+#logo .ln2{letter-spacing:.04em;margin-top:.02em;color:#ece3cf}#logo .amp{color:var(--ter);font-family:var(--serif);font-style:italic;font-weight:700}
+.tsub{font-family:var(--serif);font-style:italic;color:var(--ter);font-size:clamp(13px,1.9vw,18px);letter-spacing:.06em;margin-top:.5em}
+.trio{font-family:var(--goth);font-weight:400;margin:min(3.4vh,26px) 0 min(3.4vh,24px)}
+.menu{display:flex;flex-direction:column;align-items:center;gap:0}
+.menu button,.pp button,.toc .row button,#sBack{font-family:var(--serif);font-weight:700;font-variant:small-caps;text-transform:lowercase;letter-spacing:.2em}
+.menu button{font-size:clamp(17px,2.2vw,21px);min-height:40px;padding:6px 10px}
+.menu .cta{font-size:clamp(22px,2.8vw,27px);letter-spacing:.24em;animation:pulse2 1.6s ease-in-out infinite}.menu .cta kbd{font-family:var(--mono);font-size:.6em;vertical-align:.18em;font-variant:normal}
+.menu .vols{margin-top:10px;gap:22px}.vol span{font-family:var(--serif);font-variant:small-caps;text-transform:lowercase;letter-spacing:.2em;font-size:14px;font-weight:700}
+.vol input::-webkit-slider-runnable-track{background:linear-gradient(90deg,var(--ter) 0 var(--p),var(--faint) var(--p))}.vol input::-moz-range-track{background:linear-gradient(90deg,var(--ter) 0 var(--p),var(--faint) var(--p))}
+.kick{font-family:var(--serif);font-variant:small-caps;text-transform:lowercase;letter-spacing:.32em;color:var(--ter);font-size:15px;font-weight:700}
+.char .L{font-family:var(--goth);font-weight:400}.char .nm{font-family:var(--serif);font-variant:small-caps;letter-spacing:.3em;font-size:15px;font-weight:700}
+#hTitle .n{font-family:var(--serif);font-variant:small-caps;letter-spacing:.5em;color:var(--ter);font-size:14px}#hTitle .t{font-family:var(--goth);font-weight:400;letter-spacing:.03em}
+#hLetter,.grade,#tomb .L{font-family:var(--goth);font-weight:400}
+@media (max-width:520px){.menu .vols{flex-direction:column;gap:0;margin-top:6px}.menu .vol input{width:min(160px,42vw)}}
+.char .nm{font-size:17px}
+@media (max-height:420px){.tsub{margin-top:.2em;font-size:13px}.trio{margin:8px 0 6px;font-size:34px}.menu button{min-height:34px;padding:3px 8px;font-size:16px}.menu .cta{font-size:20px}.menu .vols{margin-top:2px}}
+#hSpell.open .sp.ok:not(.sel){opacity:.6}body.touch #hSpell.open .sp.ok:not(.sel){opacity:.55}
+#hSpell.teach .sp{opacity:.9!important;animation:pulse 1s ease-in-out infinite}#hSpell .sp.hov:not(.sel){opacity:.95}
+@media (orientation:landscape) and (max-height:420px){body.touch #hScoreBox{display:flex;flex-direction:row-reverse;align-items:center;gap:10px}body.touch #hCombo{min-height:0;font-size:22px}}
+@media (min-height:340px){body.touch #hTitle .ns{display:block;font-size:11px;margin-top:6px}}
+@media (orientation:portrait){body.touch #hSpell{bottom:calc(146px + var(--sab))}}
+
+/* the blackletter ships in one weight: never fake-bold it */
+#logo,#logo .lc,.trio,.trio span,.char .L,#hLetter,.grade,#hTitle .t,#tomb .L{font-weight:400;font-synthesis:none}
+/* on a phone every word is a spell button: hold it, drag to aim, let go */
+body.touch #hSpell{background:none;padding:0;gap:6px}
+body.touch #hSpell .sp{min-width:92px;justify-content:center;padding:0 14px;border:1.5px solid rgba(236,227,207,.3);border-radius:999px;background:rgba(6,5,9,.55);gap:6px}
+body.touch #hSpell .sp.sel{border-color:currentColor;box-shadow:0 0 14px -4px currentColor;transform:none}body.touch #hSpell .sp.sel::before{display:none}
+body.touch #hSpell .sp.arm{background:rgba(6,5,9,.8);transform:scale(1.06)}
+body.touch #hSpell:not(.open) .sp:not(.sel){opacity:.55}body.touch #hSpell .sp:not(.ok){opacity:.3!important}
+/* the codex carried through every screen */
+#results .row button,#ending .row button,#dIssues,#dead .sub,.rhint{font-family:var(--serif);font-variant:small-caps;text-transform:lowercase;letter-spacing:.2em;font-weight:700}
+.epanel h3{font-family:var(--goth);font-weight:400;font-synthesis:none;letter-spacing:.02em}.epanel p,#tomb{font-family:var(--serif);font-style:italic;font-size:16px;letter-spacing:.02em;text-transform:none}
+.ch .t{font-family:var(--serif);font-weight:700;font-size:17px;letter-spacing:.04em}.ch .m{font-family:var(--serif);font-style:italic;letter-spacing:.06em;font-size:13px}
+#hBoss::before{font-family:var(--serif);font-variant:small-caps;text-transform:lowercase;font-size:14px;letter-spacing:.3em;top:8px}
+.menu .cta:hover{animation:none;text-shadow:0 0 26px rgba(232,184,78,.9)}
+body.touch .vol input{height:40px;width:min(150px,20vw)}body.touch .vol input::-webkit-slider-thumb{width:16px;height:26px;margin-top:-12px}
+@media (max-width:520px){.menu .vols{gap:10px;margin-top:14px}body.touch .vol input{width:min(170px,44vw)}}
+@media (max-height:300px){.trio{display:none}}
+body.touch #hLetter{font-size:34px}
+body.cardOn #hLeft{opacity:0}
+@media (orientation:portrait) and (max-height:600px){body.touch #hTitle{margin-top:0;top:calc(96px + var(--sat))}}
 </style>
 </head>
 <body>
