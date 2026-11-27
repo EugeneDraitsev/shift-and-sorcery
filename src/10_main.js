@@ -153,9 +153,10 @@ function tombHTML() { return 'slain by <b>' + escH(G.killer || 'a typo') + '</b>
 function toDead() { document.body.classList.add('dead'); G.state = 'dead'; G.deadAt = G.time; G.msgT = 0; G.inc = null; padReset(); $('tomb').innerHTML = tombHTML(); show('dead'); }
 function openExit() {
   const hh0 = R.H / 2 / (G.cam.zoom || 60); G.exitOpen = true; figBurst(G.cam.x, G.cam.y + (P.y < G.cam.y ? (IN.touch ? 0.15 : 1) : -1) * hh0 * 0.42, 'CLEAR', 0.34, [1, 1, 0.75], [1, 0.6, 0.1], 1.8, 3); { const C = G.fxs[G.fxs.length - 1], cw = 29 * 0.34 * 0.4, chh = 0.34 * 3.6 + 0.35, tp = (G.cam.zoom || 60) * innerHeight / Math.max(1, R.H), lo = G.cam.y - hh0 + chh + (IN.touch ? 90 : 70) / tp, hi = G.cam.y + hh0 - chh - (IN.touch ? 130 : 30) / tp;   // CLEAR steps away from the last kill's score, toward the free edge
-    const hit = f => f.k === 'pop' && Math.abs(f.x - C.x) < cw + f.hw && Math.abs(f.y - C.y) < chh + f.hh;
-    for (const f of G.fxs) if (hit(f)) C.y = C.y < P.y ? Math.max(lo, f.y - f.hh - chh - 0.05) : Math.min(hi, f.y + f.hh + chh + 0.05);
-    for (const f of G.fxs) if (hit(f)) f.y = C.y + (f.y < C.y ? -1 : 1) * (chh + f.hh + 0.05); } SFX.clear(); G.slowT = Math.max(G.slowT, 1.1); flash(0.12, [1, 1, 0.8]); G.inv = 0.4;
+    for (const f of G.fxs) if (f.k === 'pop' && !f.nd && Math.abs(f.x - C.x) < cw + f.hw * bigOf(f) + 1) { f.y -= f.t / f.life * 1.2; f.nd = 1; }   // scores near it stop drifting into it
+    const hit = f => f.k === 'pop' && Math.abs(f.x - C.x) < cw + f.hw * bigOf(f) && Math.abs(f.y - C.y) < chh + f.hh * bigOf(f) + 0.1;
+    for (const f of G.fxs) if (hit(f)) C.y = C.y < P.y ? Math.max(lo, f.y - f.hh * bigOf(f) - chh - 0.15) : Math.min(hi, f.y + f.hh * bigOf(f) + chh + 0.15);
+    for (const f of G.fxs) if (hit(f)) f.y = C.y + (f.y < C.y ? -1 : 1) * (chh + f.hh * bigOf(f) + 0.15); } SFX.clear(); G.slowT = Math.max(G.slowT, 1.1); flash(0.12, [1, 1, 0.8]); G.inv = 0.4;
   punch(0.16); shake(0.5); aberr(8); ripple(P.x, P.y, 0.04); speedLines(P.x, P.y, 26, G.L.P.c.Acc, 5); later(1.0, () => banner('the way out is open', G.L.P.c.Acc.concat(1), 1.8));
   if (G.inc) incClose(false);
   if (P.upper) goLower(false);
@@ -165,7 +166,7 @@ function levelComplete() {
   // par: 10 s plus 2.4 s a foe; every second under par is worth 40, every second over costs 40. Combos are where the points are.
   const par = (10 + G.total * 2.4) * ({ a: 1, b: 1.35, c: 1.05 }[G.char] || 1) * ((G.L.parK || {})[G.char] || 1), tb = Math.round((par - G.lt) * 40), final = Math.max(0, G.score + tb);
   const ratio = final / Math.max(1, G.total * 300);
-  const gk = (G.L.gk || 1) * ({ a: 1.03, b: 0.84, c: 1.35 }[G.char] || 1), grade = ratio >= 2.6 * gk ? 'S' : ratio >= 1.8 * gk ? 'A' : ratio >= 1.2 * gk ? 'B' : ratio >= 0.7 * gk ? 'C' : 'D';   // gk: how many combos a chapter allows
+  const gk = (G.L.gk || 1) * ((G.L.gkK || {})[G.char] || 1) * ({ a: 1.03, b: 0.84, c: 1.35 }[G.char] || 1), grade = ratio >= 2.6 * gk ? 'S' : ratio >= 1.8 * gk ? 'A' : ratio >= 1.2 * gk ? 'B' : ratio >= 0.7 * gk ? 'C' : 'D';   // gk: how many combos a chapter allows
   $('rTitle').textContent = G.L.num + ' · ' + G.L.name.toLowerCase();
   G.resCount = { to: final, t: 0, txt: ` pts  ·  ${G.lt.toFixed(1)} s  ·  ×${G.maxCombo} combo` }; $('rStats').textContent = '0' + G.resCount.txt;   // the score counts up under the grade
   $('rGrade').textContent = grade; $('rGrade').style.color = { S: '#ffcf5a', A: '#7fe07a', B: '#5fd7ff', C: '#c08cff', D: '#ff4a5a' }[grade];
@@ -295,19 +296,24 @@ function worldToUV(x, y) {
 const HUD = {};
 function hset(k, v, fn) { if (HUD[k] !== v) { HUD[k] = v; fn(v); } }
 const ELCOL = { fire: '#ff9a3a', ice: '#7fe0ff', storm: '#b4c0ff', stone: '#d8c49a', arcane: '#e08cff' };
-// the banner takes the first slot that clears both the hero and the CAPS LORD's whole body (his crown is the fight's state); if none does, the one clear of him that is farthest from the hero
+// the banner takes the first slot that clears the CAPS LORD's whole body (his crown is the fight's state), the hero and the thumb buttons;
+// if none clears all three: boss and hero, then the boss and buttons farthest from the hero, then the boss alone
 function placeMsg(force) {
   const el = $('hMsg'); if (!el.textContent) return;
   const tpp = (G.cam.zoom || 60) * innerHeight / Math.max(1, R.H), hy = (1 - worldToUV(P.x, P.y)[1]) * innerHeight, B = G.boss && !G.boss.dead && !G.boss.gone ? G.boss : null;
   const m = clamp(1.7 * tpp, 26, 60), by = B ? (1 - worldToUV(B.x, B.y - B.z * 0.55)[1]) * innerHeight : 0, bh = B ? ((B.h / 2 + 0.8) * (1 + B.z * 0.05) + 0.2) * tpp : 0;
-  const box = () => { const r = el.getBoundingClientRect(), c = (r.top + r.bottom) / 2, h = el.offsetHeight / 2; return { top: c - h, bottom: c + h, c }; };   // the layout box: the slam-in scale does not count
-  const okH = (r, g) => !P.alive || hy < r.top - m + g || hy > r.bottom + m - g, okB = r => !B || by + bh < r.top || by - bh > r.bottom;
-  if (!force) { const r = box(); if (okH(r, 6) && okB(r)) return; }   // a little slack: a hero walking along the edge does not make it hop
-  const cur = el.style.top, S = ['', '62%', '38%', '80%', '28%', '50%'];
-  for (const s of S) { el.style.top = s; const r = box(); if (okH(r, 0) && okB(r)) return; }
-  let best = null, bd = -1;
-  if (B) for (const s of S) { el.style.top = s; const r = box(); if (okB(r) && Math.abs(r.c - hy) > bd) { bd = Math.abs(r.c - hy); best = s; } }
-  el.style.top = best !== null ? best : cur || '';
+  const box = () => { const r = el.getBoundingClientRect(), c = (r.top + r.bottom) / 2, h = el.offsetHeight / 2, cx = (r.left + r.right) / 2, w = el.offsetWidth / 2; return { top: c - h, bottom: c + h, c, left: cx - w, right: cx + w }; };   // the layout box: the slam-in scale does not count
+  const T = IN.touch ? ['tShift', 'tRoll'].map(id => $(id).getBoundingClientRect()).filter(q => q.width) : [];
+  const okH = (r, g) => !P.alive || hy < r.top - m + g || hy > r.bottom + m - g, okB = r => !B || by + bh < r.top || by - bh > r.bottom, okT = r => T.every(q => r.bottom < q.top - 4 || r.top > q.bottom + 4 || r.right < q.left - 4 || r.left > q.right + 4);
+  const cur = el.style.top, curL = el.style.left, S = ['', '62%', '38%', '80%', '28%', '50%', '72%'], M = [];
+  el.style.left = ''; for (const s of S) { el.style.top = s; M.push({ s, dx: 0, r: box() }); }
+  if (T.length) { const bl = Math.min(...T.map(q => q.left)) - 10; for (const o of M.slice()) if (o.r.right > bl && !okT(o.r)) { const dx = bl - o.r.right; if (o.r.left + dx >= 8) M.push({ s: o.s, dx, r: { ...o.r, left: o.r.left + dx, right: o.r.right + dx } }); } }   // or slide left, off the thumb buttons
+  el.style.top = cur; el.style.left = curL;
+  const pick = f => M.find(o => f(o.r)), far = f => { let best = null, bd = -1; for (const o of M) if (f(o.r) && Math.abs(o.r.c - hy) > bd) { bd = Math.abs(o.r.c - hy); best = o; } return best; };
+  const t1 = pick(r => okH(r, 0) && okB(r) && okT(r));
+  if (!force) { const r = box(); if (okH(r, 6) && okB(r) && (okT(r) || !t1)) return; }   // a little slack: a hero walking along the edge does not make it hop
+  const o = t1 || pick(r => okH(r, 0) && okB(r)) || (B && (far(r => okB(r) && okT(r)) || far(okB)));
+  if (o) { el.style.top = o.s; el.style.left = o.dx ? `calc(50% + ${Math.round(o.dx)}px)` : ''; } else el.style.top = cur || '';
 }
 function hudUpdate(rdt) {
   if (!['play', 'dead', 'paused'].includes(G.state)) return;
@@ -340,8 +346,8 @@ function hudUpdate(rdt) {
   const b = G.boss;
   hset('boss', b && !b.gone && b.state !== 'intro' ? Math.round(Math.max(0, b.hp) / b.maxhp * 200) : -1, v => { const el = $('hBoss'); el.style.display = v >= 0 ? 'block' : 'none'; if (v >= 0) el.firstChild.style.width = (v / 2) + '%'; });
   hset('caps', G.L.boss && G.capsOn ? 1 : 0, v => { const el = $('hCaps'); el.style.display = v ? 'block' : 'none'; el.textContent = IN.touch ? (innerWidth < 600 ? 'CAPS LOCK · hold ⇧' : 'CAPS LOCK · hold ⇧ to be small') : 'CAPS LOCK · hold ⇧ to be small and hurt it'; });
-  G.msgT = (G.msgT || 0) - rdt; if (G.msgT > 0 && lim('placeMsg', 150)) placeMsg(false);
-  hset('msg', G.msgT > 0 ? G.msg : '', v => { const el = $('hMsg'); if (v) { const hy = (1 - worldToUV(P.x, P.y)[1]) * innerHeight; el.style.top = ''; el.textContent = v; const rc = el.getBoundingClientRect(); placeMsg(true); const c = G.msgCol || YEL; el.style.color = `rgb(${c[0] * 255},${c[1] * 255},${c[2] * 255})`; } el.classList.toggle('on', !!v); });
+  G.msgT = (G.msgT || 0) - rdt; if (G.msgT > 0 && lim('placeMsg', G.boss && G.boss.atk ? 80 : 150)) placeMsg(false);   // faster while the CAPS LORD is on the move
+  hset('msg', G.msgT > 0 ? G.msg : '', v => { const el = $('hMsg'); if (v) { const hy = (1 - worldToUV(P.x, P.y)[1]) * innerHeight; el.style.top = el.style.left = ''; el.textContent = v; const rc = el.getBoundingClientRect(); placeMsg(true); const c = G.msgCol || YEL; el.style.color = `rgb(${c[0] * 255},${c[1] * 255},${c[2] * 255})`; } el.classList.toggle('on', !!v); });
   let hint = '';   // the whole tutorial: two prompts, gone for good once you have let go of ⇧ once; and roll, the first time arrows fly
   if (G.state === 'play' && P.alive && !G.tutRoll && G.bullets.some(b => b.own === 'e' && dist(b.x, b.y, P.x, P.y) < 4)) G.rollHint = G.time;
   if (P.roll > 0 && G.rollHint) { G.tutRoll = true; store.set('tutRoll', true); }

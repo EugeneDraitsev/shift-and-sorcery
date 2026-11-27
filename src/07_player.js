@@ -127,6 +127,8 @@ function shoveNova() {
   }
   for (const b of G.bullets) if (b.own === 'e' && dist(P.x, P.y, b.x, b.y) < 3.2) { b.dead = true; sparks(b.x, b.y, 3); }
 }
+// a quake's score goes on the other side of the Barbarian from his shout (below him near the top edge)
+function quakeY() { const sh = G.shoutFx && G.shoutFx.t < G.shoutFx.life && G.fxs.includes(G.shoutFx) ? G.shoutFx : null; return (sh ? sh.y < P.y : shoutLow()) ? P.y + 2.4 : P.y - 2.4; }
 // near the top edge (under the HUD strip) the shout goes below the hero
 function shoutLow() { const tpp = (G.cam.zoom || 60) * innerHeight / Math.max(1, R.H), camTop = G.cam.y - R.H / 2 / (G.cam.zoom || 60), hudT = (IN.touch ? (innerHeight > innerWidth ? 150 : 90) : 70) / tpp; return P.y - 3.7 < camTop + hudT; }
 function goLower(out) {
@@ -176,7 +178,7 @@ function aSlash() {
   slashFx(P.x, P.y, a, R_, ch.col, P.swingDir); SFX.slash(); kickCam(a, 0.12); P.vx += Math.cos(a) * 2.5; P.vy += Math.sin(a) * 2.5;
   for (const e of G.enemies) {
     if (e.dead) continue; const dx = e.x - P.x, dy = e.y - P.y, d = Math.hypot(dx, dy);
-    if (e.kind === 'boss') { if (bossNear(e, P.x + Math.cos(a) * 1.3, P.y + Math.sin(a) * 1.3, 1.1)) hitEnemy(e, 1, 'slash', Math.cos(a), Math.sin(a)); continue; }
+    if (e.kind === 'boss') { if (bossNear(e, P.x + Math.cos(a) * 1.4, P.y + Math.sin(a) * 1.4, 1.4)) hitEnemy(e, 1, 'slash', Math.cos(a), Math.sin(a)); continue; }
     if (d - e.r > R_) continue;
     if (Math.abs(angN(Math.atan2(dy, dx) - a)) > 1.1 && d > 0.6) continue;
     hitEnemy(e, 1, 'slash', dx / (d || 1), dy / (d || 1), { power: 5 });

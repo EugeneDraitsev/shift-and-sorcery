@@ -80,7 +80,7 @@ function incCast() {
   figBurst(lowW && Math.sin(ang) >= -0.5 ? P.x + roomSide(IN.wx < P.x ? 1 : -1, (word.length * 6 - 1) * (0.22 + 0.025 * S.cost / 5) * 0.4 + 1.1, (word.length * 6 - 1) * (0.22 + 0.025 * S.cost / 5) * 0.4) : P.x - Math.cos(ang) * 1.2, Math.sin(ang) < -0.5 ? P.y + 3.4 : lowW ? P.y : P.y - 3.2, word, 0.22 + 0.025 * S.cost / 5, [1, 1, 0.85], D.col, S.cost < 20 ? 0.6 : 1.2, 4);
   speedLines(P.x, P.y, 14, D.col2, 3.2);
   SFX.cast(word.length); SFX.power(1); noise(P.x, P.y, 9);
-  if (!G.grim[word]) { G.grim[word] = 1; store.set('grim', G.grim); G.score += 500; later(0.3, () => { if (P.alive) popup(P.x, Math.sin(ang) < -0.5 ? P.y - 2.4 : P.y + 2.4, 'NEW +500', [1, 0.9, 0.5]); }); }
+  if (!G.grim[word]) { G.grim[word] = 1; store.set('grim', G.grim); G.score += 500; { const away = Math.cos(ang) > 0 ? -1 : 1, beside = lowW && Math.sin(ang) >= -0.5; popup(P.x + roomSide(away, beside ? 3.4 : 2.7, 1.5), beside ? P.y + 2.2 : P.y - 0.2, 'NEW +500', [1, 0.9, 0.5]); } }   // NEW +500 beside her, away from the aim where her kills and their scores are
   SPELL_FX[S.fx]({ x: IN.wx, y: IN.wy, ang, n: SPELL_N, col, tap: I.t < 0.25 && !I.done });
   return true;
 }
@@ -123,7 +123,7 @@ const SPELL_FX = {
       beam(sx, sy, e.x, e.y, 1, [1, 1, 1, 1], [...D.col2, 1], 0.32, 1, 'zap');
       dyn(e.x, e.y, 10, D.col, 3.2, 0.3); flash(0.05, [0.8, 0.85, 1]); shake(c.tap ? 0.06 : 0.1); aberr(c.tap ? 2.5 : 4); SFX.rune('storm');
       sx = e.x; sy = e.y; hitEnemy(e, e.kind === 'boss' ? 4 : e.kind === 'heavy' ? 1 : 3, 'zap', 0, 0, { power: 5 });
-      if (k === 0) burst(sx, e.kind === 'boss' ? sy + e.h / 2 + 1.3 : sy - 2, 'KRA-KRZZT', 1, [...D.col2, 1], WHT);   // never on the CAPS LORD's crown: that plate is the fight's state
+      if (k === 0) { let bx = sx, by = sy > P.y + 0.5 ? sy + 1.3 : sy - 2; if (e.kind === 'boss') { by = Math.min(sy + e.h / 2 + 1.3, G.cam.y + R.H / 2 / (G.cam.zoom || 60) - 1.2); if (by < sy + e.h / 2 + 0.6) { by = sy; bx = sx + (P.x < sx ? 1 : -1) * (e.w / 2 + 3); } } burst(bx, by, 'KRA-KRZZT', 1, [...D.col2, 1], WHT); }   // never on her, never on the CAPS LORD's crown (that plate is the fight's state), never off screen
     }));
   },
   meteor(c) {
@@ -229,7 +229,7 @@ function chargeDraw() {
       if (on) gspr(2, sAct(txt[i]), x, yy + Math.sin(G.time * 20 + i) * 0.04, 1.5, 0, D.col2, 1, dk, 1, 1.4);
       else gspr(2, sAct(txt[i]), x, yy, 1.3, 0, poor ? [0.6, 0.32, 0.32] : [0.6, 0.6, 0.7], poor ? 0.65 : 0.55, dk, 0.6, 0);
     }
-    if (poor) text(2, 'no mana', P.x + side, yy + 0.7, 0.42, 0, 'act', [1, 0.4, 0.4], 0.8, dk, 0.6);
+    if (poor) text(2, 'no mana', x0 + (txt.length - 0.5) * 0.84 + 2.3, yy, 0.6, 0, 'act', [1, 0.42, 0.42], 1, dk, 0.8);   // on the word's own row, readable
     if (!poor && I.li < txt.length) { const x = x0 + I.li * 0.84; gspr(2, sAct('_'), x, yy + 0.1, 0.9, 0, [1, 1, 1], 0.5 + 0.5 * Math.sin(G.time * 30), dk, 0.6, 1); }
   }
 }
