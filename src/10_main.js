@@ -63,7 +63,7 @@ addEventListener('wheel', e => {   // the wheel turns her book, both ways: a mou
   const mode = e.deltaMode, now = performance.now(), d = Math.abs(e.deltaY) >= Math.abs(e.deltaX) ? e.deltaY : e.deltaX, wd = e.wheelDeltaY || e.wheelDeltaX || 0;   // deltaMode first: reading deltaY first switches Firefox to pixels   // ⇧ held turns the wheel sideways in most browsers
   if (now - wheelLast > 160) { wheelAcc = 0; wheelDone = false; } wheelLast = now;
   if (mode > 0 || (wd && Math.abs(wd) % 120 === 0 && Math.abs(Math.abs(wd) - 3 * Math.abs(d)) > 1)) { if (now - wheelNotch > 30) { wheelNotch = now; spellStep(Math.sign(d)); } wheelDone = true; return; }   // a mouse notch (any size of delta); a trackpad's wheelDelta is 3x its delta
-  if (wheelDone || Math.abs(d) < 4) return; wheelAcc += d; if (Math.abs(wheelAcc) >= 120) { wheelDone = true; spellStep(Math.sign(wheelAcc)); }
+  if (wheelDone || Math.abs(d) < 4) return; wheelAcc += d; if (Math.abs(wheelAcc) >= 36) { wheelDone = true; spellStep(Math.sign(wheelAcc)); }
 }, { passive: true });
 $('gl').addEventListener('mousedown', e => {
   if (G.state !== 'play') return;
@@ -367,8 +367,8 @@ function hudUpdate(rdt) {
   const selS = book.length ? selSpell() : null;
   hset('spell', book.map(s => s.w + (P.meter >= s.cost ? 1 : 0) + (s === selS ? '*' : '') + (I && s === selS && !I.poor && !I.done ? I.li : '')).join(',') + (I ? 'o' : '') + innerHeight, v => {
     const el = $('hSpell'); el.classList.toggle('on', !!book.length); el.classList.toggle('open', !!I); if (!book.length) return;
-    if (IN.touch) { const top = $('hScoreBox').getBoundingClientRect().bottom + 8, bot = el.getBoundingClientRect().bottom; el.style.setProperty('--row', clamp((bot - top) / book.length - 6, 22, 44) + 'px'); }   // thumb-sized spell buttons, as tall as the room under the score allows
-    el.innerHTML = book.map(s => {
+    if (IN.touch) { const top = $('hScoreBox').getBoundingClientRect().bottom + 8, bot = el.getBoundingClientRect().bottom, two = (bot - top) / book.length - 6 < 30 && book.length > 2; el.classList.toggle('two', two); el.style.setProperty('--row', clamp((bot - top) / (two ? Math.ceil(book.length / 2) : book.length) - 6, 22, 44) + 'px'); }   // thumb-sized spell buttons, as tall as the room under the score allows
+    el.innerHTML = (IN.touch ? book.slice().reverse() : book).map(s => {   // on a phone the first word sits nearest the thumb
       const ok = P.meter >= s.cost, sel = s === selS, wr = I && sel && !I.poor && !I.done ? I.li : 0;
       const w = wr ? `${s.w.slice(0, wr)}<u>${s.w.slice(wr)}</u>` : s.w;
       return `<span class="sp${ok ? ' ok' : ''}${sel ? ' sel' : ''}${sel && I ? ' arm' : ''}" data-w="${s.w}" style="color:${s.hc || ELCOL[s.el]}"><b class="n">${book.indexOf(s) + 1}</b>${w}<i>${s.cost}</i></span>`;

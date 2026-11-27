@@ -28,7 +28,8 @@ function incCan() { return G.char === 'c' && G.state === 'play' && P.alive && !G
 function incOpen() {
   if (G.inc || !incCan()) return false;
   const s = selSpell(), dry = P.meter < s.cost;   // no mana for the picked word: she still goes CAPITAL (wards, wraiths), but nothing is written
-  G.inc = { t: 0, k: bookNow().indexOf(s), li: dry ? 0 : 1, lt: 0, done: null, poor: dry ? s : null, max: dry ? 99 : CHARGE_MAX, wt: -1, dry, re: IN.shift && (G.castAt || -9) > IN.shAt };   // a pen a held ⇧ re-opened after a cast: letting go of it is quiet (a click casts, as with a and b)   // the first letter is on the page at once
+  G.inc = { t: 0, k: bookNow().indexOf(s), li: dry ? 0 : 1, lt: 0, done: null, poor: dry ? s : null, max: dry ? 99 : CHARGE_MAX, wt: -1, dry, re: IN.shift && (G.castAt || -9) > IN.shAt };
+  if (G.inc.re) { G.inc.idle = 're'; G.inc.max = 99; }   // a pen a held ⇧ re-opened after a cast: letting go of it is quiet (a click casts, as with a and b)   // the first letter is on the page at once
   SFX.inhale(); punch(-0.05); aberr(5); P.pop = 0.6;
   if (!dry) { SFX.type(1); chargeLetter(s, 1); } else { SFX.tick(); noMana(); }
   return true;
@@ -73,8 +74,8 @@ function spellHit(x, y) {
   const el = $('hSpell'); if (G.char !== 'c' || G.state !== 'play' || !el.classList.contains('on') || +getComputedStyle(el).opacity < 0.1) return null;
   if (!IN.touch && G.enemies.some(e => foeLive(e) && dist(e.x, e.y, IN.wx, IN.wy) < 1.2)) return null;   // a foe under the cursor: the click is a strike
   if (!IN.touch) { const r = el.getBoundingClientRect(); if (x < r.left - 4 || x > r.right + 4 || y < r.top - 6 || y > r.bottom + 6) return null; let best = null, bd = 1e9; for (const sp of el.querySelectorAll('.sp')) { const q = sp.getBoundingClientRect(), d = x < q.left ? q.left - x : x > q.right ? x - q.right : 0; if (d < bd) { bd = d; best = sp.dataset.w; } } return best; }
-  const px = 12; let best = null, bd = 1e9;
-  for (const sp of el.querySelectorAll('.sp')) { const r = sp.getBoundingClientRect(), py = 7; if (x < r.left - px || x > r.right + px || y < r.top - py || y > r.bottom + py) continue; const d = Math.abs(y - (r.top + r.bottom) / 2) + Math.abs(x - (r.left + r.right) / 2) * 0.2; if (d < bd) { bd = d; best = sp.dataset.w; } }
+  let best = null, bd = 1e9;
+  for (const sp of el.querySelectorAll('.sp')) { const r = sp.getBoundingClientRect(), py = 5; if (x < r.left - 4 || x > r.right + 12 || y < r.top - py || y > r.bottom + py) continue; const d = Math.abs(y - (r.top + r.bottom) / 2) + Math.abs(x - (r.left + r.right) / 2) * 0.2; if (d < bd) { bd = d; best = sp.dataset.w; } }
   return best;
 }
 // what a let-go would cast right now: the last word finished, or (a tap) the first word she can pay for
@@ -92,7 +93,7 @@ function incCast() {
   const S = chargeSpell();
   if (!S) { incClose(false); standDown(); if (!I.used && G.enemies.some(foeLive)) fizzle(selSpell().w + ' · no mana'); return false; }   // the picked word costs more than she has: says so, casts nothing
   if (!spellTargets(S)) { const self = S.fx === 'inferno' || S.fx === 'frost'; incClose(false); standDown(); if (!I.used && G.enemies.some(foeLive)) fizzle(self ? S.w + ' · too far' : 'no target'); return false; }   // nothing the spell would touch: the pen goes down for free, and says why
-  const tap = I.t < 0.25 && !I.done; incClose(true); P.upCd = IN.shift ? 0.25 : tap ? 0.2 : 0.35; newStrike(); G.castAt = G.time;
+  const tap = I.t < 0.25 && !I.done; buzz(tap ? 10 : [12, 30, 20]); incClose(true); P.upCd = IN.shift ? 0.25 : tap ? 0.2 : 0.35; newStrike(); G.castAt = G.time;
   P.meter -= S.cost;
   const D = ELEMDEF[S.el], word = S.w, ang = Math.atan2(IN.wy - P.y, IN.wx - P.x), col = CH[G.char].col;
   G.casts++; G.lastWord = word; G.castT = 1.4; if (!G.tutCast) { G.tutCast = true; store.set('tutCast', true); } if (G.castN < 9) store.set('castN', ++G.castN);
@@ -138,7 +139,7 @@ function boltChain(x, y, hops) {
 const INFERNO_R = n => 1.7 + (2 + n) * 0.65, METEOR_R = n => 3.8 + 0.3 * n, VORTEX_R = n => 3.7 + 0.2 * n, FROST_R = 12;
 const SPELL_FX = {
   bolt(c) {
-    const D = ELEMDEF.storm, chain = boltChain(c.x, c.y, c.tap ? 2 : 3);
+    const D = ELEMDEF.storm, chain = boltChain(c.x, c.y, c.tap ? 1 : 3);   // a tapped ZAP strikes one foe; a written one hops
     if (!chain.length) { beam(P.x, P.y, c.x, c.y, 0.9, [1, 1, 1, 1], [...D.col2, 1], 0.3, 1, 'zap'); SFX.rune('storm'); return; }
     let sx = P.x, sy = P.y;
     chain.forEach((e, k) => later(k * 0.06, () => {
@@ -225,7 +226,7 @@ function spellPreview() {
   if (S.fx === 'inferno') { dotRing(P.x, P.y, INFERNO_R(n) * grow, col, a, '^'); dotRing(P.x, P.y, 1.7, col, a * 0.6, '^'); for (const e of foesNear(P.x, P.y, INFERNO_R(n) + 0.5)) if (e.kind === 'boss' || los(P.x, P.y, e.x, e.y)) mark(e); }
   else if (S.fx === 'frost') { for (const e of G.enemies) if (!e.dead && !e.gone && !(e.kind === 'ghost' && !e.vis) && dist(e.x, e.y, P.x, P.y) <= FROST_R && (e.kind === 'boss' || los(P.x, P.y, e.x, e.y))) mark(e); dotRing(P.x, P.y, 2.2 * grow, col, a, '*'); }
   else if (S.fx === 'bolt') {
-    const ch = boltChain(IN.wx, IN.wy, armed ? 3 : 2); let px = P.x, py = P.y;
+    const ch = boltChain(IN.wx, IN.wy, armed ? 3 : 1); let px = P.x, py = P.y;
     if (!ch.length) aimLine(IN.wx, IN.wy);
     for (const e of ch) { glyphLine(0, px, py, e.x, e.y, D.col2, a, 0.45, 'dot', 0, 1); mark(e); px = e.x; py = e.y; }
   }

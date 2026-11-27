@@ -88,10 +88,10 @@ function padAim() {
     if (l > dead) s.drag = true;
     if (l > dead) {
       const ux = dx / l, uy = dy / l, reach = s === PAD.sh ? lerp(2.2, 9, clamp((l - dead) / (R * 1.1), 0, 1)) : 6;
-      const e = padAssist(ux, uy, s === PAD.sh ? 0.45 : 0.42, s === PAD.sh ? reach + 2 : 11);
+      const cap = s === PAD.sh && G.char === 'c' && selSpell().fx === 'bolt' ? 7.3 : 99, e = padAssist(ux, uy, s === PAD.sh ? 0.45 : 0.42, Math.min(cap, s === PAD.sh ? reach + 2 : 11));   // ZAP's assist never locks what ZAP cannot reach
       if (e) { tx = e.x; ty = e.y; PAD.target = e; } else { tx = P.x + ux * reach; ty = P.y + uy * reach; }
     } else if (!s.drag) {   // a tap or a held ⇧ without a drag: the nearest foe in reach
-      const e = padAssist(0, 0, 0, s === PAD.sh ? 9 : 11);
+      const e = padAssist(0, 0, 0, s === PAD.sh ? (G.char === 'c' && selSpell().fx === 'bolt' ? 7.3 : 9) : 11);
       if (e) { tx = e.x; ty = e.y; PAD.target = e; }
     }
     PAD.ox = tx - P.x; PAD.oy = ty - P.y; PAD.aimT = G.time;
@@ -108,15 +108,16 @@ function padDraw() {
     const el = $(id), k = !!s; if (PADV[id] !== k) { PADV[id] = k; el.classList.toggle('on', k); }
     if (s) { const R = STICK_R(), dx = s.x - s.x0, dy = s.y - s.y0, l = Math.hypot(dx, dy), q = l > R ? R / l : 1; el.style.transform = `translate(${s.x0}px,${s.y0}px)`; el.firstChild.style.transform = `translate(${dx * q}px,${dy * q}px)`; }
   };
-  st('stL', PAD.move); st('stR', PAD.aim);
+  st('stL', PAD.move); st('stR', PAD.aim || (PAD.sh && PAD.sh.word ? PAD.sh : null));
   const sb = $('tShift'), mage = G.char === 'c', ready = P.meter >= upMin() || G.capsOn, m = Math.round(P.meter);
   if (PADV.m !== m) { PADV.m = m; sb.style.setProperty('--m', m); }
   const cls = (k, v) => { if (PADV[k] !== v) { PADV[k] = v; sb.classList.toggle(k, v); } };
-  cls('ready', ready); cls('up', P.upper || !!G.inc); { const d = !!(PAD.sh && PAD.sh.drag); if (PADV.bd !== d) { PADV.bd = d; document.body.classList.toggle('shdrag', d); } } cls('drag', !!(PAD.sh && PAD.sh.drag)); cls('teach', ready && !G.capsOn && !(mage ? G.tutCast : G.tutUp) && G.lt > 4);
+  cls('ready', ready); cls('up', P.upper || !!G.inc); { const d = !!(PAD.sh && PAD.sh.drag); if (PADV.bd !== d) { PADV.bd = d; document.body.classList.toggle('shdrag', d); } } cls('drag', !!(PAD.sh && PAD.sh.drag && !PAD.sh.word)); cls('teach', ready && !G.capsOn && !(mage ? G.tutCast : G.tutUp) && G.lt > 4);
   const R2 = Math.round(STICK_R() * 2); if (PADV.r2 !== R2) { PADV.r2 = R2; $('pad').style.setProperty('--sr2', R2 + 'px'); }
-  if (PAD.sh && PAD.sh.drag) { const R = STICK_R(), dx = PAD.sh.x - PAD.sh.x0, dy = PAD.sh.y - PAD.sh.y0, l = Math.hypot(dx, dy), q = l > R ? R / l : 1; sb.lastChild.style.transform = `translate(${dx * q}px,${dy * q}px)`; }
+  if (PAD.sh && PAD.sh.drag && !PAD.sh.word) { const R = STICK_R(), dx = PAD.sh.x - PAD.sh.x0, dy = PAD.sh.y - PAD.sh.y0, l = Math.hypot(dx, dy), q = l > R ? R / l : 1; sb.lastChild.style.transform = `translate(${dx * q}px,${dy * q}px)`; }
   else sb.lastChild.style.transform = '';
-  const lab = G.inc && G.inc.idle ? '·' : G.inc ? selSpell().w : '⇧'; if (PADV.lab !== lab) { PADV.lab = lab; sb.firstChild.textContent = lab; sb.style.fontSize = lab.length > 1 ? '20px' : ''; }   // the armed word shows under the thumb
+  const lab = G.inc && G.inc.idle ? '·' : G.inc ? selSpell().w : '⇧'; if (PADV.lab !== lab) { PADV.lab = lab; sb.firstChild.textContent = lab; sb.style.fontSize = lab.length > 1 ? '20px' : ''; }
+  { const sub = G.char === 'c' && !G.inc && !G.capsOn && bookNow().length ? selSpell().w : ''; if (PADV.sub !== sub) { PADV.sub = sub; sb.children[1].textContent = sub; } }   // the big ⇧ names the spell it casts   // the armed word shows under the thumb
 }
 
 if (matchMedia('(pointer: coarse)').matches && !matchMedia('(pointer: fine)').matches) IN.touch = true;   // a phone or a tablet: start with the sticks

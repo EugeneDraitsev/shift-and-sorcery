@@ -36,7 +36,7 @@ function playerUpdate(rdt) {
   else if (P.upper && !P.dash && (!want || (P.meter <= 0 && !free && !mage))) { goLower(P.meter <= 0 && !free && !mage); G.linger = 0; }
   if (G.linger > 0 && !G.inc) G.linger -= rdt;
   if (G.inc) chargeTick(rdt);
-  if (P.upper) { if (free) P.meter += 4 * rdt; else if (!mage) P.meter -= ch.drain * rdt * (!G.L.boss && !G.enemies.some(e => foeLive(e) && dist(e.x, e.y, P.x, P.y) < 6) ? 0.35 : 1); } else P.meter += (G.capsOn ? 7 : 3.2) * rdt;   // CAPITAL with nobody near (a ward, a belt, a wraith hunt) costs a third
+  if (P.upper) { if (free) P.meter += 4 * rdt; else if (!mage) P.meter -= ch.drain * rdt * (!G.L.boss && !G.enemies.some(e => foeLive(e) && (dist(e.x, e.y, P.x, P.y) < 6 || ((e.kind === 'gunner' || e.kind === 'watch') && dist(e.x, e.y, P.x, P.y) < 12 && los(e.x, e.y, P.x, P.y)))) && !G.bullets.some(o => o.own === 'e' && !o.dead && dist(o.x, o.y, P.x, P.y) < 5) ? 0.35 : 1); } else P.meter += (G.capsOn ? 7 : 3.2) * rdt;   // CAPITAL with nobody near (a ward, a belt, a wraith hunt) costs a third
   if (P.upper && !free && !mage && P.meter < 20 && lim('lowmana', 180)) { SFX.tick(); P.pop = Math.max(P.pop, 0.3); }
   if (G.char === 'b' && P.upper && !free && IN.shift && !IN.struck && P.meter <= 20.5 && P.meter + ch.drain * rdt > 20.5 && quakeWorth()) { P.meter = 20; if (bPound(true)) { IN.struck = true; G.linger = 0; IN.shift = false; } }   // the rage runs out in a quake
   P.meter = clamp(P.meter, 0, 100);
@@ -212,7 +212,7 @@ function reflect(b, a) {
 }
 function aDash(release) {
   if ((P.cd > 0 && !release) || P.dash || P.meter < 12) { if (P.meter < 12 && !P.dash) noMana(); return false; }
-  P.meter -= 12; P.cd = 0.12; IN.struck = !release; newStrike('blink');
+  P.meter -= 12; P.cd = 0.12; IN.struck = !release; newStrike('blink'); P.blinkGap = G.time - (P.blinkAt || -9); P.blinkAt = G.time;
   const a = Math.atan2(IN.wy - P.y, IN.wx - P.x), L = clamp(Math.hypot(IN.wx - P.x, IN.wy - P.y) + 0.8, 2.5, 7); P.ang = a;
   P.dash = { t: 0, dur: 0.11, dx: Math.cos(a), dy: Math.sin(a), L, done: 0, hit: new Set() };
   P.inv = Math.max(P.inv, 0.25); SFX.dash(); shake(0.15); kickCam(a, 0.35); punch(0.04); speedLines(P.x, P.y, 10, CH.a.col, 2.5, a + PI, 0.5);
@@ -297,6 +297,7 @@ function boomUpdate(dt) {
     b.vx = smooth(b.vx, dx / d * sp, 9, dt); b.vy = smooth(b.vy, dy / d * sp, 9, dt); b.x += b.vx * dt; b.y += b.vy * dt;
     if (d < 0.75 && P.alive) { const again = b.again; P.boom = null; P.meter = Math.min(100, P.meter + 2); SFX.catch(); P.pop = 0.4; if (again) { P.boomQ = -9; P.cd = 0; cThrow(); } return; }
   }
+  for (const o of G.bullets) if (o.own === 'e' && !o.dead && Math.abs(o.x - b.x) < 0.5 && Math.abs(o.y - b.y) < 0.5) { o.dead = true; sparks(o.x, o.y, 6, CH.c.col); if (lim('bcut', 120)) SFX.clang(); }   // the moon-blade cuts what it passes: arrows, the CAPS LORD's letters
   const vl = Math.hypot(b.vx, b.vy) || 1;
   for (const e of G.enemies) {
     if (e.dead) continue;
