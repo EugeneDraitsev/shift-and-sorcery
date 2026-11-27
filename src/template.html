@@ -286,7 +286,7 @@ body.touch .vol input{height:40px;width:min(150px,20vw)}body.touch .vol input::-
 body.touch #hLetter{font-size:34px}
 body.cardOn #hLeft{opacity:0}
 @media (orientation:portrait) and (max-height:600px){body.touch #hTitle{margin-top:0;top:calc(96px + var(--sat))}}
-#tShift .sub{position:absolute;left:0;right:0;bottom:16%;text-align:center;font-style:normal;font-size:11px;letter-spacing:.14em;opacity:.7;font-weight:800}
+#tShift .sub{position:absolute;left:0;right:0;bottom:16%;text-align:center;font-style:normal;font-size:11px;letter-spacing:.14em;font-weight:800;text-shadow:0 0 3px #06050a,0 0 6px #06050a}
 body.touch #hSpell.on.two{display:flex;flex-flow:row-reverse wrap-reverse;width:130px;gap:6px}body.touch #hSpell.on.two .sp{flex:0 0 62px;min-width:62px}
 /* phone pills: no prices (dimming says it), narrower, two columns hugging ⇧ */
 body.touch #hSpell .sp i{display:none}body.touch #hSpell .sp{min-width:62px;padding:0 10px}body.touch #hSpell.on.two .sp{min-width:62px}
@@ -300,6 +300,7 @@ html{font-synthesis-weight:none}
 .char .ds b,.foot .kc{font-style:normal;font-weight:700;font-variant:small-caps}#tomb b{font-weight:400}
 .ch .g{font-size:20px;line-height:1;width:1.4em}
 #pause .pp .kick{justify-self:center}
+@media (max-width:360px){#rStats{letter-spacing:0;font-size:12px}}#rStats{text-shadow:0 0 6px #06050a,0 0 2px #06050a}
 </style>
 </head>
 <body>

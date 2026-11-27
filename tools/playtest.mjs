@@ -152,7 +152,7 @@ window.BOT = (() => {
       const bEdge = tgt === boss ? Math.hypot(Math.max(0, Math.abs(P.x - boss.x) - boss.w / 2), Math.max(0, Math.abs(P.y - boss.y) - boss.h / 2)) : dT;
       if (ch === 'a' && bEdge < (tgt === boss ? 2.9 : 1.5)) { IN.fireP = true; IN.fire = true; }
       if (ch === 'b' && dT < 7.5) { IN.fireP = true; IN.fire = true; }
-      if (ch === 'c' && dT < 7) { IN.fire = true; if (!P.boom && P.cd <= 0) IN.fireP = true; }   // hold the click like a person: a click while the moon-blade is out calls it back
+      if (ch === 'c' && dT < 7 && !G.inc) { IN.fire = true; if (!P.boom && P.cd <= 0) IN.fireP = true; }   // no click while the pen is up (a click casts at once, as a tap)   // hold the click like a person: a click while the moon-blade is out calls it back
     }
     // SHIFT
     const mana = P.meter, capsOn = G.capsOn;
@@ -167,7 +167,7 @@ window.BOT = (() => {
       if (ch === 'a') { if (newApi()) { if (B.shT > 0.12) shift(false); } else { if (B.shT > 0.05 && B.shT < 0.1) { IN.fireP = true; } if (B.shT > 0.18) shift(false); } }
       else if (ch === 'b') { if ((near(3.2) >= 1 && B.shT > 0.25) || B.shT > 1.4 || mana < 18 || (boss && Math.hypot(P.x - boss.x, P.y - boss.y) < 4.2)) { if (!newApi()) IN.fireP = true; shift(false); } else if (tgt && tgt !== boss) moveTo(tgt.x, tgt.y); }
       else if (ch === 'c') {
-        if (newApi()) { const w = S.chargeWord && S.chargeWord(), I = G.inc; if (w === hold || (I && I.t > 3.2) || (!I && B.shT > 1.5) || (hold === 'ZAP' && I && I.t > 0.5 && !w)) shift(false); }   // judge by the pen's own clock (it may open late, after a cooldown)
+        if (newApi()) { const w = S.chargeWord && S.chargeWord(), I = G.inc; if ((w === hold && I && I.t >= 0.25) || (I && I.t > 3.2) || (!I && B.shT > 1.5) || (hold === 'ZAP' && I && I.t > 0.5 && !w)) shift(false); }   // judge by the pen's own clock (it may open late, after a cooldown)
         else shift(false);
       }
       return;
