@@ -303,14 +303,14 @@ const ELCOL = { fire: '#ff9a3a', ice: '#7fe0ff', storm: '#b4c0ff', stone: '#d8c4
 function placeMsg(force) {
   const el = $('hMsg'); if (!el.textContent) return;
   const tpp = (G.cam.zoom || 60) * innerHeight / Math.max(1, R.H), hy = (1 - worldToUV(P.x, P.y)[1]) * innerHeight, B = G.boss && !G.boss.dead && !G.boss.gone ? G.boss : null;
-  const m = clamp(1.7 * tpp, 26, 60), bx = B ? worldToUV(B.x, B.y)[0] * innerWidth : 0, bw = B ? ((B.w / 2 + 0.8) * (1 + B.z * 0.05)) * tpp : 0, by0 = B ? (1 - worldToUV(B.x, B.y - B.z * 0.55)[1]) * innerHeight : 0, bh0 = B ? ((B.h / 2 + 0.8) * (1 + B.z * 0.05) + 0.2) * tpp : 0, sl = B && B.z > 0.5 && B.atk && B.atk.k === 'slam' ? B.atk : null, byL = sl ? (1 - worldToUV(sl.tx, sl.ty)[1]) * innerHeight : 0, bhL = B ? (B.h / 2 + 1) * tpp : 0, bTop = sl ? Math.min(by0 - bh0, byL - bhL) : by0 - bh0, bBot = sl ? Math.max(by0 + bh0, byL + bhL) : by0 + bh0, by = (bTop + bBot) / 2, bh = (bBot - bTop) / 2;   // mid-slam: from where he is to where he lands
+  const m = clamp(1.7 * tpp, 26, 60), bx = B ? worldToUV(B.x, B.y)[0] * innerWidth : 0, bw = B ? ((B.w / 2 + 0.8) * (1 + B.z * 0.05)) * tpp : 0, by0 = B ? (1 - worldToUV(B.x, B.y - B.z * 0.55)[1]) * innerHeight : 0, bh0 = B ? ((B.h / 2 + 0.7) * (1 + B.z * 0.05) + 0.1) * tpp : 0, sl = B && B.z > 0.5 && B.atk && B.atk.k === 'slam' ? B.atk : null, byL = sl ? (1 - worldToUV(sl.tx, sl.ty)[1]) * innerHeight : 0, bhL = B ? (B.h / 2 + 0.5) * tpp : 0, bTop = sl ? Math.min(by0 - bh0, byL - bhL) : by0 - bh0, bBot = sl ? Math.max(by0 + bh0, byL + bhL) : by0 + bh0, by = (bTop + bBot) / 2, bh = (bBot - bTop) / 2;   // mid-slam: from where he is to where he lands
   const box = () => { const r = el.getBoundingClientRect(), c = (r.top + r.bottom) / 2, h = el.offsetHeight / 2, cx = (r.left + r.right) / 2, w = el.offsetWidth / 2; return { top: c - h, bottom: c + h, c, left: cx - w, right: cx + w }; };   // the layout box: the slam-in scale does not count
   const T = IN.touch ? ['tShift', 'tRoll'].map(id => $(id).getBoundingClientRect()).filter(q => q.width) : [], U = [];   // hard: the thumb buttons; soft: the move thumb, the word list
   if (IN.touch) {   // the move thumb and the Conjurer's word list are in the way too
     const sr = STICK_R(), mv = PAD.move; if (mv) U.push({ left: mv.x0 - sr, right: mv.x0 + sr, top: mv.y0 - sr, bottom: mv.y0 + sr, width: 1 }); else if (innerWidth > innerHeight) U.push({ left: 0, right: innerWidth * 0.36, top: innerHeight * 0.6, bottom: innerHeight, width: 1 }); else U.push({ left: 0, right: innerWidth * 0.5, top: innerHeight * 0.55, bottom: innerHeight, width: 1 });
     const sp = $('hSpell'); if (sp.classList.contains('on') && +getComputedStyle(sp).opacity > 0.05) { const q = sp.getBoundingClientRect(); if (q.width) U.push(q); }
   }
-  const okH = (r, g) => !P.alive || hy < r.top - m + g || hy > r.bottom + m - g, okB = r => !B || by + bh < r.top || by - bh > r.bottom || bx + bw < r.left || bx - bw > r.right, free = (r, L, g = 4) => L.every(q => r.bottom < q.top - g || r.top > q.bottom + g || r.right < q.left - g || r.left > q.right + g), okT = r => free(r, T, 8), okU = r => free(r, U);
+  const okH = (r, g) => !P.alive || hy < r.top - m + g || hy > r.bottom + m - g, BX = !B ? [] : sl ? [[bx, by0, bw, bh0], [worldToUV(sl.tx, sl.ty)[0] * innerWidth, byL, bw, bhL]] : [[bx, by, bw, bh]], clr = (r, q) => q[1] + q[3] < r.top || q[1] - q[3] > r.bottom || q[0] + q[2] < r.left || q[0] - q[2] > r.right, okB = r => BX.every(q => clr(r, q)), okAir = r => !B || clr(r, BX[0]), free = (r, L, g = 4) => L.every(q => r.bottom < q.top - g || r.top > q.bottom + g || r.right < q.left - g || r.left > q.right + g), okT = r => free(r, T, 8), okU = r => free(r, U);
   const cur = el.style.top, curL = el.style.left, S = innerHeight < 420 ? ['', '62%', '38%', '72%', '28%', '50%', '80%'] : ['', '62%', '38%', '80%', '28%', '50%', '72%'];
   const measure = () => {
     const M = []; el.style.left = ''; for (const s of S) { el.style.top = s; M.push({ s, dx: 0, r: box() }); }
@@ -321,12 +321,15 @@ function placeMsg(force) {
   const pick = f => M.find(o => f(o.r)), far = f => { let best = null, bd = -1; for (const o of M) if (f(o.r) && Math.abs(o.r.c - hy) > bd) { bd = Math.abs(o.r.c - hy); best = o; } return best; };
   const all = r => okH(r, 0) && okB(r) && okT(r) && okU(r);
   if (!force) { const r = box(), th = pick(r => okH(r, 0) && okB(r) && okT(r)); if (okH(r, 6) && okB(r) && (okT(r) || !th)) return; }   // placed: only the hero, the boss or a button moves it, never a thumb landing; a little slack so a hero walking along the edge does not make it hop
-  if (IN.touch && !pick(all) && el.textContent.includes(' · ') && !el.textContent.includes('\n')) {   // a long one-liner fits nowhere clear of the thumbs: try it as two lines
-    const t0 = el.textContent, w0 = el.style.width, i = t0.indexOf(' · '); el.textContent = t0.slice(0, i) + '\n' + t0.slice(i + 3);
+  if (IN.touch && !pick(all) && el.textContent.length >= 16 && el.textContent.includes(' ') && !el.textContent.includes('\n')) {   // a long one-liner fits nowhere clear of the thumbs: try it as two lines
+    const t0 = el.textContent, w0 = el.style.width; let i = t0.indexOf(' · '), k = 3; if (i < 0) { k = 1; for (let j = t0.indexOf(' '); j >= 0; j = t0.indexOf(' ', j + 1)) if (i < 0 || Math.abs(j - t0.length / 2) < Math.abs(i - t0.length / 2)) i = j; } el.textContent = t0.slice(0, i) + '\n' + t0.slice(i + k);
     const rg = document.createRange(); rg.selectNodeContents(el); const sc = el.getBoundingClientRect().width / Math.max(1, el.offsetWidth) || 1, w = Math.max(...[...rg.getClientRects()].map(q => q.width)); if (w > 0) el.style.width = Math.ceil(w / sc + 2) + 'px';
-    M = measure(); if (!pick(all)) { el.textContent = t0; el.style.width = w0; M = measure(); }
+    M = measure(); if (!pick(all) && !pick(r => okH(r, 0) && okB(r) && okT(r))) { el.textContent = t0; el.style.width = w0; M = measure(); }
   }
-  const o = pick(all) || pick(r => okH(r, 0) && okB(r) && okT(r)) || (B && far(r => okB(r) && okT(r))) || pick(r => okH(r, 0) && okB(r)) || (B && far(okB));
+  const ov = (r, q) => Math.max(0, Math.min(r.right, q[0] + q[2]) - Math.max(r.left, q[0] - q[2])) * Math.max(0, Math.min(r.bottom, q[1] + q[3]) - Math.max(r.top, q[1] - q[3]));
+  const cost = r => BX.reduce((a, q, i) => a + ov(r, q) * (i ? 1 : 3), 0) + (okH(r, 0) ? 0 : 2e4) + (okT(r) ? 0 : 1.5e4);   // nothing is clear: the least of evils — his body worst, then the hero, the buttons, his landing spot
+  const least = () => { let best = null, bc = 1e18; for (const o of M) { const c = cost(o.r); if (c < bc) { bc = c; best = o; } } return best; };
+  const o = pick(all) || pick(r => okH(r, 0) && okB(r) && okT(r)) || (B && far(r => okB(r) && okT(r))) || pick(r => okH(r, 0) && okB(r)) || (B && least());
   if (o) { el.style.top = o.s; el.style.left = o.dx ? `calc(50% + ${Math.round(o.dx)}px)` : ''; } else el.style.top = cur || '';
 }
 function hudUpdate(rdt) {
