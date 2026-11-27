@@ -44,7 +44,8 @@ function playerUpdate(rdt) {
   if (IN.mvx || IN.mvy) { ix = IN.mvx; iy = IN.mvy; }   // the touch stick is analog
   let il = Math.hypot(ix, iy); if (il > 1) { ix /= il; iy /= il; il = 1; }
   if (IN.rollP && P.rollCd <= 0 && !P.dash && !P.bite) {
-    P.roll = 0.24; P.rollCd = 0.5; const a = il > 0.1 ? Math.atan2(iy, ix) : P.ang; P.rdx = Math.cos(a); P.rdy = Math.sin(a); P.inv = Math.max(P.inv, G.shocks.length ? 0.34 : 0.27); SFX.roll(); dust(P.x, P.y, 5);
+    P.roll = 0.24; P.rollCd = G.shocks.length ? 0.34 : 0.5;   // a ring is out: the roll is back as soon as its i-frames end
+    const a = il > 0.1 ? Math.atan2(iy, ix) : P.ang; P.rdx = Math.cos(a); P.rdy = Math.sin(a); P.inv = Math.max(P.inv, G.shocks.length ? 0.34 : 0.27); SFX.roll(); dust(P.x, P.y, 5);
     after(P.x, P.y, sAct(P.upper ? G.char.toUpperCase() : G.char), lerp(2.3, ch.upSize, P.up), 0, ch.col, 0.22);
   }
   P.r = (G.char === 'b' && P.upper) ? 0.62 : ch.r;
@@ -295,7 +296,7 @@ function boomUpdate(dt) {
     if (e.dead) continue;
     const hitIt = e.kind === 'boss' ? bossNear(e, b.x, b.y, 0.4) : dist(b.x, b.y, e.x, e.y) < b.r + e.r;
     if (!hitIt) continue; const last = b.hit.get(e); if (last !== undefined && b.t - last < 0.3) continue;
-    b.hit.set(e, b.t); hitEnemy(e, e.kind === 'boss' ? 1.6 : 1, 'boom', b.vx / vl, b.vy / vl, { power: 7 });   // the moon-blade bites the CAPS LORD harder: her fight should not run twice as long
+    b.hit.set(e, b.t); hitEnemy(e, e.kind === 'boss' ? 1.8 : 1, 'boom', b.vx / vl, b.vy / vl, { power: 7 });   // the moon-blade bites the CAPS LORD harder: her fight should not run twice as long
   }
   for (const bl of G.bullets) if (bl.own === 'e' && dist(bl.x, bl.y, b.x, b.y) < 0.45) { bl.dead = true; sparks(bl.x, bl.y, 3); SFX.ping(); }
   for (const br of G.barrels) if (br.alive && dist(br.x, br.y, b.x, b.y) < 0.6) barrelBoom(br, 0.05);
