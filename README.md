@@ -78,22 +78,19 @@ python3 build.py        # bundles src/*.js + fonts into dist/index.html, copies 
 To put the game on itch.io, zip the contents of `dist/` (`index.html` and the `music` folder).
 
 ## Music
-Eleven tracks, the main menu and one per chapter: dungeon synth, dark and slow, all in one family of modes and all
-built around the same step (the menu hook's d up to a). Each is a [Strudel](https://strudel.cc) sketch in
-`music/strudel/`; [music/README.md](music/README.md) has a link that opens each of them in the Strudel editor.
+Eleven chiptune tracks, the main menu and one per chapter, all built around the same step (the menu hook's d up to a)
+and synthesized entirely from code with no samples. See [music/README.md](music/README.md) for the full track list.
 
-- `music/tools/mix.mjs` balances and renders them, using strudel.cc's own engine in a headless Chrome: it measures every
-  layer of a sketch on its own, scales its gain to the level its role should have (kick, bass, lead, pad...), sets the
-  master volume so the loudest bar peaks at -1 dBFS, and with `--export` writes `music/audio/NN-name.ogg`. It renders
-  a track's second pass, so reverb tails wrap around the loop point. It needs `@strudel/transpiler` and
-  `playwright-core` installed somewhere (`npm i @strudel/transpiler playwright-core` in a scratch folder, pass that
-  folder as the first argument), Chrome, and `ffmpeg`.
+- `music/chip/` holds the zero-dependency multi-chip DSP tracker (`engine.mjs`, `render.mjs`) used for Chapters V and X
+  (NES 2A03 pulse duty macros & triangle, Konami VRC6 sawtooth, YM2612-style 2-op FM bass/bells/organ, 15-bit LFSR drums,
+  and 60 Hz hardware arpeggios). Run `node music/chip/render.mjs` (needs only Node + `ffmpeg`) to render `music/chip/NN-*.mjs`
+  to `music/audio/NN-*.ogg`.
+- `music/strudel/` holds the [Strudel](https://strudel.cc) sketches for the remaining tracks; `music/tools/mix.mjs` balances
+  and renders them via strudel.cc in headless Chrome (needs `@strudel/transpiler`, `playwright-core`, Chrome, and `ffmpeg`).
 - The game loops the `.ogg` of the current chapter through the same filter, drive and volume as before: the music still
   muffles on pause and on death, opens up when you go CAPITAL, and slows down like a tape whenever time does. The old
   step sequencer and its patterns (`src/01_audio.js`, `M_(...)` in `src/04_levels.js`) stay as the fallback for when a
   file cannot be loaded.
-- The instruments are samples that ship with Strudel: VCSL (CC0), General MIDI soundfonts (FluidR3_GM and others),
-  the TR-808 and TR-909 drum machines, and a few of the Dirt-Samples (crows, wind, insects).
 
 ## Deploy
 Cloudflare Pages, https://shift-and-sorcery.pages.dev:
