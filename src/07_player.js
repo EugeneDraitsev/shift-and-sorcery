@@ -169,7 +169,7 @@ function pushOut(e) {
 }
 function attack() {
   const c = G.char, up = P.upper;
-  if (c === 'a') { if (!up) aSlash(); else if (IN.fireP && !(G.capsOn && G.L.boss)) aDash(false); else if (IN.fireP && lim('capsHint', 600)) { for (const id of ['hCaps', 'tShift']) { const el = $(id); if (el) { el.classList.remove('ping'); void el.offsetWidth; el.classList.add('ping'); } } if ($('hCaps').style.display === 'none') banner('hold ⇧, then slash', [0.35, 1, 0.55, 1], 1.2); } }   // the CAPS line itself pings: no copy of it
+  if (c === 'a') { if (!up) aSlash(); else if (IN.fireP && !(G.capsOn && G.L.boss)) aDash(false); else if (IN.fireP && lim('capsHint', 600)) { for (const id of ['hCaps', 'tShift']) { const el = $(id); if (el) { el.classList.remove('ping'); void el.offsetWidth; el.classList.add('ping'); } } if ($('hCaps').style.display === 'none') banner('hold ⇧, then slash', [0.35, 1, 0.55, 1], 1.2); SFX.tick(); popup(P.x, P.y - 1.4, '⇧', [0.35, 1, 0.55]); } }   // the CAPS line itself pings: no copy of it
   else if (c === 'b') { if (!up) bShotgun(); else if (IN.fireP) bPound(false); }
   else { if (!up || !G.capsOn) cThrow(); else if (IN.fireP) cBite(); }   // the maw bites only while CAPS LOCK holds her CAPITAL
 }
@@ -270,7 +270,7 @@ function bCrush() {
 }
 // --- c
 function cThrow() {
-  if (P.boom) { if (!P.boom.again) { P.boom.again = true; SFX.ui(); P.pop = Math.max(P.pop, 0.15); } else if (!IN.touch && P.boom.out && P.boom.t >= 0.25) { P.boom.out = false; P.boom.t = Math.max(P.boom.t, 0.3); SFX.ui(); } return; }   // a click while it flies: throw again on the catch; a second one (desktop) calls it back   // a click / tap while it flies out throws again the moment it is caught; a later one calls it back
+  if (P.boom) { if (!P.boom.again) { P.boom.again = true; P.boom.againT = G.time; SFX.ui(); P.pop = Math.max(P.pop, 0.15); } else if (!IN.touch && P.boom.out && P.boom.t >= 0.25 && G.time - P.boom.againT >= 0.18 && Math.hypot(IN.wx - P.x, IN.wy - P.y) < Math.hypot(P.boom.x - P.x, P.boom.y - P.y)) { P.boom.out = false; P.boom.t = Math.max(P.boom.t, 0.3); SFX.ui(); } return; }   // a click while it flies: throw again on the catch; a second one (desktop) calls it back   // a click / tap while it flies out throws again the moment it is caught; a later one calls it back
   if (P.cd > 0) return; P.cd = 0.12; const a = P.ang;
   P.boom = { x: P.x + Math.cos(a) * 0.5, y: P.y + Math.sin(a) * 0.5, vx: Math.cos(a) * 21, vy: Math.sin(a) * 21, out: true, t: 0, spin: 0, r: 0.32, hit: new Map() };
   SFX.throw(); kickCam(a, 0.1);
@@ -386,5 +386,5 @@ function playerDraw() {
   else if (G.char === 'b' && !P.upper && P.cd < 0.25) gspr(1, sAct('¥'), wx, wy, 0.9, a + PI / 2, [0.85, 0.8, 0.72], 1, dk, 1, 0.3);
   else if (G.char === 'c' && !(P.upper && G.capsOn) && !P.boom) gspr(1, sAct(')'), wx, wy, 0.95, a, ch.col, 1, dk, 1, 0.8);
   else if (G.char === 'c' && P.upper && G.capsOn) { gspr(1, sAct('<'), P.x + Math.cos(a) * 1.15, P.y + Math.sin(a) * 1.15, 1.1, a + PI, ch.col, 0.9, dk, 0.8, 1); if (P.mouth > 0) text(2, '' + P.mouth, P.x, P.y - 1.6, 0.6, 0, 'act', YEL, 1, dk, 1, { glow: 0.6 }); }
-  if (P.boom) { const b = P.boom; gspr(1, sAct(')'), b.x, b.y, 1.4, b.spin, ch.col, 1, dk, 1, 1.1); after(b.x, b.y, sAct(')'), 1.2, b.spin - 0.6, ch.col, 0.12); }
+  if (P.boom) { const b = P.boom; if (b.again) gspr(1, SLOT.SOFT, b.x, b.y, 2.2, 0, [1, 1, 0.8], 0.35, dk, 0, 1);   /* a throw is queued: it glows */ gspr(1, sAct(')'), b.x, b.y, 1.4, b.spin, ch.col, 1, dk, 1, 1.1); after(b.x, b.y, sAct(')'), 1.2, b.spin - 0.6, ch.col, 0.12); }
 }
