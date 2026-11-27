@@ -160,7 +160,7 @@ function openExit() {
 function levelComplete() {
   G.state = 'results'; G.inc = null; G.resAt = G.time; padReset();
   // par: 10 s plus 2.4 s a foe; every second under par is worth 40, every second over costs 40. Combos are where the points are.
-  const par = (10 + G.total * 2.4) * ({ a: 1, b: 1.35, c: 1.2 }[G.char] || 1) * ((G.L.parK || {})[G.char] || 1), tb = Math.round((par - G.lt) * 40), final = Math.max(0, G.score + tb);
+  const par = (10 + G.total * 2.4) * ({ a: 1, b: 1.35, c: 1.05 }[G.char] || 1) * ((G.L.parK || {})[G.char] || 1), tb = Math.round((par - G.lt) * 40), final = Math.max(0, G.score + tb);
   const ratio = final / Math.max(1, G.total * 300);
   const gk = (G.L.gk || 1) * ({ a: 1, b: 0.95, c: 1 }[G.char] || 1), grade = ratio >= 2.6 * gk ? 'S' : ratio >= 1.8 * gk ? 'A' : ratio >= 1.2 * gk ? 'B' : ratio >= 0.7 * gk ? 'C' : 'D';   // gk: how many combos a chapter allows
   $('rTitle').textContent = G.L.num + ' · ' + G.L.name.toLowerCase();

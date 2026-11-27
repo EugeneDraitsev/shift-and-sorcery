@@ -21,7 +21,7 @@ const LEVELS = [
     narr: 'Under the mountain the dwarves forged runes. The horde took the forge and now it forges jellies.',
     teach: '⇧ reverses every belt: feed them to the grinders',
     music: M_(124, 52, 'min', [0, 0, 5, 6], 'x..x..x.x..x..x.', '....x.......x..x', 'x.x.x.x.x.x.x.x.', 'x..x..x.x..x..xO', '0.0.2.0.1.0.2.3.', { lp: 1900, wave: 'square' }) },
-  { name: 'THE ARCANE WARDS', num: 'V', mech: 'CASE WARDS', style: 4, void: 4, parK: { b: 1.4 }, amb: [0.26, 0.22, 0.34], runes: true,
+  { name: 'THE ARCANE WARDS', num: 'V', mech: 'CASE WARDS', style: 4, void: 4, parK: { b: 1.6 }, amb: [0.26, 0.22, 0.34], runes: true,
     pal: { paper: '#08060e', ink: '#020104', fa: '#a898d8', fb: '#5a4a8a', wall: '#140f24', wallInk: '#9a7ae8', acc: '#c86aff', acc2: '#5fe3a0', sh: '#5fe3a0', va: '#8a5ae8', vb: '#3a2a7a', lamp: '#c8a8ff', door: '#5a4a8a' },
     narr: 'The archmage built wards that answer to case: lowercase stones and UPPERCASE stones. Never both. The archmage is no longer with us.',
     teach: 'hold ⇧: [abc] turns to air, [ABC] to stone · a ward squishes what stands in it',

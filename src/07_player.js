@@ -237,7 +237,7 @@ function bShotgun() {
   SFX.hurl(); kickCam(a, 0.25); shake(0.15); noise(P.x, P.y, 8); slashFx(P.x, P.y, a, 1.3, CH.b.col, P.swingDir *= -1, 0.14);
 }
 function bPound(release) {
-  if ((P.cd > 0 && !release) || P.meter < 20) { if (release || P.cd <= 0) noMana(); return false; } P.cd = 0.8; P.meter -= 20; IN.struck = !release; newStrike(); const R_ = QUAKE_R;
+  if ((P.cd > 0 && !release) || P.meter < 20) { if (release || P.cd <= 0) noMana(); return false; } P.cd = 0.8; P.meter -= 20; IN.struck = !release; newStrike('pound'); const R_ = QUAKE_R;
   for (const e of G.enemies) {
     if (e.dead) continue;
     if (e.kind === 'boss') { if (bossNear(e, P.x, P.y, R_)) hitEnemy(e, 3, 'pound', 0, 0); continue; }

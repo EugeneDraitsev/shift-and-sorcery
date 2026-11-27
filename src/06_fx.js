@@ -101,7 +101,7 @@ function burst(x, y, txt, size = 1, c1 = YEL, c2 = WHT, o = {}) {
 function figBurst(x, y, txt, cell = 0.26, cA = YEL, cB = RED4, life = 1.1, depth = 2) { G.fxs.push({ k: 'fig', x, y, txt, cell, cA, cB, t: 0, life, depth }); }
 function ring(x, y, r1, th, col, life = 0.4, o = {}) { G.fxs.push({ k: 'ring', x, y, t: 0, life, r1, th, col, chars: o.chars || ['o', '*', '·', '*'], low: o.low }); }
 // a let-go that does nothing says so, quietly
-function newStrike() { G.strike = { id: (G.strike ? G.strike.id : 0) + 1, t: G.time }; G.zapRef = 0; }
+function newStrike(kind) { G.strike = { id: (G.strike ? G.strike.id : 0) + 1, t: G.time, kind }; G.zapRef = 0; }
 function standDown() { ring(P.x, P.y, 1.2, 0.1, [0.6, 0.6, 0.7, 1], 0.25, { chars: ['·'] }); SFX.tick(); P.quiet = 1; }
 function popup(x, y, txt, col = [1, 0.85, 0.35]) { const hw = txt.length * 0.13 * Math.max(0.55, minText(12)) / 0.55 + 0.2; y = unstack(x, offHero(x, y, hw, 0.3), hw); G.fxs.push({ k: 'pop', hw, hh: 0.3, x, y, t: 0, life: 0.9, txt, col }); }   // never on top of the hero
 function bubble(e, txt, col = WHT, life = 0.9) { G.fxs.push({ k: 'bub', e, x: e.x, y: e.y, t: 0, life, txt, col }); }
@@ -146,7 +146,11 @@ function glyphLine(l, x, y, x2, y2, col, a, size, style, seed, glow = 0.8) {
 }
 function fxDraw() {
   const ink = G.L.P.c.Ink;
-  for (const f of G.fxs) {
+  for (const f of G.fxs) if (f.k !== 'pop') fxDraw1(f, ink);
+  for (const f of G.fxs) if (f.k === 'pop') fxDraw1(f, ink);   // score popups on top of everything
+}
+function fxDraw1(f, ink) {
+  {
     const k = f.t / f.life;
     if (f.k === 'burst') {
       const sA = f.t < 0.08 ? outBack(f.t / 0.08) : k > 0.75 ? Math.max(0, 1 - (k - 0.75) / 0.25) : 1;
@@ -180,7 +184,7 @@ function fxDraw() {
     } else if (f.k === 'aft') {
       spr(1, f.x, f.y, f.size, f.size, f.rot, f.slot, f.col, (1 - k) * 0.5, ink, (1 - k) * 0.3, 0.6);
     } else if (f.k === 'pop') {
-      text(2, f.txt, f.x, f.y - k * 1.2, Math.max(0.55, minText(12)), 0, 'act', f.col, 1 - k * k, [0, 0, 0], 1 - k * k, { pop: f.n > 1 ? f.t * 2.5 : f.t, glow: 0.4 });
+      const big = Math.min(1.6, 1 + 0.15 * ((f.n || 1) - 1)), fl = f.mt !== undefined && G.time - f.mt < 0.08; text(2, f.txt, f.x, f.y - k * 1.2, Math.max(0.55, minText(12)) * big, 0, 'act', fl ? [1, 1, 1] : f.col, 1 - k * k, [0, 0, 0], 1 - k * k, { pop: f.n > 1 ? f.t * 2.5 : f.t, glow: fl ? 1.2 : 0.4 });
     } else if (f.k === 'bub') {
       const s = f.t < 0.12 ? outBack(f.t / 0.12) : k > 0.8 ? (1 - (k - 0.8) / 0.2) : 1, by = f.y - 1.05 - Math.abs(Math.sin(f.t * 10)) * 0.12;
       gspr(2, sAct(f.txt[0]), f.x, by, 1.25 * s, 0, f.col, 1, [0, 0, 0], 1, 1);

@@ -62,21 +62,22 @@ function incClose(cast) {
   if (P.upper && !G.capsOn) G.linger = G.L.mech === 'WRAITHS' ? 1.5 : cast ? AFTERCAST : 0;   // among wraiths she keeps her CAPITAL sight a moment, cast or not   // after a spell she stays CAPITAL for a moment while it lands (longer among wraiths, so she can see them)
 }
 function incCancel() { if (!G.inc) return; const paid = !!G.inc.done && G.inc.t > 0.25; incClose(false); SFX.fizzle(); if (paid) P.meter = Math.max(0, P.meter - 5); P.upCd = 0.6; }   // putting the pen down costs a little once a word is written
-function fizzle(txt) { burst(P.x, P.y - 1.8, txt, 0.55, [0.7, 0.7, 0.8, 1], WHT, { dy: 0.4 }); SFX.fizzle(); }
+function fizzle(txt) { const atAim = txt === 'no target'; burst(atAim ? IN.wx : P.x, atAim ? IN.wy - 1 : P.y - 1.8, txt, atAim ? 0.8 : 0.55, atAim ? [1, 0.45, 0.4, 1] : [0.7, 0.7, 0.8, 1], WHT, { dy: 0.4 }); if (atAim) G.fxs[G.fxs.length - 1].t = 0.1; SFX.fizzle(); }
 function incCast() {
   const I = G.inc; if (!I) return false;
   if (I.dry && !I.done && P.meter < bookMin()) { incClose(false); standDown(); return false; }   // a dry pen just goes down
   const S = chargeSpell();
   if (!S) { incClose(false); fizzle('NO MANA'); return false; }
   if (!spellTargets(S)) { incClose(false); standDown(); return false; }   // nothing the spell would touch: the pen goes down for free
-  incClose(true); P.upCd = IN.shift ? 0.25 : I.t < 0.25 && !I.done ? 0.35 : 0.6; newStrike();
+  incClose(true); P.upCd = IN.shift ? 0.25 : I.t < 0.25 && !I.done ? 0.2 : 0.6; newStrike();
   P.meter -= S.cost;
   const D = ELEMDEF[S.el], word = S.w, ang = Math.atan2(IN.wy - P.y, IN.wx - P.x), col = CH[G.char].col;
   G.casts++; G.lastWord = word; G.castT = 1.4; if (!G.tutCast) { G.tutCast = true; store.set('tutCast', true); }
   const kk = clamp(S.cost / 30, 0.45, 1.4); hitstop(0.06 * kk); shake(0.4 * kk); aberr(10 * kk); punch(0.08 * kk); kickCam(ang + PI, 0.3 * kk); flash(0.08 * kk, D.col2); ripple(['inferno', 'frost'].includes(S.fx) ? P.x : IN.wx, ['inferno', 'frost'].includes(S.fx) ? P.y : IN.wy, 0.035); shoveNova();
   ring(P.x, P.y, 2.8, 0.3, [...D.col, 1], 0.35, { chars: [word[0], '·', '*', '·'] });
   if (!['inferno', 'frost'].includes(S.fx)) beam(P.x, P.y, IN.wx, IN.wy, 0.5, [...D.col2, 1], [...D.col, 1], 0.25, 1, 'dot');
-  figBurst(P.x - Math.cos(ang) * 1.2, Math.sin(ang) < -0.5 ? P.y + 3.4 : P.y - 3.2, word, 0.22 + 0.025 * S.cost / 5, [1, 1, 0.85], D.col, S.cost < 20 ? 0.6 : 1.2, 4);
+  const camTop = G.cam.y - R.H / 2 / (G.cam.zoom || 60), tpp = (G.cam.zoom || 60) * innerHeight / Math.max(1, R.H), lowW = P.y - 5 < camTop + (IN.touch ? (innerHeight > innerWidth ? 150 : 90) : 70) / tpp;
+  figBurst(lowW && Math.sin(ang) >= -0.5 ? P.x + (IN.wx < P.x ? 3.6 : -3.6) : P.x - Math.cos(ang) * 1.2, Math.sin(ang) < -0.5 ? P.y + 3.4 : lowW ? P.y : P.y - 3.2, word, 0.22 + 0.025 * S.cost / 5, [1, 1, 0.85], D.col, S.cost < 20 ? 0.6 : 1.2, 4);
   speedLines(P.x, P.y, 14, D.col2, 3.2);
   SFX.cast(word.length); SFX.power(1); noise(P.x, P.y, 9);
   if (!G.grim[word]) { G.grim[word] = 1; store.set('grim', G.grim); G.score += 500; popup(P.x, P.y - 2.2, 'NEW +500', [1, 0.9, 0.5]); }
@@ -131,7 +132,7 @@ const SPELL_FX = {
     SFX.fall();
   },
   frost(c) {
-    flash(0.12, [0.7, 0.9, 1]); shake(0.4); G.inv = 0.35; ring(P.x, P.y, FROST_R, 0.4, [0.6, 0.9, 1, 1], 0.7, { chars: ['*', '+', '·', 'x'] }); SFX.rune('ice');
+    flash(0.12, [0.7, 0.9, 1]); shake(0.08); G.inv = 0.35; ring(P.x, P.y, FROST_R, 0.4, [0.6, 0.9, 1, 1], 0.7, { chars: ['*', '+', '·', 'x'] }); SFX.rune('ice');
     for (const e of G.enemies) {
       if (e.dead || e.gone || dist(e.x, e.y, P.x, P.y) > FROST_R || (e.kind !== 'boss' && !los(P.x, P.y, e.x, e.y))) continue;   // only what she can see
       if (e.kind === 'boss') hitEnemy(e, 3, 'ice', 0, 0); else if (e.kind === 'ghost') { if (e.vis) hitEnemy(e, 2, 'ice', 0, 0); }
@@ -210,17 +211,17 @@ function spellPreview() {
 }
 // the pen over her head: the armed word big and burning, the next one being written beside it, ghost-letters still to come
 function chargeDraw() {
-  const I = G.inc, book = bookNow(), dk = [0, 0, 0], S = I.done, camTop = G.cam.y - R.H / 2 / (G.cam.zoom || 60), tpp = (G.cam.zoom || 60) * innerHeight / Math.max(1, R.H), hudT = (IN.touch ? (innerHeight > innerWidth ? 150 : 90) : 70) / tpp, low = P.y - 6 < camTop + hudT, y0 = low ? P.y + 3.4 : P.y - 3.8;
+  const I = G.inc, book = bookNow(), dk = [0, 0, 0], S = I.done, camTop = G.cam.y - R.H / 2 / (G.cam.zoom || 60), tpp = (G.cam.zoom || 60) * innerHeight / Math.max(1, R.H), hudT = (IN.touch ? (innerHeight > innerWidth ? 150 : 90) : 70) / tpp, low = P.y - 6 < camTop + hudT, y0 = low ? P.y + 3.4 : P.y - 3.8, aa = Math.atan2(IN.wy - P.y, IN.wx - P.x), side = low && Math.sin(aa) > 0.5 ? -Math.sign(Math.cos(aa) || 1) * 3 : 0;
   const fresh = S ? clamp((G.time - I.wt) / 0.3, 0, 1) : 1;
-  if (S && I.idle) { text(2, S.w, P.x, y0, 0.9, 0, 'act', [0.6, 0.6, 0.65], 0.4, dk, 0.3); return; }   // out of breath: the word greys out
+  if (S && I.idle) { text(2, S.w, P.x + side, y0, 0.9, 0, 'act', [0.6, 0.6, 0.65], 0.4, dk, 0.3); return; }   // out of breath: the word greys out
   if (S) {
     const D = ELEMDEF[S.el], cell = 0.34 * (1 + (1 - outBack(fresh)) * 0.6 + 0.03 * Math.sin(G.time * 14));
-    spr(2, P.x, y0, S.w.length * 1.6, 3, 0, SLOT.SOFT, dk, 0.6, dk, 0, 0);   // a dark plate, so the word reads over anything
-    figText(2, S.w, P.x, y0, cell, Math.sin(G.time * 3) * 0.03, (r, i) => mix3(D.col2, D.col, r * 0.6), 1, { jit: 0.02, t: G.time, glow: 1.2, depth: 2 });
+    spr(2, P.x + side, y0, S.w.length * 1.6, 3, 0, SLOT.SOFT, dk, 0.6, dk, 0, 0);   // a dark plate, so the word reads over anything
+    figText(2, S.w, P.x + side, y0, cell, Math.sin(G.time * 3) * 0.03, (r, i) => mix3(D.col2, D.col, r * 0.6), 1, { jit: 0.02, t: G.time, glow: 1.2, depth: 2 });
   }
   const s = book[I.k];
   if (s) {
-    const D = ELEMDEF[s.el], poor = P.meter < s.cost, txt = s.w, x0 = P.x - (txt.length - 1) * 0.42, yy = S ? (low ? y0 + 2 : y0 - 2) : y0;
+    const D = ELEMDEF[s.el], poor = P.meter < s.cost, txt = s.w, x0 = P.x - (txt.length - 1) * 0.42 + side, yy = S ? (low ? y0 + 2 : y0 - 2) : y0;
     for (let i = 0; i < txt.length; i++) {
       const on = !poor && i < I.li, x = x0 + i * 0.84;
       if (on) gspr(2, sAct(txt[i]), x, yy + Math.sin(G.time * 20 + i) * 0.04, 1.5, 0, D.col2, 1, dk, 1, 1.4);
