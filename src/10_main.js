@@ -138,7 +138,7 @@ function toIssues() {
 }
 function playNext() { let i = LEVELS.findIndex((_, k) => !G.done[k]); if (i < 0) i = 0; toIntro(i); }
 function toIntro(i) {   // no briefing card: load the chapter and play; its name slams in over the action for a moment
-  G.ck = null; loadLevel(i); G.state = 'play'; G.paused = false; show(null); auInit(); musPlay(G.L.music); SFX.ui(); IN.fire = false; P.upCd = 0.4; G.titleT = G.char === 'c' && bookNew().length ? 5.5 : 4.5;
+  G.ck = null; loadLevel(i); G.state = 'play'; G.paused = false; show(null); auInit(); musPlay(G.L.music); SFX.ui(); IN.fire = false; P.upCd = 0.4; G.titleT = G.L.boss ? 0 : G.char === 'c' && bookNew().length ? 5.5 : 4.5;   // X: his landing names him, the CAPS line under his bar teaches the rule
   flash(0.35, G.L.P.c.Acc); shake(0.25); punch(-0.12);
   if (LEVELS[i + 1]) musPreload(LEVELS[i + 1].music);
 }

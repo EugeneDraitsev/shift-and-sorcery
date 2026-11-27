@@ -77,7 +77,7 @@ function incCast() {
   ring(P.x, P.y, 2.8, 0.3, [...D.col, 1], 0.35, { chars: [word[0], '·', '*', '·'] });
   if (!['inferno', 'frost'].includes(S.fx)) beam(P.x, P.y, IN.wx, IN.wy, 0.5, [...D.col2, 1], [...D.col, 1], 0.25, 1, 'dot');
   const camTop = G.cam.y - R.H / 2 / (G.cam.zoom || 60), tpp = (G.cam.zoom || 60) * innerHeight / Math.max(1, R.H), lowW = P.y - 5 < camTop + (IN.touch ? (innerHeight > innerWidth ? 150 : 90) : 70) / tpp;
-  figBurst(lowW && Math.sin(ang) >= -0.5 ? P.x + roomSide(IN.wx < P.x ? 1 : -1, 3.6, word.length * (0.22 + 0.025 * S.cost / 5) * 3.2) : P.x - Math.cos(ang) * 1.2, Math.sin(ang) < -0.5 ? P.y + 3.4 : lowW ? P.y : P.y - 3.2, word, 0.22 + 0.025 * S.cost / 5, [1, 1, 0.85], D.col, S.cost < 20 ? 0.6 : 1.2, 4);
+  figBurst(lowW && Math.sin(ang) >= -0.5 ? P.x + roomSide(IN.wx < P.x ? 1 : -1, (word.length * 6 - 1) * (0.22 + 0.025 * S.cost / 5) * 0.4 + 1.1, (word.length * 6 - 1) * (0.22 + 0.025 * S.cost / 5) * 0.4) : P.x - Math.cos(ang) * 1.2, Math.sin(ang) < -0.5 ? P.y + 3.4 : lowW ? P.y : P.y - 3.2, word, 0.22 + 0.025 * S.cost / 5, [1, 1, 0.85], D.col, S.cost < 20 ? 0.6 : 1.2, 4);
   speedLines(P.x, P.y, 14, D.col2, 3.2);
   SFX.cast(word.length); SFX.power(1); noise(P.x, P.y, 9);
   if (!G.grim[word]) { G.grim[word] = 1; store.set('grim', G.grim); G.score += 500; later(0.3, () => { if (P.alive) popup(P.x, Math.sin(ang) < -0.5 ? P.y - 2.4 : P.y + 2.4, 'NEW +500', [1, 0.9, 0.5]); }); }
