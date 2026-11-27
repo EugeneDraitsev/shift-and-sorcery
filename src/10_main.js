@@ -292,15 +292,19 @@ function worldToUV(x, y) {
 const HUD = {};
 function hset(k, v, fn) { if (HUD[k] !== v) { HUD[k] = v; fn(v); } }
 const ELCOL = { fire: '#ff9a3a', ice: '#7fe0ff', storm: '#b4c0ff', stone: '#d8c49a', arcane: '#e08cff' };
-// the banner takes the first slot that clears both the hero and the CAPS LORD's whole body
+// the banner takes the first slot that clears both the hero and the CAPS LORD's whole body (his crown is the fight's state); if none does, the one clear of him that is farthest from the hero
 function placeMsg(force) {
   const el = $('hMsg'); if (!el.textContent) return;
   const tpp = (G.cam.zoom || 60) * innerHeight / Math.max(1, R.H), hy = (1 - worldToUV(P.x, P.y)[1]) * innerHeight, B = G.boss && !G.boss.dead && !G.boss.gone ? G.boss : null;
-  const by = B ? (1 - worldToUV(B.x, B.y - B.z * 0.55)[1]) * innerHeight : 0, bh = B ? (B.h / 2 + 0.8) * tpp : 0;
-  const clear = r => (!P.alive || hy < r.top - 60 || hy > r.bottom + 60) && (!B || by + bh < r.top || by - bh > r.bottom);
-  const cur = el.style.top; if (!force && clear(el.getBoundingClientRect())) return;
-  for (const s of ['', '62%', '38%', '80%', '28%']) { el.style.top = s; if (clear(el.getBoundingClientRect())) return; }
-  el.style.top = cur || '';
+  const m = clamp(1.7 * tpp, 26, 60), by = B ? (1 - worldToUV(B.x, B.y - B.z * 0.55)[1]) * innerHeight : 0, bh = B ? ((B.h / 2 + 0.8) * (1 + B.z * 0.05) + 0.2) * tpp : 0;
+  const box = () => { const r = el.getBoundingClientRect(), c = (r.top + r.bottom) / 2, h = el.offsetHeight / 2; return { top: c - h, bottom: c + h, c }; };   // the layout box: the slam-in scale does not count
+  const okH = (r, g) => !P.alive || hy < r.top - m + g || hy > r.bottom + m - g, okB = r => !B || by + bh < r.top || by - bh > r.bottom;
+  if (!force) { const r = box(); if (okH(r, 6) && okB(r)) return; }   // a little slack: a hero walking along the edge does not make it hop
+  const cur = el.style.top, S = ['', '62%', '38%', '80%', '28%', '50%'];
+  for (const s of S) { el.style.top = s; const r = box(); if (okH(r, 0) && okB(r)) return; }
+  let best = null, bd = -1;
+  if (B) for (const s of S) { el.style.top = s; const r = box(); if (okB(r) && Math.abs(r.c - hy) > bd) { bd = Math.abs(r.c - hy); best = s; } }
+  el.style.top = best !== null ? best : cur || '';
 }
 function hudUpdate(rdt) {
   if (!['play', 'dead', 'paused'].includes(G.state)) return;
