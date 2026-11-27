@@ -29,7 +29,7 @@ addEventListener('keyup', e => {
   if (SHIFTKEYS.has(c)) { IN.sk.delete(c); if (!IN.sk.size) shiftRelease(); }   // letting go unleashes it
 });
 addEventListener('blur', () => { if (G.inc) incCancel(); IN.sk.clear(); IN.down.clear(); IN.fresh = false; IN.shift = IN.fire = IN.u = IN.d = IN.l = IN.r = false; IN.mvx = IN.mvy = 0; padReset(); if (G.state === 'play') pause(true); });
-addEventListener('mousemove', e => { IN.mx = e.clientX; IN.my = e.clientY; if (IN.touch && e.movementX | e.movementY) { IN.touch = false; padShow(); } });
+addEventListener('mousemove', e => { IN.mx = e.clientX; IN.my = e.clientY; if (G.char === 'c' && G.state === 'play' && !IN.touch) { const w = spellHit(e.clientX, e.clientY); for (const sp of $('hSpell').querySelectorAll('.sp')) sp.classList.toggle('hov', sp.dataset.w === w); } if (IN.touch && e.movementX | e.movementY) { IN.touch = false; padShow(); } });
 // browsers only start audio after a gesture: the first click or key anywhere wakes it and the menu tune
 function wake() { auInit(); if (['title', 'select', 'issues'].includes(G.state) && (!MUS.on || MUS.cfg !== MENU_MUSIC)) musPlay(MENU_MUSIC); }
 addEventListener('pointerdown', () => { if (!AU.on || !MUS.on) wake(); }, true);
@@ -360,17 +360,19 @@ function hudUpdate(rdt) {
   });
   hset('letter', G.char + (P.upper ? '1' : '0'), () => { const el = $('hLetter'); el.textContent = P.upper ? G.char.toUpperCase() : G.char; el.style.color = hexc; el.style.transform = P.upper ? 'scale(1.25) rotate(-4deg)' : ''; });
   G.titleT -= rdt; hset('title', G.titleT > 0 && G.state === 'play', v => { const el = $('hTitle'); el.classList.toggle('on', v); document.body.classList.toggle('cardOn', v); if (v && IN.touch) { const uv = worldToUV(P.x, P.y); const port = innerHeight > innerWidth, hy = (1 - uv[1]) * innerHeight, tpp = (G.cam.zoom || 60) * innerHeight / Math.max(1, R.H); el.style.top = el.style.left = el.style.width = ''; const rc = el.getBoundingClientRect(), high = hy > rc.top - tpp * 1.2 && hy < rc.bottom + tpp * 1.2; el.style.top = port && high ? '56%' : ''; el.style.left = !port && high ? (uv[0] < 0.5 ? '66%' : '34%') : ''; el.style.width = !port && high ? '56vw' : ''; } });
-  if (IN.touch && G.state === 'play') { const uv = worldToUV(P.x, P.y); hset('spfar', uv[0] > 0.7, v => $('hSpell').classList.toggle('far', v)); }
+  if (IN.touch && G.state === 'play') { const q = $('hSpell').getBoundingClientRect(), uv = worldToUV(P.x, P.y), hx = uv[0] * innerWidth, hy = (1 - uv[1]) * innerHeight, r = 1.2 * (G.cam.zoom || 60) * innerHeight / Math.max(1, R.H); hset('spfar', !!q.width && hx + r > q.left - 10 && hx - r < q.right + 10 && hy + r > q.top - 10 && hy - r < q.bottom + 10, v => $('hSpell').classList.toggle('far', v)); }   // the list steps aside only when it would cover the hero
   // the Conjurer's words: the ones she knows and can pay for are lit; while the pen is up, the armed one is big
   const I = G.inc, book = G.char === 'c' && !G.capsOn && G.state === 'play' && P.alive ? bookNow() : [];
   const selS = book.length ? selSpell() : null;
-  hset('spell', book.map(s => s.w + (P.meter >= s.cost ? 1 : 0) + (s === selS ? '*' : '') + (I && s === selS && !I.poor && !I.done ? I.li : '')).join(',') + (I ? 'o' : ''), v => {
+  hset('spell', book.map(s => s.w + (P.meter >= s.cost ? 1 : 0) + (s === selS ? '*' : '') + (I && s === selS && !I.poor && !I.done ? I.li : '')).join(',') + (I ? 'o' : '') + innerHeight, v => {
     const el = $('hSpell'); el.classList.toggle('on', !!book.length); el.classList.toggle('open', !!I); if (!book.length) return;
+    if (IN.touch) el.style.setProperty('--row', clamp((innerHeight - 215) / book.length, 24, 40) + 'px');   // thumb-sized rows, as tall as the screen allows under the score
     el.innerHTML = book.map(s => {
       const ok = P.meter >= s.cost, sel = s === selS, wr = I && sel && !I.poor && !I.done ? I.li : 0;
       const w = wr ? `${s.w.slice(0, wr)}<u>${s.w.slice(wr)}</u>` : s.w;
       return `<span class="sp${ok ? ' ok' : ''}${sel ? ' sel' : ''}${sel && I ? ' arm' : ''}" data-w="${s.w}" style="color:${s.hc || ELCOL[s.el]}"><b class="n">${book.indexOf(s) + 1}</b>${w}<i>${s.cost}</i>${s.ch === G.lvl ? '<em>new</em>' : ''}</span>`;
     }).join('');
+    { const e = el.querySelector('.sel'), a = G.time - G.selT; if (e && a < 0.28) { e.classList.add('pick'); e.style.animationDelay = -a + 's'; } }   // a rebuild mid-kick keeps the kick going
   });
   hset('selT', G.selT, () => { const el = $('hSpell').querySelector('.sel'); if (el && G.time - G.selT < 0.3) { el.classList.remove('pick'); void el.offsetWidth; el.classList.add('pick'); } });   // a fresh pick kicks
   const live = G.enemies.filter(e => !e.dead && e.kind !== 'boss');
@@ -393,7 +395,7 @@ function hudUpdate(rdt) {
   }
   if (G.state === 'play' && P.alive && G.char === 'c' && G.inc && G.inc.done && G.castN < 6) hint = (IN.touch ? 'let go = ' : 'let go ⇧ = ') + G.inc.done.w + (G.tutSel || bookNow().length < 2 ? '' : IN.touch ? ' · tap a word' : ' · wheel: change');   // while the pen is up: what letting go will do
   if (G.capsOn || (G.titleT > 0 && IN.touch) || G.msgT > 0 || (G.boss && !G.boss.dead) || G.fxs.some(f => f.k === 'fig' && f.txt === 'CLEAR')) hint = '';   // one thing at a time
-  hset('hint', hint, v => $('hHint').textContent = v);
+  hset('hint', hint, v => { $('hHint').textContent = v; $('hSpell').classList.toggle('teach', /change spell/.test(v)); });   // the hint about the list makes the list glow
 }
 
 // --- draw helpers

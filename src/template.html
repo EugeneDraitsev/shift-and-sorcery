@@ -36,6 +36,11 @@ body.cardOn #pad .tb{opacity:.35;transition:opacity .2s,transform .08s,border-co
 @media (max-width:520px){.menu .vols{flex-direction:column;gap:0;margin-top:6px}.menu .vol input{width:min(160px,42vw)}}
 .char .nm{font-size:17px}
 @media (max-height:420px){.tsub{margin-top:.2em;font-size:13px}.trio{margin:8px 0 6px;font-size:34px}.menu button{min-height:34px;padding:3px 8px;font-size:16px}.menu .cta{font-size:20px}.menu .vols{margin-top:2px}}
+#hSpell.open .sp.ok:not(.sel){opacity:.6}body.touch #hSpell.open .sp.ok:not(.sel){opacity:.55}
+#hSpell.teach .sp{opacity:.9!important;animation:pulse 1s ease-in-out infinite}#hSpell .sp.hov:not(.sel){opacity:.95}
+@media (orientation:landscape) and (max-height:420px){body.touch #hScoreBox{display:flex;flex-direction:row-reverse;align-items:center;gap:10px}body.touch #hCombo{min-height:0;font-size:22px}}
+@media (min-height:340px){body.touch #hTitle .ns{display:block;font-size:11px;margin-top:6px}}
+@media (orientation:portrait){body.touch #hSpell{bottom:calc(146px + var(--sab))}}
 </style>
 <style>
 /* minimal: near-black, one typeface (JetBrains Mono), one accent (torch gold) + the three heroes' colours.
@@ -208,7 +213,7 @@ body.touch #pad.on{display:block}
 #tPause{left:calc(12px + var(--sal));top:calc(10px + var(--sat));width:44px;height:44px;font-size:12px;letter-spacing:.1em;border-color:rgba(236,227,207,.2)}
 body.touch #hMeter{bottom:auto;top:calc(12px + var(--sat));left:calc(66px + var(--sal));align-items:center}body.touch #hLetter{font-size:28px}body.touch #hMana{width:90px;margin:0}
 body.touch #hLeft{right:auto;left:50%;transform:translateX(-50%);top:calc(14px + var(--sat));bottom:auto;font-size:14px;max-width:60vw;text-align:center}
-body.touch #hSpell{bottom:calc(132px + var(--sab));left:auto;right:calc(18px + var(--sar));transform:none;flex-direction:column;align-items:flex-end;gap:2px}body.touch #hSpell .sp{padding:4px 0 4px 10px}body.touch #hSpell .sp.sel::before{left:2px;right:auto;bottom:22%;top:22%;width:3px;height:auto}body.touch #hSpell .sp.sel{transform:scale(1.12);transform-origin:right center}
+body.touch #hSpell{bottom:calc(132px + var(--sab));left:auto;right:calc(18px + var(--sar));transform:none;flex-direction:column;align-items:flex-end;gap:2px}body.touch #hSpell .sp{padding:0 0 0 10px;min-height:var(--row,26px);align-items:center}body.touch #hSpell .sp.sel::before{left:2px;right:auto;bottom:22%;top:22%;width:3px;height:auto}body.touch #hSpell .sp.sel{transform:scale(1.12);transform-origin:right center}
 body.touch #hHint{bottom:auto;top:calc(44px + var(--sat));font-size:13px}
 body.touch #hTitle{top:calc(70px + var(--sat))}body.touch #hTitle .t{font-size:24px}
 body.touch .stk{width:var(--sr2,120px);height:var(--sr2,120px);margin:calc(var(--sr2,120px)/-2) 0 0 calc(var(--sr2,120px)/-2)}
