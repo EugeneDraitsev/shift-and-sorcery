@@ -25,7 +25,7 @@ function playerUpdate(rdt) {
   P.upCd -= rdt;
   if (IN.fresh && IN.shift && !G.capsOn) shiftTry();   // ⇧ was pressed (or is still held) during the cooldown: transform the moment it ends
   if (G.capsOn) want = !IN.shift;   // the CAPS LORD's rule: stuck CAPITAL, no spells, ⇧ makes you small
-  else if (!mage) { want = IN.shift || G.linger > 0;
+  else if (!mage) { want = (IN.shift && !G.clrDown) || G.linger > 0;
     if (P.tapQ && !IN.shift && P.upCd <= 0 && !P.upper) { const q = G.time - P.tapQ < 0.4; P.tapQ = 0; if (q && (P.meter >= upMin() || G.freeCaps > 0)) { goUpper(); if (G.char === 'a') { if (strikeWorth() && aDash(true)) G.linger = Math.max(G.linger, 0.2); else standDown(); } else if (quakeWorth(QUAKE_TAP)) bPound(true, true); else standDown(); } } }
   else {
     if (G.inc && !IN.shift) incCast();
@@ -86,7 +86,7 @@ const upMin = () => G.char === 'c' ? bookMin() : G.char === 'b' ? 20 : 18;   // 
 function noMana() { if (lim('nomana', 500)) { burst(P.x, P.y - 1.6, 'NO MANA', 0.5, [0.6, 0.6, 0.7, 1], WHT, { dy: 0.4 }); SFX.fizzle(); } }
 // ⇧ went down: from the keyboard, the touch button or a bot
 function shiftPress() {
-  if (IN.shift) return; IN.shift = true; IN.fresh = true; IN.struck = false; IN.shAt = G.time;
+  if (IN.shift) return; IN.shift = true; IN.fresh = true; IN.struck = false; IN.shAt = G.time; G.clrDown = false;
   if (G.state !== 'play') { IN.fresh = false; if (G.state === 'title') { IN.shTitle = true; return; } return onShiftPress(); }
   if (!P.alive || G.capsOn) { IN.fresh = false; return; }
   if (P.upCd > 0 && !P.upper) return;   // shiftTry() runs again when the cooldown is over
@@ -221,6 +221,8 @@ function blinkLen(a) {
   const [tx, ty, ex] = blinkTo(); let L = clamp(Math.hypot(tx - P.x, ty - P.y) + 0.8 + ex, 2.5, 7);
   if (IN.touch) { const r = PAD.sh ? PAD.reach : PAD.relReach; if (r) L = Math.max(L, Math.min(7, r)); }   // on a phone the ⇧ drag's length stretches the blink past the locked foe
   for (const b of G.barrels) { if (!b.alive) continue; const dk = (b.x - P.x) * Math.cos(a) + (b.y - P.y) * Math.sin(a); if (dk > 0 && dk < L && segDist(b.x, b.y, P.x, P.y, P.x + Math.cos(a) * L, P.y + Math.sin(a) * L) < 0.9) L = Math.max(L, Math.min(10, dk + 2.9)); }
+  const bad = l => { const t = tt(P.x + Math.cos(a) * l, P.y + Math.sin(a) * l); return t === T.SHRED || t === T.PIT; };   // never land in a grinder or a chasm
+  if (bad(L)) { let l2 = L; while (bad(l2) && l2 < L + 2.6) l2 += 0.2; if (!bad(l2)) L = l2 + 0.2; else { l2 = L; while (bad(l2) && l2 > 1) l2 -= 0.2; if (!bad(l2)) L = Math.max(0.8, l2 - 0.2); } }
   return L;
 }
 // nobody threatens her: no foe within 6, no archer or lantern in sight within 12, no arrow within 5 (CAPITAL then costs a third)
@@ -251,7 +253,7 @@ function dashUpdate(rdt) {
   G.stopHeld = null;
   const head = hit && hit.nx * D.dx + hit.ny * D.dy < -0.7;   // a wall it only grazes, it slides along
   if ((k >= 1 || head) && tt(P.x, P.y) === T.TABLE) { for (let i = 0; i < 12 && solid(P.x, P.y); i++) { P.x += D.dx * 0.25; P.y += D.dy * 0.25; } if (solid(P.x, P.y)) pushOut(P); }   // landed on a table: carry on to the floor beyond
-  if (k >= 1 || head) { for (const br of G.barrels) if (br.alive && br.fuse >= 0 && dist(br.x, br.y, P.x, P.y) < 2.9) P.ride = br;   /* a wall stopped her inside a keg's blast: she rides it out */ P.dash = null; P.dashEnd = G.time; P.vx *= 0.25; P.vy *= 0.25; if (P.lowerAfter) { P.lowerAfter = false; G.linger = 0; IN.fresh = false; if (P.upper) goLower(false); } if (head) { sparks(P.x, P.y, 6); shake(0.1); if (D.done < 1.2 && !D.hit.size) { P.meter = Math.min(100, P.meter + 9); burst(P.x, P.y - 1, 'TINK', 0.5, WHT, WHT, { tc: [0.1, 0.1, 0.1] }); SFX.clang(); } } throughBoss(D.dx, D.dy); P.inv = Math.max(P.inv, 0.3); if (D.stops.n) hitstop(Math.min(0.18, 0.09 + 0.03 * (D.stops.n - 1))); }
+  if (k >= 1 || head) { for (const br of G.barrels) if (br.alive && br.fuse >= 0 && dist(br.x, br.y, P.x, P.y) < 2.9) P.ride = br;   /* a wall stopped her inside a keg's blast: she rides it out */ P.dash = null; P.dashEnd = G.time; P.vx *= 0.25; P.vy *= 0.25; if (P.lowerAfter) { P.lowerAfter = false; G.linger = 0; IN.fresh = false; G.clrDown = true; if (P.upper) goLower(false); } if (head) { sparks(P.x, P.y, 6); shake(0.1); if (D.done < 1.2 && !D.hit.size) { P.meter = Math.min(100, P.meter + 9); burst(P.x, P.y - 1, 'TINK', 0.5, WHT, WHT, { tc: [0.1, 0.1, 0.1] }); SFX.clang(); } } throughBoss(D.dx, D.dy); P.inv = Math.max(P.inv, 0.3); if (D.stops.n) hitstop(Math.min(0.18, 0.09 + 0.03 * (D.stops.n - 1))); }
 }
 // --- b
 function bShotgun() {

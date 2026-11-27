@@ -51,7 +51,7 @@ const tt = (x, y) => { x = Math.floor(x); y = Math.floor(y); return (x < 0 || y 
 function setT(x, y, t) { x = Math.floor(x); y = Math.floor(y); if (x < 0 || y < 0 || x >= WD.w || y >= WD.h) return; WD.t[y * WD.w + x] = t; refreshMap(); G.flowDirty = true; }
 // The ⇧ wave: the newest ring (WAVE.x/y/r/state) over up to WAVE_N older rings still travelling (WAVE.fr, oldest first) over the settled world (WAVE.prev).
 // A ring cut short keeps travelling: tiles flip only when a ring passes them, never at once (no strobe sight, no far ward flips). Full: the next state waits.
-const WAVE_N = 5, waveVR = f => { const z = Math.min(G.cam.zoom || 60, G.cam.zbase || 999) * 0.9; return Math.min(150, Math.hypot(f.x - G.cam.x, f.y - G.cam.y) + Math.hypot(R.W / 2 / z, R.H / 2 / z) + 3); };   // a ring past every tile on screen has done its work
+const WAVE_N = 5, waveVR = f => Math.min(150, Math.hypot(Math.max(f.x, WD.w - f.x), Math.max(f.y, WD.h - f.y)) + 1);   // a ring that has covered every tile of the map has done its work: it lands without a tile changing
 function waveAt(px, py) { if (Math.hypot(px - WAVE.x, py - WAVE.y) < WAVE.r) return WAVE.state; for (let i = WAVE.fr.length - 1; i >= 0; i--) { const f = WAVE.fr[i]; if (Math.hypot(px - f.x, py - f.y) < f.r) return f.s; } return WAVE.prev; }
 function tileSh(x, y) { return waveAt(Math.floor(x) + 0.5, Math.floor(y) + 0.5); }
 function startWave(x, y, state) {

@@ -94,7 +94,8 @@ let UNX = 0;   // the sideways step unstack() took, for the caller to add to x
 function unstack(x, y, hw = 1.1, self = null) {
   const sb = bigOf(self), r = heroR(); UNX = 0;
   const hits = (xx, yy, f) => f !== self && ((((f.k === 'burst' && f.t < 0.5) || (f.k === 'pop' && f.t < f.life)) && Math.abs(f.x - xx) < (f.hw || 1.1) * bigOf(f) + hw * sb && Math.abs((f.k === 'pop' && !f.nd ? f.y - f.t / f.life * 1.2 : f.y) - yy) < 0.35 * (bigOf(f) + sb)) || (f.k === 'fig' && f.t < f.life - 0.15 && Math.abs(f.x - xx) < ([...f.txt].length * 6 - 1) * f.cell * 0.4 + hw && Math.abs(f.y - yy) < f.cell * 3.6 + 0.35));   // big words count too
-  const clash = yy => G.fxs.some(f => hits(x, yy, f)), onHero = (xx, yy) => P.alive && Math.abs(xx - P.x) < hw + r && Math.abs(yy - P.y) < 0.3 + r;
+  const zz0 = Math.max(G.cam.zoom || 60, G.cam.zbase || 0), ban = IN.touch && G.msgT > 0 && (() => { const el = $('hMsg'), b = el && el.getBoundingClientRect(); if (!b || !b.width) return null; const tx = zz0 * innerWidth / Math.max(1, R.W), ty = zz0 * innerHeight / Math.max(1, R.H), cl = G.cam.x - R.W / 2 / zz0, ct = G.cam.y - R.H / 2 / zz0; return [cl + b.left / tx - 0.3, cl + b.right / tx + 0.3, ct + b.top / ty - 0.3, ct + b.bottom / ty + 0.3]; })();   // the phone's banner is a word too
+  const clash = yy => G.fxs.some(f => hits(x, yy, f)) || !!(ban && x + hw > ban[0] && x - hw < ban[1] && yy + 0.35 > ban[2] && yy - 0.35 < ban[3]), onHero = (xx, yy) => P.alive && Math.abs(xx - P.x) < hw + r && Math.abs(yy - P.y) < 0.3 + r;
   const y0 = y; for (let k = 0; k < 4 && clash(y); k++) y -= 0.8;
   if (clash(y)) { let yd = y0; for (let k = 0; k < 4 && (clash(yd) || onHero(x, yd)); k++) yd += 0.8; if (!clash(yd) && !onHero(x, yd)) y = yd; }   // no room above: try below
   if (clash(y)) {   // the column is full: step sideways, else the oldest words there make way for the newest
@@ -114,7 +115,7 @@ function burst(x, y, txt, size = 1, c1 = YEL, c2 = WHT, o = {}) {
   const tc = o.tc && lumOf(o.tc) > 0.3 ? o.tc : c1;
   G.fxs.push({ k: 'burst', now: o.now, hw, hh, x: x + rnd(-0.25, 0.25), y: y + rnd(-0.12, 0.12), t: 0, life: o.life || 0.85, txt, size, rot: rnd(-0.12, 0.12), c1: tc, c2, seed: Math.random(), dy: o.dy === undefined ? 0.7 : o.dy, deco: o.star !== false });
 }
-function figBurst(x, y, txt, cell = 0.26, cA = YEL, cB = RED4, life = 1.1, depth = 2) { G.fxs.push({ k: 'fig', x, y, txt, cell, cA, cB, t: 0, life, depth }); }
+function figBurst(x, y, txt, cell = 0.26, cA = YEL, cB = RED4, life = 1.1, depth = 2) { const zz = Math.max(G.cam.zoom || 60, G.cam.zbase || 0), half = R.W / 2 / zz, cw = ([...txt].length * 6 - 1) * cell * 0.4; if (cw > half - 0.4) cell *= Math.max(0.5, (half - 0.4) / cw); G.fxs.push({ k: 'fig', x, y, txt, cell, cA, cB, t: 0, life, depth, lcx: G.cam.x, lcy: G.cam.y }); }   // too wide for a narrow screen: smaller
 function ring(x, y, r1, th, col, life = 0.4, o = {}) { G.fxs.push({ k: 'ring', x, y, t: 0, life, r1, th, col, chars: o.chars || ['*', '·', '✦', '°'], low: o.low }); }
 // a let-go that does nothing says so, quietly
 function newStrike(kind) { G.strike = { id: (G.strike ? G.strike.id : 0) + 1, t: G.time, kind }; G.zapRef = 0; }
@@ -144,7 +145,8 @@ function dyn(x, y, rad, col, int, life) { G.dyn.push({ x, y, rad, col, int, life
 // a glyph size (in tiles) that is at least px CSS pixels tall on this screen: popups stay readable on a phone
 const minText = px => px / Math.max(1, (G.cam.zoom || 60) * innerHeight / Math.max(1, R.H || innerHeight)) / 0.62;
 function fxUpdate(dt) {
-  for (const f of G.fxs) { f.t += dt; if (f.k === 'bub' && f.e) { f.x = f.e.x; f.y = f.e.y; if (f.e.dead && f.life > f.t + 0.06) f.life = f.t + 0.06; } if ((f.k === 'burst' || f.k === 'pop') && P.alive) { const r = heroR(); if (Math.abs(f.x - P.x) < (f.hw || 1) + r && Math.abs(f.y - P.y) < (f.hh || 0.4) + r) f.y -= 6 * dt; } }   // a word the hero lands on drifts off him
+  for (const f of G.fxs) { f.t += dt; if (f.k === 'bub' && f.e) { f.x = f.e.x; f.y = f.e.y; if (f.e.dead && f.life > f.t + 0.06) f.life = f.t + 0.06; }
+    if (f.k === 'fig' && f.lcx !== undefined) { f.x += G.cam.x - f.lcx; f.y += G.cam.y - f.lcy; f.lcx = G.cam.x; f.lcy = G.cam.y; const zz = Math.max(G.cam.zoom || 60, G.cam.zbase || 0), half = R.W / 2 / zz, cw = ([...f.txt].length * 6 - 1) * f.cell * 0.4; if (half > cw + 0.3) f.x = clamp(f.x, G.cam.x - half + cw + 0.3, G.cam.x + half - cw - 0.3); } if ((f.k === 'burst' || f.k === 'pop') && P.alive) { const r = heroR(); if (Math.abs(f.x - P.x) < (f.hw || 1) + r && Math.abs(f.y - P.y) < (f.hh || 0.4) + r) f.y -= 6 * dt; } }   // a word the hero lands on drifts off him   // a callout is pinned to the screen, not the floor
   if (G.fxs.length) G.fxs = G.fxs.filter(f => f.t < f.life);
   for (const r of G.rips) r.t += dt; G.rips = G.rips.filter(r => r.t < 0.7);
   for (const d of G.dyn) d.t += dt; G.dyn = G.dyn.filter(d => d.t < d.life);
