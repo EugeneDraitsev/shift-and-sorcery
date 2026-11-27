@@ -68,11 +68,11 @@ function incCast() {
   if (I.dry && !I.done && P.meter < bookMin()) { incClose(false); standDown(); return false; }   // a dry pen just goes down
   const S = chargeSpell();
   if (!S) { incClose(false); fizzle('NO MANA'); return false; }
-  if (!spellTargets(S)) { incClose(false); standDown(); return false; }   // nothing the spell would touch: the pen goes down for free
+  if (!spellTargets(S)) { const self = S.fx === 'inferno' || S.fx === 'frost'; incClose(false); standDown(); if (I.done && G.enemies.some(foeLive)) fizzle(self ? S.w + ' · too far' : 'no target'); return false; }   // nothing the spell would touch: the pen goes down for free, and says why
   incClose(true); P.upCd = IN.shift ? 0.25 : I.t < 0.25 && !I.done ? 0.2 : 0.6; newStrike();
   P.meter -= S.cost;
   const D = ELEMDEF[S.el], word = S.w, ang = Math.atan2(IN.wy - P.y, IN.wx - P.x), col = CH[G.char].col;
-  G.casts++; G.lastWord = word; G.castT = 1.4; if (!G.tutCast) { G.tutCast = true; store.set('tutCast', true); }
+  G.casts++; G.lastWord = word; G.castT = 1.4; if (!G.tutCast) { G.tutCast = true; store.set('tutCast', true); } if (G.castN < 9) store.set('castN', ++G.castN);
   const kk = clamp(S.cost / 30, 0.45, 1.4); hitstop(0.06 * kk); shake(0.4 * kk); aberr(10 * kk); punch(0.08 * kk); kickCam(ang + PI, 0.3 * kk); flash(0.08 * kk, D.col2); ripple(['inferno', 'frost'].includes(S.fx) ? P.x : IN.wx, ['inferno', 'frost'].includes(S.fx) ? P.y : IN.wy, 0.035); shoveNova();
   ring(P.x, P.y, 2.8, 0.3, [...D.col, 1], 0.35, { chars: [word[0], '·', '*', '·'] });
   if (!['inferno', 'frost'].includes(S.fx)) beam(P.x, P.y, IN.wx, IN.wy, 0.5, [...D.col2, 1], [...D.col, 1], 0.25, 1, 'dot');
