@@ -174,7 +174,8 @@ function levelComplete() {
 function nextIssue() { if (G.state !== 'results') return; if (G.lvl < LEVELS.length - 1) toIntro(G.lvl + 1); else toIssues(); }
 function toEnding() {
   G.state = 'ending'; G.done[G.lvl] = { g: 'S', s: G.score }; store.set('done', G.done); padReset();
-  $('eStats').textContent = `Deleted by the ${CH[G.char].name.toLowerCase()} ${G.char.toUpperCase()} ${G.lt > 0.5 ? ' in ' + G.lt.toFixed(1) + 's' : ''}. Deaths along the way: ${G.deaths}.`;
+  $('eStats').textContent = `Deleted by the ${CH[G.char].name.toLowerCase()} ${G.char.toUpperCase()}${G.lt > 0.5 ? ', the last fight in ' + G.lt.toFixed(1) + 's' : ''}. Deaths along the way: ${G.deaths}.`;
+  $('eGrades').innerHTML = LEVELS.map((L, i) => `<span><i>${escH(L.num)}</i><b>${escH((G.done[i] || {}).g || '·')}</b></span>`).join('');   // the run at a glance
   G.endAt = G.time; show('ending'); musPlay(MENU_MUSIC);
 }
 
@@ -268,7 +269,7 @@ function camUpdate(rdt) {
   c.trauma = Math.max(0, c.trauma - rdt * 1.5); const s = c.trauma * c.trauma;
   c.sx = vnoise(G.time * 28) * s * 0.7; c.sy = vnoise(G.time * 28 + 50) * s * 0.7; const sr = vnoise(G.time * 22 + 90) * s * 0.06;
   c.kx = smooth(c.kx, 0, 10, rdt); c.ky = smooth(c.ky, 0, 10, rdt); c.punch = smooth(c.punch, 0, 7, rdt);
-  const rows = innerHeight < 520 ? (G.L.boss ? 16 : 14) : 16.5, fit = Math.min(R.H / rows, R.W / 13);   // at least 13 tiles across in portrait
+  const rows = innerHeight < 520 ? (G.L.boss ? (innerHeight < 400 ? 24 : 18) : 14) : 16.5, fit = Math.min(R.H / rows, R.W / 13);   // at least 13 tiles across in portrait
   let fitT = fit; { const B = G.boss; if (IN.touch && B && !B.dead && B.state !== 'dying' && G.state === 'play' && P.alive) { const tpp = (c.zoom || 60) * innerHeight / R.H, need = Math.abs(B.y - P.y) + 2.6 + ((innerHeight > innerWidth ? 120 : 64) + innerHeight * 0.27) / tpp; const needX = Math.abs(B.x - P.x) + 4; fitT = Math.max(0.72 * fit, Math.min(fit, R.H / need, R.W / needX)); } }
   const base = fitT * (P.upper && G.char === 'b' ? 0.85 : 1) * (live ? 1 : 0.88) * (G.inc ? 0.9 : 1) * (G.slowT > 0 && G.cleared ? 1.15 : 1) * (!P.alive && live ? 1.18 : 1);
   c.zb = smooth(c.zb || base, base, 4, rdt); c.zoom = c.zb * (1 + c.punch);
@@ -323,14 +324,14 @@ function hudUpdate(rdt) {
   hset('boss', b && !b.gone && b.state !== 'intro' ? Math.round(Math.max(0, b.hp) / b.maxhp * 200) : -1, v => { const el = $('hBoss'); el.style.display = v >= 0 ? 'block' : 'none'; if (v >= 0) el.firstChild.style.width = (v / 2) + '%'; });
   hset('caps', G.L.boss && G.capsOn ? 1 : 0, v => { const el = $('hCaps'); el.style.display = v ? 'block' : 'none'; el.textContent = IN.touch ? (innerWidth < 600 ? 'CAPS LOCK · hold ⇧' : 'CAPS LOCK · hold ⇧ to be small') : 'CAPS LOCK · hold ⇧ to be small and hurt it'; });
   G.msgT = (G.msgT || 0) - rdt;
-  hset('msg', G.msgT > 0 ? G.msg : '', v => { const el = $('hMsg'); if (v) { const hy = (1 - worldToUV(P.x, P.y)[1]) * innerHeight; el.style.top = ''; el.textContent = v; const rc = el.getBoundingClientRect(); if (P.alive && hy > rc.top - 60 && hy < rc.bottom + 60) el.style.top = '62%'; const c = G.msgCol || YEL; el.style.color = `rgb(${c[0] * 255},${c[1] * 255},${c[2] * 255})`; } el.classList.toggle('on', !!v); });
+  hset('msg', G.msgT > 0 ? G.msg : '', v => { const el = $('hMsg'); if (v) { const hy = (1 - worldToUV(P.x, P.y)[1]) * innerHeight; el.style.top = ''; el.textContent = v; const rc = el.getBoundingClientRect(); const B = G.boss, by = B && !B.dead ? (1 - worldToUV(B.x, B.y)[1]) * innerHeight : -1e9; if ((P.alive && hy > rc.top - 60 && hy < rc.bottom + 60) || (by > rc.top - 90 && by < rc.bottom + 90)) el.style.top = '62%'; const c = G.msgCol || YEL; el.style.color = `rgb(${c[0] * 255},${c[1] * 255},${c[2] * 255})`; } el.classList.toggle('on', !!v); });
   let hint = '';   // the whole tutorial: two prompts, gone for good once you have let go of ⇧ once; and roll, the first time arrows fly
   if (G.state === 'play' && P.alive && !G.tutRoll && G.bullets.some(b => b.own === 'e' && dist(b.x, b.y, P.x, P.y) < 4)) G.rollHint = G.time;
   if (P.roll > 0 && G.rollHint) { G.tutRoll = true; store.set('tutRoll', true); }
   if (G.state === 'play' && P.alive && G.rollHint && !G.tutRoll && G.time - G.rollHint < 3) hint = IN.touch ? '» rolls through arrows' : 'space · roll through arrows';
   else if (G.state === 'play' && P.alive && !G.inc && !P.upper) {
     const done = G.char === 'c' ? G.tutCast : G.tutUp;
-    if (!done) hint = G.lvl === 0 && G.kills === 0 && G.lt < 8 ? (IN.touch ? 'left: move · right: strike' : 'WASD · click') : IN.touch ? 'hold ⇧ · drag to aim · let go' : G.char === 'c' ? 'hold ⇧ · let go to cast' : 'hold ⇧ · let go';
+    if (!done) hint = G.lvl === 0 && G.kills === 0 && G.lt < 8 ? (IN.touch ? 'left: move · right: strike' : 'WASD · click') : IN.touch ? (innerWidth <= 360 ? '⇧ hold · drag · let go' : 'hold ⇧ · drag to aim · let go') : G.char === 'c' ? 'hold ⇧ · let go to cast' : 'hold ⇧ · let go';
   }
   if (G.capsOn || (G.titleT > 0 && IN.touch) || G.msgT > 0 || (IN.touch && G.boss && !G.boss.dead)) hint = '';   // one thing at a time
   hset('hint', hint, v => $('hHint').textContent = v);

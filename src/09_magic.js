@@ -210,7 +210,7 @@ function spellPreview() {
 }
 // the pen over her head: the armed word big and burning, the next one being written beside it, ghost-letters still to come
 function chargeDraw() {
-  const I = G.inc, book = bookNow(), dk = [0, 0, 0], S = I.done, camTop = G.cam.y - R.H / 2 / (G.cam.zoom || 60), tpp = (G.cam.zoom || 60) * innerHeight / Math.max(1, R.H), hudT = (IN.touch ? (innerHeight > innerWidth ? 150 : 90) : 70) / tpp, low = P.y - 5.4 < camTop + hudT, y0 = low ? P.y + 2.6 : P.y - 3.2;
+  const I = G.inc, book = bookNow(), dk = [0, 0, 0], S = I.done, camTop = G.cam.y - R.H / 2 / (G.cam.zoom || 60), tpp = (G.cam.zoom || 60) * innerHeight / Math.max(1, R.H), hudT = (IN.touch ? (innerHeight > innerWidth ? 150 : 90) : 70) / tpp, low = P.y - 6 < camTop + hudT, y0 = low ? P.y + 3.4 : P.y - 3.8;
   const fresh = S ? clamp((G.time - I.wt) / 0.3, 0, 1) : 1;
   if (S && I.idle) { text(2, S.w, P.x, y0, 0.9, 0, 'act', [0.6, 0.6, 0.65], 0.4, dk, 0.3); return; }   // out of breath: the word greys out
   if (S) {
@@ -220,7 +220,7 @@ function chargeDraw() {
   }
   const s = book[I.k];
   if (s) {
-    const D = ELEMDEF[s.el], poor = P.meter < s.cost, txt = s.w, x0 = P.x - (txt.length - 1) * 0.42, yy = S ? (low ? y0 + 1.9 : y0 - 1.9) : y0;
+    const D = ELEMDEF[s.el], poor = P.meter < s.cost, txt = s.w, x0 = P.x - (txt.length - 1) * 0.42, yy = S ? (low ? y0 + 2 : y0 - 2) : y0;
     for (let i = 0; i < txt.length; i++) {
       const on = !poor && i < I.li, x = x0 + i * 0.84;
       if (on) gspr(2, sAct(txt[i]), x, yy + Math.sin(G.time * 20 + i) * 0.04, 1.5, 0, D.col2, 1, dk, 1, 1.4);

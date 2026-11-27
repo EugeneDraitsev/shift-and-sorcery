@@ -301,7 +301,6 @@ function killEnemy(e, cause, dx = 0, dy = 0, power = 6) {
   const special = ['door', 'shred', 'squish', 'pit', 'reflect', 'explode', 'teamkill', 'pound'].includes(cause);
   if (WORDS[cause] && cause !== 'pit' && cause !== 'pound' && cause !== 'explode' && !(G.combo >= 5 && G.combo % 5 === 0) && !(IN.touch && G.fxs.filter(f => f.k === 'burst' && f.t < 0.5).length >= 2) && (chance(0.55) || G.combo >= 3 || special)) burst(e.x, e.y - 0.3, pick(WORDS[cause]), 0.75 + Math.min(0.45, G.combo * 0.05), pick([YEL, RED4, CYN, MAG]), WHT);
   if (G.combo >= 5 && G.combo % 5 === 0) { G.inv = 0.38; hitstop(0.1); shake(0.45); punch(0.12); speedLines(P.x, P.y, 30, YEL, 5); banner(G.combo + 'x ' + pick(['RAMPAGE!', 'TYPHOON!', 'ALL CAPS!', 'UNSTOPPABLE!', 'MASSACRE!']), YEL, 1.2); }
-  else if (G.combo >= 3 && G.combo % 2 === 1) { const old = G.fxs.find(f => f.k === 'burst' && f.combo && f.t < 0.3); if (old) { old.txt = G.combo + 'x COMBO!'; old.t = Math.min(old.t, 0.08); old.size = 0.6 + Math.min(0.6, G.combo * 0.04); } else { burst(P.x + rnd(-2, 2), P.y - 2, G.combo + 'x COMBO!', 0.6 + Math.min(0.6, G.combo * 0.04), YEL, RED4, { life: 0.7 }); G.fxs[G.fxs.length - 1].combo = true; } }
 }
 function hitEnemy(e, dmg, cause, dx, dy, o = {}) {
   if (e.dead) return false;
