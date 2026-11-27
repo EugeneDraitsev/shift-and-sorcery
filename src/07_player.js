@@ -169,7 +169,7 @@ function pushOut(e) {
 }
 function attack() {
   const c = G.char, up = P.upper;
-  if (c === 'a') { if (!up) aSlash(); else if (IN.fireP && !(G.capsOn && G.L.boss)) aDash(false); else if (IN.fireP && lim('capsHint', 900)) banner('hold ⇧, then slash', [0.35, 1, 0.55, 1], 1.2); }
+  if (c === 'a') { if (!up) aSlash(); else if (IN.fireP && !(G.capsOn && G.L.boss)) aDash(false); else if (IN.fireP && lim('capsHint', 600)) { for (const id of ['hCaps', 'tShift']) { const el = $(id); if (el) { el.classList.remove('ping'); void el.offsetWidth; el.classList.add('ping'); } } if ($('hCaps').style.display === 'none') banner('hold ⇧, then slash', [0.35, 1, 0.55, 1], 1.2); } }   // the CAPS line itself pings: no copy of it
   else if (c === 'b') { if (!up) bShotgun(); else if (IN.fireP) bPound(false); }
   else { if (!up || !G.capsOn) cThrow(); else if (IN.fireP) cBite(); }   // the maw bites only while CAPS LOCK holds her CAPITAL
 }
@@ -270,7 +270,7 @@ function bCrush() {
 }
 // --- c
 function cThrow() {
-  if (P.boom) { const minOut = IN.touch ? 0.4 : 0.3; if (P.boom.out && P.boom.t >= minOut) { P.boom.out = false; P.boom.t = Math.max(P.boom.t, 0.3); SFX.ui(); } else { P.boomQ = G.time; if (!P.boom.again) { P.boom.again = true; SFX.ui(); P.pop = Math.max(P.pop, 0.15); } } return; }   // a click / tap while it flies out throws again the moment it is caught; a later one calls it back
+  if (P.boom) { if (!P.boom.again) { P.boom.again = true; SFX.ui(); P.pop = Math.max(P.pop, 0.15); } else if (!IN.touch && P.boom.out && P.boom.t >= 0.25) { P.boom.out = false; P.boom.t = Math.max(P.boom.t, 0.3); SFX.ui(); } return; }   // a click while it flies: throw again on the catch; a second one (desktop) calls it back   // a click / tap while it flies out throws again the moment it is caught; a later one calls it back
   if (P.cd > 0) return; P.cd = 0.12; const a = P.ang;
   P.boom = { x: P.x + Math.cos(a) * 0.5, y: P.y + Math.sin(a) * 0.5, vx: Math.cos(a) * 21, vy: Math.sin(a) * 21, out: true, t: 0, spin: 0, r: 0.32, hit: new Map() };
   SFX.throw(); kickCam(a, 0.1);
@@ -289,7 +289,7 @@ function boomUpdate(dt) {
   } else {
     const dx = P.x - b.x, dy = P.y - b.y, d = Math.hypot(dx, dy) || 1, sp = Math.min(32, 22 + b.t * 16);
     b.vx = smooth(b.vx, dx / d * sp, 9, dt); b.vy = smooth(b.vy, dy / d * sp, 9, dt); b.x += b.vx * dt; b.y += b.vy * dt;
-    if (d < 0.75 && P.alive) { const again = b.again; P.boom = null; P.meter = Math.min(100, P.meter + 2); SFX.catch(); P.pop = 0.4; if (again || G.time - (P.boomQ || -9) < 0.35) { P.boomQ = -9; P.cd = 0; cThrow(); } return; }
+    if (d < 0.75 && P.alive) { const again = b.again; P.boom = null; P.meter = Math.min(100, P.meter + 2); SFX.catch(); P.pop = 0.4; if (again) { P.boomQ = -9; P.cd = 0; cThrow(); } return; }
   }
   const vl = Math.hypot(b.vx, b.vy) || 1;
   for (const e of G.enemies) {
