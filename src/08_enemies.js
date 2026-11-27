@@ -198,6 +198,7 @@ AI.heavy = (e, dt) => {
 };
 AI.ghost = (e, dt) => {
   e.vis = tileSh(e.x, e.y) === 1 || !!(G.reveal && G.time < G.reveal.t && dist(e.x, e.y, G.reveal.x, G.reveal.y) < QUAKE_R * 2) || (G.char === 'b' && P.alive && dist(e.x, e.y, P.x, P.y) < 2.8);   // the Barbarian feels a wraith at arm's length   // CAPITAL shows them; so does a quake, for a breath
+  if (e.vis) e.seenT = G.time;
   const d = dist(e.x, e.y, P.x, P.y);
   if (P.alive && d < (e.vis ? 14 : 9)) {
     const sp = e.spd * (e.vis ? 1.15 : 0.72), dx = (P.x - e.x) / (d || 1), dy = (P.y - e.y) / (d || 1);
@@ -307,7 +308,7 @@ function killEnemy(e, cause, dx = 0, dy = 0, power = 6) {
 function hitEnemy(e, dmg, cause, dx, dy, o = {}) {
   if (e.dead) return false;
   if (e.kind === 'boss') return bossHit(e, dmg, cause);
-  if (e.kind === 'ghost' && !e.vis) return false;
+  if (e.kind === 'ghost' && !e.vis && G.time - (e.seenT || -9) > 0.3) return false;   // a wraith just seen can still be hit for a moment
   if (e.kind === 'shield' && !PIERCE.has(cause) && e.state !== 'stun') {
     const fx_ = Math.cos(e.ang), fy = Math.sin(e.ang), l = Math.hypot(dx, dy) || 1;
     if (-(dx * fx_ + dy * fy) / l > 0.3) {

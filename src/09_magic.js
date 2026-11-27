@@ -29,7 +29,7 @@ function incOpen() {
   if (G.inc || !incCan()) return false;
   const s = selSpell(), dry = P.meter < s.cost;   // no mana for the picked word: she still goes CAPITAL (wards, wraiths), but nothing is written
   G.inc = { t: 0, k: bookNow().indexOf(s), li: dry ? 0 : 1, lt: 0, done: null, poor: dry ? s : null, max: dry ? 99 : CHARGE_MAX, wt: -1, dry, re: IN.shift && (G.castAt || -9) > IN.shAt };
-  if (G.inc.re) { G.inc.idle = 're'; G.inc.max = 99; }   // a pen a held ⇧ re-opened after a cast: letting go of it is quiet (a click casts, as with a and b)   // the first letter is on the page at once
+  if (G.inc.re) { G.inc.idle = 're'; G.inc.max = 99; } else G.linger = 0;   // a fresh pen never replays the last cast's slow-motion   // a pen a held ⇧ re-opened after a cast: letting go of it is quiet (a click casts, as with a and b)   // the first letter is on the page at once
   SFX.inhale(); punch(-0.05); aberr(5); P.pop = 0.6;
   if (!dry) { SFX.type(1); chargeLetter(s, 1); } else { SFX.tick(); noMana(); }
   return true;
@@ -48,7 +48,7 @@ function chargeTick(rdt) {   // real time: the pen writes the picked word a lett
   if (I.done) return;
   I.lt += rdt;
   while (I.lt >= LETTER_T && I.li < s.w.length) { I.lt -= LETTER_T; I.li++; SFX.type(I.li + I.k * 2); P.pop = 0.35; punch(0.012); chargeLetter(s, I.li); }
-  if (I.li >= s.w.length) {   // the word is written: it burns over her head, armed
+  if (I.li >= s.w.length && I.t >= 0.2) {   // the word is written and the tap window is over: armed means full: it burns over her head, armed
     I.done = s; I.wt = G.time; buzz(10);
     const D = ELEMDEF[s.el]; SFX.power(0); flash(0.06, D.col2); aberr(6); shake(0.12); punch(0.04); P.pop = 0.8;
     ring(P.x, P.y, 2.6, 0.3, [...D.col2, 1], 0.32, { chars: [s.w[0], '·', '*', '·'] }); dyn(P.x, P.y, 7, D.col, 2, 0.35);
@@ -117,7 +117,7 @@ function spellTargets(S, n = SPELL_N) {
   if (S.fx === 'bolt') return boltChain(IN.wx, IN.wy, 1).length > 0;
   if (S.fx === 'inferno') return G.enemies.some(e => vis(e) && dist(e.x, e.y, P.x, P.y) < INFERNO_R(n) + 0.75 && (e.kind === 'boss' || los(P.x, P.y, e.x, e.y))) || G.barrels.some(b => b.alive && dist(b.x, b.y, P.x, P.y) < INFERNO_R(n));
   if (S.fx === 'frost') return G.enemies.some(e => vis(e) && dist(e.x, e.y, P.x, P.y) < FROST_R && (e.kind === 'boss' || los(P.x, P.y, e.x, e.y))) || G.bullets.some(b => b.own === 'e' && dist(b.x, b.y, P.x, P.y) < FROST_R);
-  const sp = freeSpot(IN.wx, IN.wy) || [IN.wx, IN.wy], r = S.fx === 'meteor' ? METEOR_R(SPELL_N) : 10;
+  const sp = freeSpot(IN.wx, IN.wy) || [IN.wx, IN.wy], r = S.fx === 'meteor' ? METEOR_R(n) + 0.2 : 10;
   return G.enemies.some(e => vis(e) && dist(e.x, e.y, sp[0], sp[1]) < r) || G.barrels.some(b => b.alive && dist(b.x, b.y, sp[0], sp[1]) < r);
 }
 const foesNear = (x, y, r) => G.enemies.filter(e => !e.dead && !e.gone && !(e.kind === 'ghost' && !e.vis) && dist(e.x, e.y, x, y) < r);

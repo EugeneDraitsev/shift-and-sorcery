@@ -96,16 +96,16 @@ function padAim() {
       const ux = dx / l, uy = dy / l, reach = s === PAD.sh ? lerp(2.2, 9, clamp((l - dead) / (R * 1.1), 0, 1)) : 6, far = Math.min(cap, s === PAD.sh ? reach + 2 : 11);
       const best = padAssist(ux, uy, s === PAD.sh ? 0.5 : 0.55, far), L = PAD.lock;
       let e = best;
-      if (lockOk(L, Math.min(cap, far + 1.5))) { const aL = angOf(L, ux, uy); if (aL < 0.8 && !(best && best !== L && angOf(best, ux, uy) + Math.min(0.3, 0.5 * aL) < aL)) e = L; }   // keep the lock unless the stick turns nearer another foe (pointing straight at one always takes it)
-      if (e) { tx = e.x; ty = e.y; PAD.target = e; if (e !== PAD.lock && PAD.lock) buzz(4); PAD.lock = e; PAD.lockT = G.time; } else { tx = P.x + ux * reach; ty = P.y + uy * reach; }   // a detent when the lock moves
+      if (lockOk(L, Math.min(cap, far + 1.5))) { const aL = angOf(L, ux, uy); if (aL < (s === PAD.sh ? 0.8 : 0.55) && !(best && best !== L && angOf(best, ux, uy) + Math.min(0.3, 0.5 * aL) < aL)) e = L; }   // keep the lock unless the stick turns nearer another foe (pointing straight at one always takes it)
+      if (e) { tx = e.x; ty = e.y; PAD.target = e; if (e !== PAD.lock && PAD.lock) { buzz(4); SFX.tick(); AIM.s *= 1.25; } PAD.lock = e; PAD.lockT = G.time; } else { tx = P.x + ux * reach; ty = P.y + uy * reach; }   // a detent when the lock moves
     } else if (!s.drag) {   // a tap or a held ⇧ without a drag: the foe already locked, else the nearest in reach
       const far = s === PAD.sh ? Math.min(cap, 9) : 11, near = padAssist(0, 0, 0, far), L = lockOk(PAD.lock, far) && G.time - (PAD.lockT || -9) < 2.5 ? PAD.lock : null;
       const dN = near ? dist(near.x, near.y, P.x, P.y) : 99, dL = L ? dist(L.x, L.y, P.x, P.y) : 99;
-      const e = L && !(s === PAD.aim && near && near !== L && dN < Math.min(2.6, 0.6 * dL)) ? L : near;   // a tap keeps the lock, unless a foe is clearly closer (it strikes the one at her side)
+      const e = L && !(near && near !== L && dN < Math.min(2.6, 0.6 * dL)) ? L : near;   // a tap keeps the lock, unless a foe is clearly closer (it strikes the one at her side)
       if (e) { tx = e.x; ty = e.y; PAD.target = e; if (e !== PAD.lock) { PAD.lock = e; PAD.lockT = G.time; } }   // a tap never stretches an old lock's life
     }
     PAD.ox = tx - P.x; PAD.oy = ty - P.y; PAD.aimT = G.time;
-  } else if (lockOk(PAD.lock, 12) && G.time - (PAD.lockT || -9) < 2.5) {   // no thumb: the aim keeps following what it was locked on
+  } else if (lockOk(PAD.lock, 12) && G.time - (PAD.lockT || -9) < 2.5 && !((n => n && n !== PAD.lock)(padAssist(0, 0, 0, 2.6)))) {   // a foe at her side ends the follow   // no thumb: the aim keeps following what it was locked on
     tx = PAD.lock.x; ty = PAD.lock.y; PAD.target = PAD.lock; PAD.ox = tx - P.x; PAD.oy = ty - P.y;
   } else if (PAD.move && (IN.mvx || IN.mvy) && G.time - PAD.aimT > 0.6) {   // walking without aiming: face where you walk
     PAD.lock = null; const l = Math.hypot(IN.mvx, IN.mvy) || 1; PAD.ox = IN.mvx / l * 4; PAD.oy = IN.mvy / l * 4; tx = P.x + PAD.ox; ty = P.y + PAD.oy;
