@@ -5,7 +5,7 @@ const SHIFTKEYS = new Set(['ShiftLeft', 'ShiftRight', 'KeyQ']);
 const QUIPS = ['you have been backspaced.', 'a lowercase mistake.', 'a typo in the prophecy.', 'ctrl+z is R.', 'mind the kerning.', 'the bards will misspell your name.', 'autocorrect could not save you.'];
 
 addEventListener('keydown', e => {
-  const c = e.code, tg = e.target; if (G.state === 'play' && G.titleT > 0.5 && G.time > 0.8 && !e.repeat) G.titleT = 0.5;   // any key closes the chapter card
+  const c = e.code, tg = e.target; if (G.state === 'play' && G.titleT > 0.5 && G.lt > 0.8 && !e.repeat) G.titleT = 0.5;   // any key closes the chapter card
   if (G.state !== 'play' && tg && (tg.tagName === 'INPUT' || tg.tagName === 'BUTTON') && ['Enter', 'Space', 'Tab', 'ArrowUp', 'ArrowDown', 'ArrowLeft', 'ArrowRight', 'Home', 'End'].includes(c)) return;   // a focused menu control handles its own keys
   if (!AU.on || !MUS.on) wake();
   IN.down.add(c); if (!SHIFTKEYS.has(c)) IN.shTitle = false;   // another key joined ⇧ (Shift+Tab): not a start
@@ -66,7 +66,7 @@ addEventListener('wheel', e => {   // the wheel turns her book, both ways: a mou
   if (wheelDone || Math.abs(d) < 4) return; wheelAcc += d; if (Math.abs(wheelAcc) >= 36) { wheelDone = true; spellStep(Math.sign(wheelAcc)); }
 }, { passive: true });
 $('gl').addEventListener('mousedown', e => {
-  if (G.state !== 'play') return; if (G.titleT > 0.5 && G.time > 0.8) G.titleT = 0.5;
+  if (G.state !== 'play') return; if (G.titleT > 0.5 && G.lt > 0.8) G.titleT = 0.5;
   if (e.button === 0) { const w = spellHit(e.clientX, e.clientY); if (w) { spellPick(w); return; } }   // a click on a word in the list picks it
   if (G.inc) { if (e.button === 0) IN.fireP = true; else if (e.button === 2) incCancel(); return; }
   if (e.button === 0) { IN.fire = true; IN.fireP = true; } else if (e.button === 2) IN.rollP = true;
@@ -165,30 +165,32 @@ const escH = t => String(t).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;
 function tombHTML() { return 'slain by <b>' + escH(G.killer || 'a typo') + '</b>' + (G.L.boss && G.char === 'c' && /letter/.test(G.killer || '') ? '<br><i style="opacity:.7;font-style:normal;font-size:.8em">ICE shatters his letters</i>' : ''); }
 function toDead() { document.body.classList.add('dead'); G.state = 'dead'; G.deadAt = G.time; G.msgT = 0; G.inc = null; padReset(); $('tomb').innerHTML = tombHTML(); show('dead'); }
 function openExit() {
-  const hh0 = R.H / 2 / (G.cam.zoom || 60); G.exitOpen = true; figBurst(G.cam.x, G.cam.y + (P.y < G.cam.y ? (IN.touch ? 0.15 : 1) : -1) * hh0 * 0.42, 'CLEAR', 0.34, [1, 1, 0.75], [1, 0.6, 0.1], 1.8, 3); { const C = G.fxs[G.fxs.length - 1], cw = 29 * 0.34 * 0.4, chh = 0.34 * 3.6 + 0.35, tp = (G.cam.zoom || 60) * innerHeight / Math.max(1, R.H), lo = G.cam.y - hh0 + chh + (IN.touch ? 90 : 70) / tp, hi = G.cam.y + hh0 - chh - (IN.touch ? 130 : 30) / tp;   // CLEAR steps away from the last kill's score, toward the free edge
+  if (G.cam.tx !== undefined) { const dx = G.cam.tx - G.cam.x, dy = G.cam.ty - G.cam.y; for (const f of G.fxs) if (f.lcx !== undefined) { f.lcx += dx; f.lcy += dy; } G.cam.x = G.cam.tx; G.cam.y = G.cam.ty; }   // CLEAR cuts the camera to where it was going (under the flash): what is laid out now stays put
+  const CX = G.cam.x, CY = G.cam.y, D_ = P.dash, HX = D_ ? P.x + D_.dx * (D_.L - D_.done) : P.x, HY = D_ ? P.y + D_.dy * (D_.L - D_.done) : P.y;   // laid out on the screen as it will be once the camera settles; mid-blink, she is where she will land
+  const hh0 = R.H / 2 / (G.cam.zoom || 60); G.exitOpen = true; figBurst(CX, CY + (P.y < CY ? (IN.touch ? 0.15 : 1) : -1) * hh0 * 0.42, 'CLEAR', 0.34, [1, 1, 0.75], [1, 0.6, 0.1], 1.8, 3); { const C = G.fxs[G.fxs.length - 1], cw = 29 * 0.34 * 0.4, chh = 0.34 * 3.6 + 0.35, tp = (G.cam.zoom || 60) * innerHeight / Math.max(1, R.H), lo = CY - hh0 + chh + (IN.touch ? 90 : 70) / tp, hi = CY + hh0 - chh - (IN.touch ? 130 : 30) / tp;   // CLEAR steps away from the last kill's score, toward the free edge
     for (const f of G.fxs) if (f.k === 'pop' && !f.nd && Math.abs(f.x - C.x) < cw + f.hw * bigOf(f) + 1) { f.y -= f.t / f.life * 1.2; f.nd = 1; }   // scores near it stop drifting into it
     const hit = f => f.k === 'pop' && Math.abs(f.x - C.x) < cw + f.hw * bigOf(f) && Math.abs(f.y - C.y) < chh + f.hh * bigOf(f) + 0.1;
     for (const f of G.fxs) if (hit(f)) C.y = C.y < P.y ? Math.max(lo, f.y - f.hh * bigOf(f) - chh - 0.15) : Math.min(hi, f.y + f.hh * bigOf(f) + chh + 0.15);
-    if (Math.abs(C.x - P.x) < cw + 1 && Math.abs(C.y - P.y) < chh + 1) { const s = P.y < G.cam.y ? 1 : -1; C.y = clamp(P.y + s * (chh + 1.1), lo, hi); if (Math.abs(C.y - P.y) < chh + 1) C.y = clamp(P.y - s * (chh + 1.1), lo, hi); }   // never on the hero
-    const onH = (x, y, w, h) => Math.abs(x - P.x) < w + 0.9 && Math.abs(y - P.y) < h + 0.9;   // never on the hero (a pinned callout that she walks under later steps aside on its own)
-    if (onH(C.x, C.y, cw, chh)) { const s = P.y < G.cam.y ? 1 : -1; for (const y of [P.y + s * (chh + 1.1), P.y - s * (chh + 1.1)]) { const yy = clamp(y, lo, hi); if (!onH(C.x, yy, cw, chh)) { C.y = yy; break; } } }
-    for (const f of G.fxs) if (f.k === 'fig' && f !== C && /^(DOUBLE|TRIPLE|×\d+)$/.test(f.txt)) {   // the multi-kill callout: above or below CLEAR, else side by side, never on the hero, else it bows out
+    if (Math.abs(C.x - P.x) < cw + 1 && Math.abs(C.y - P.y) < chh + 1) { const s = P.y < CY ? 1 : -1; C.y = clamp(P.y + s * (chh + 1.1), lo, hi); if (Math.abs(C.y - P.y) < chh + 1) C.y = clamp(P.y - s * (chh + 1.1), lo, hi); }   // never on the hero
+    const onH = (x, y, w, h) => Math.abs(x - HX) < w + 0.7 && Math.abs(y - HY) < h * 0.78 + 0.7;   // the glyphs' own box, plus her half-size   // never on the hero (a pinned callout that she walks under later steps aside on its own)
+    if (onH(C.x, C.y, cw, chh)) { const s = HY < CY ? 1 : -1; for (const y of [HY + s * (chh + 1.1), HY - s * (chh + 1.1)]) { const yy = clamp(y, lo, hi); if (!onH(C.x, yy, cw, chh)) { C.y = yy; break; } } }
+    for (const f of G.fxs) if (f.k === 'fig' && f !== C && f.life - f.t > 0.1 && /^(DOUBLE|TRIPLE|QUAD|PENTA|×\d+)$/.test(f.txt)) {   // the multi-kill callout: above or below CLEAR, else side by side, never on the hero, else it bows out
       const fh = f.cell * 3.6 + 0.35, fw = ([...f.txt].length * 6 - 1) * f.cell * 0.4, flo = lo - chh + fh, fhi = hi + chh - fh, d = chh + fh + 0.1, half = R.W / 2 / (G.cam.zoom || 60), W = 2 * fw + 2 * cw + 0.3;
       const offC = (x, y) => Math.abs(y - C.y) >= chh + fh || Math.abs(x - C.x) >= cw + fw + 0.15, ok = (x, y) => y >= flo && y <= fhi && offC(x, y) && !onH(x, y, fw, fh);
-      const s = f.y < C.y ? -1 : 1, fx = clamp(f.x, G.cam.x - half + fw + 0.3, G.cam.x + half - fw - 0.3); let done = false;
+      const s = f.y < C.y ? -1 : 1, fx = clamp(f.x, CX - half + fw + 0.3, CX + half - fw - 0.3); let done = false;
       for (const [x, y] of [[f.x, f.y], [fx, C.y + s * d], [fx, C.y - s * d]]) if (ok(x, y)) { f.x = x; f.y = y; done = true; break; }
-      if (!done && W < 2 * half - 0.6) { const prs = []; for (const l0 of [G.cam.x - W / 2, P.x + 1, P.x - 1 - W]) { const l = clamp(l0, G.cam.x - half + 0.3, G.cam.x + half - 0.3 - W); prs.push([l + fw, l + 2 * fw + 0.3 + cw], [l + 2 * cw + 0.3 + fw, l + cw]); } prs.push([P.x - 1 - fw, P.x + 1 + cw], [P.x + 1 + fw, P.x - 1 - cw]);   // side by side (or either side of her) on a free line
-        const inS = (x, w) => Math.abs(x - G.cam.x) <= half - w - 0.3;
-        for (const yy of [C.y, P.y - (chh + 1.1), P.y + (chh + 1.1)]) { const cy = clamp(yy, lo, hi); for (const [x, cx] of prs) if (inS(x, fw) && inS(cx, cw) && Math.abs(x - cx) >= fw + cw + 0.15 && !onH(x, cy, fw, fh) && !onH(cx, cy, cw, chh)) { f.x = x; f.y = cy; C.x = cx; C.y = cy; C.pair = W / 2; done = true; break; } if (done) break; } }
+      if (!done && W < 2 * half - 0.6) { const prs = []; for (const l0 of [CX - W / 2, HX + 1, HX - 1 - W]) { const l = clamp(l0, CX - half + 0.3, CX + half - 0.3 - W); prs.push([l + fw, l + 2 * fw + 0.3 + cw], [l + 2 * cw + 0.3 + fw, l + cw]); } prs.push([HX - 1 - fw, HX + 1 + cw], [HX + 1 + fw, HX - 1 - cw]);   // side by side (or either side of her) on a free line
+        const inS = (x, w) => Math.abs(x - CX) <= half - w - 0.3;
+        for (const yy of [C.y, HY - (chh + 1.1), HY + (chh + 1.1)]) { const cy = clamp(yy, lo, hi); for (const [x, cx] of prs) if (inS(x, fw) && inS(cx, cw) && Math.abs(x - cx) >= fw + cw + 0.15 && !onH(x, cy, fw, fh) && !onH(cx, cy, cw, chh)) { f.x = x; f.y = cy; C.x = cx; C.y = cy; C.pair = W / 2; done = true; break; } if (done) break; } }
       if (!done) f.life = Math.min(f.life, f.t + 0.3);
     }
-    for (const Mf of G.fxs) if (Mf.k === 'fig' && Mf !== C && /^(DOUBLE|TRIPLE|×\d+)$/.test(Mf.txt)) { const mw = (Mf.txt.length * 6 - 1) * Mf.cell * 0.4, mh = Mf.cell * 3.6 + 0.35;   // sound words under it bow out, the strike's score steps to its far side
+    for (const Mf of G.fxs) if (Mf.k === 'fig' && Mf !== C && /^(DOUBLE|TRIPLE|QUAD|PENTA|×\d+)$/.test(Mf.txt)) { const mw = (Mf.txt.length * 6 - 1) * Mf.cell * 0.4, mh = Mf.cell * 3.6 + 0.35;   // sound words under it bow out, the strike's score steps to its far side
       for (const f of G.fxs) { if (f === Mf || Math.abs(f.x - Mf.x) > mw + (f.hw || 0.5) || Math.abs(f.y - Mf.y) > mh + (f.hh || 0.3)) continue; if (f.k === 'burst') f.life = Math.min(f.life, f.t + 0.12); else if (f.k === 'pop') f.y = Mf.y + (Mf.y < C.y ? -1 : 1) * (mh + f.hh + 0.2); } }
-    const pTop = G.cam.y - hh0 + 1.5; for (const f of G.fxs) if (hit(f)) { let y = C.y + (f.y < C.y ? -1 : 1) * (chh + f.hh * bigOf(f) + 0.15); if (y < pTop) y = C.y + chh + f.hh * bigOf(f) + 0.15; f.y = y; }
+    const pTop = CY - hh0 + 1.5; for (const f of G.fxs) if (hit(f)) { let y = C.y + (f.y < C.y ? -1 : 1) * (chh + f.hh * bigOf(f) + 0.15); if (y < pTop) y = C.y + chh + f.hh * bigOf(f) + 0.15; f.y = y; }
     for (const f of G.fxs) if (f.k === 'pop' && f.y < pTop) f.y = pTop;   // never off the top edge
-    if (C.pair) for (const f of G.fxs) if (f.k === 'pop' && Math.abs(f.x - G.cam.x) < C.pair + f.hw && Math.abs(f.y - C.y) < chh + f.hh * bigOf(f) + 0.6) { f.y = C.y + chh + f.hh * bigOf(f) + 0.2; f.nd = 1; }   // side by side: the score sits under the pair
-    for (const f of G.fxs) if ((f.k === 'fig' && f !== C && !/^(DOUBLE|TRIPLE|×\d+)$/.test(f.txt)) || (f.k === 'burst' && Math.abs(f.x - C.x) < cw + f.hw && Math.abs(f.y - C.y) < chh + f.hh)) f.life = Math.min(f.life, f.t + 0.12);   // the cast word, the shout and any sound-word under it bow out: CLEAR is the moment
-    for (const f of G.fxs) if (f.k === 'pop' && f.t < f.life) { f.nd = 1; f.lcx = G.cam.x; f.lcy = G.cam.y; }   // the scores CLEAR laid out ride with it
+    if (C.pair) for (const f of G.fxs) if (f.k === 'pop' && Math.abs(f.x - CX) < C.pair + f.hw && Math.abs(f.y - C.y) < chh + f.hh * bigOf(f) + 0.6) { f.y = C.y + chh + f.hh * bigOf(f) + 0.2; f.nd = 1; }   // side by side: the score sits under the pair
+    for (const f of G.fxs) if ((f.k === 'fig' && f !== C && !/^(DOUBLE|TRIPLE|QUAD|PENTA|×\d+)$/.test(f.txt)) || (f.k === 'burst' && Math.abs(f.x - C.x) < cw + f.hw && Math.abs(f.y - C.y) < chh + f.hh)) f.life = Math.min(f.life, f.t + (f.k === 'fig' ? 0.04 : 0.12));   // the cast word, the shout and any sound-word under it bow out: CLEAR is the moment
+    for (const f of G.fxs) if ((f.k === 'pop' && f.t < f.life) || (f.k === 'fig' && f.lcx !== undefined)) { if (f.k === 'pop') f.nd = 1; f.lcx = CX; f.lcy = CY; }   // the scores CLEAR laid out ride with it
     if (G.msgT > 0 && /^\d+x /.test(G.msg)) G.msgT = Math.min(G.msgT, 0.12); } SFX.clear(); G.slowT = Math.max(G.slowT, 1.1); flash(0.12, [1, 1, 0.8]); G.inv = 0.4;
   punch(0.16); shake(0.5); aberr(8); ripple(P.x, P.y, 0.04); speedLines(P.x, P.y, 26, G.L.P.c.Acc, 5); later(1.0, () => banner('the way out is open', G.L.P.c.Acc.concat(1), 1.8));
   if (G.inc) incClose(false);
@@ -205,7 +207,7 @@ function levelComplete() {
   G.resCount = { to: final, t: 0, txt: ` pts  ·  ${G.lt.toFixed(1)} s  ·  ×${G.maxCombo} combo` }; $('rStats').textContent = '0' + G.resCount.txt;   // the score counts up under the grade
   $('rGrade').textContent = grade; $('rGrade').style.color = GRADECOL[grade];
   const prev = G.done[G.lvl], best = !prev || final > prev.s; if (best) { G.done[G.lvl] = { g: grade, s: final }; store.set('done', G.done); }
-  $('rBest').textContent = best && prev ? 'new best' : prev && !best ? 'best ' + fmtInt(prev.s) + ' · ' + prev.g : '';
+  $('rBest').textContent = best && prev ? '★ best' : prev && !best ? 'best ' + fmtInt(prev.s) + ' · ' + prev.g : '';
   show('results'); SFX.clear(); if (P.upper) goLower(false);
   later(0.05, () => SFX.pound());
 }
@@ -222,7 +224,7 @@ function loadLevel(i) {
   G.lvl = i; G.L = LEVELS[i]; IN.fresh = false; IN.shift = false;   // a ⇧ still held from the menu does not count until it is pressed again
   const info = parseLevel(i); G.info = info;
   glLevel(WD.w, WD.h);
-  Object.assign(G, { hsF: false, hsR: false, sight: 0, clrDown: false, comboFloor: 0, comboSaved: false, enemies: [], bullets: [], parts: [], fxs: [], dyn: [], delayed: [], shocks: [], rips: [], runes: [], spells: [], inc: null, freeCaps: 0, lastWord: '', killer: '', casts: 0, runeCd: 0, linger: 0, stopT: 0, castT: 0, lamps: info.lamps, boss: null, capsOn: false, cleared: false, exitOpen: false, score: 0, combo: 0, comboT: 0, maxCombo: 0, kills: 0, lt: 0, ups: 0, slowT: 0, hitstop: 0, endT: 0, flowDirty: true, ts: 1, deadT: 0, msgT: 0 });
+  Object.assign(G, { hsF: false, hsR: false, sight: 0, clrDown: false, sqPend: [], comboFloor: 0, comboSaved: false, enemies: [], bullets: [], parts: [], fxs: [], dyn: [], delayed: [], shocks: [], rips: [], runes: [], spells: [], inc: null, freeCaps: 0, lastWord: '', killer: '', casts: 0, runeCd: 0, linger: 0, stopT: 0, castT: 0, lamps: info.lamps, boss: null, capsOn: false, cleared: false, exitOpen: false, score: 0, combo: 0, comboT: 0, maxCombo: 0, kills: 0, lt: 0, ups: 0, slowT: 0, hitstop: 0, endT: 0, flowDirty: true, ts: 1, deadT: 0, msgT: 0 });
   for (const s of info.spawns) { if (s.k === 'boss') bossInit(s.x, s.y); else spawnEnemy(s.k, s.x, s.y); }
   if (G.boss && G.ck && G.ck.lvl === i) { const b = G.boss; b.hp = b.maxhp / 2; b.phase = 2; b.capsT = 5.5; b.ckCaps = true; G.titleT = 0; }   // dying in phase 2 starts you in phase 2
   G.total = G.enemies.filter(e => e.kind !== 'boss').length;
@@ -270,6 +272,7 @@ function gameUpdate(rdt) {
   waveUpdate(rdt);
   P.lit = playerLit();
   playerUpdate(rdt);
+  if (G.sqPend.length) { const held = IN.shift ? G.time - IN.shAt >= 0.2 : (IN.relAt || 0) - IN.shAt >= 0.2; if (held || !IN.shift) { if (held) for (const q of G.sqPend) { G.score += q.v; popup(q.x, q.y - 0.7, '+' + q.v); } G.sqPend.length = 0; } }   // the held ⇧ pays the squish bonus it was owed
   G.flowT -= rdt; const ftx = Math.floor(P.x), fty = Math.floor(P.y);
   if (G.flowDirty || G.flowT <= 0 || ftx !== G.ftx || fty !== G.fty) { flowBuild(P.x, P.y); G.flowDirty = false; G.flowT = 0.5; G.ftx = ftx; G.fty = fty; }
   enemiesUpdate(wdt); bulletsUpdate(wdt); doorsUpdate(wdt); barrelsUpdate(wdt); shocksUpdate(wdt); delayedUpdate(wdt); partsUpdate(wdt); runesUpdate(rdt); worldTimers(wdt);
@@ -291,11 +294,12 @@ function camUpdate(rdt) {
   if (live || G.state === 'intro') {
     tx = P.x; ty = P.y;
     if (G.state === 'play' && P.alive) { tx += clamp(IN.wx - P.x, -14, 14) * 0.28; ty += clamp(IN.wy - P.y, -9, 9) * 0.28; }
-    if (G.state === 'play' && P.alive && IN.touch && G.time - (AIM.pvT || -9) < 0.1) { tx = P.x + (AIM.bex - P.x) * 0.55; ty = P.y + (AIM.bey - P.y) * 0.55; }   // a phone shows where the blink lands
+    if (G.state === 'play' && P.alive && IN.touch && IN.shift && G.time - (AIM.pvT || -9) < 0.1) { tx = P.x + (AIM.bex - P.x) * 0.55; ty = P.y + (AIM.bey - P.y) * 0.55; }   // a phone shows where the blink lands
     const B = G.boss; if (B && !B.dead && B.state !== 'dying' && P.alive && live) { const dx = B.x - P.x, dy = B.y - P.y; if (dx * dx + dy * dy < 22 * 22) { const hh0 = R.H / 2 / (c.zoom || 60), k = innerHeight < 520 || Math.abs(dy) > hh0 * 0.7 ? 0.5 : 0.3; tx += clamp(dx, -10, 10) * k; ty += clamp(dy, -10, 10) * k; } }
   } else { tx = WD.w / 2 + Math.sin(G.time * 0.11) * WD.w * 0.28; ty = WD.h / 2 + Math.sin(G.time * 0.07 + 1) * WD.h * 0.22; }
   { const hw = R.W / 2 / (c.zoom || 60), hh = R.H / 2 / (c.zoom || 60), m = 2.2;
     tx = WD.w + 2 * m < hw * 2 ? WD.w / 2 : clamp(tx, hw - m, WD.w - hw + m);
+    if (IN.touch && G.state === 'play' && P.alive && G.boss && !G.boss.dead && innerHeight > innerWidth) { const B = G.boss; if (B.w < 2 * hw - 0.8) tx = clamp(tx, B.x + B.w / 2 + 0.4 - hw, B.x - B.w / 2 - 0.4 + hw); }   // portrait: his whole body in the picture
     if (IN.touch && G.state === 'play' && P.alive) tx = G.L.boss ? clamp(tx, P.x - 0.7 * hw, P.x + 0.7 * hw) : clamp(tx, P.x - 0.46 * hw, P.x + 0.6 * hw);
     ty = WD.h + 2 * m < hh * 2 ? WD.h / 2 : clamp(ty, hh - m, WD.h - hh + m);
     if (!IN.touch && G.state === 'play' && P.alive && G.boss && !G.boss.dead) { const tpp = (c.zoom || 60) * innerHeight / R.H; ty = Math.min(ty, P.y + hh - 110 / tpp); ty = Math.max(ty, P.y - hh + Math.max(80 / tpp, P.upper ? 2 : 1.2)); }   // and never cut off at the bottom (a CAPITAL hero is big)
@@ -305,6 +309,7 @@ function camUpdate(rdt) {
       const B = G.boss; if (B && !B.dead && B.state !== 'dying') { const bhi = B.y - 2.4 + hh - top; if (bhi < lo) lo = Math.max(P.y - hh + 90 / tpp, bhi); hi = Math.max(lo, Math.min(hi, bhi)); }
       ty = clamp(ty, lo, hi);
     } }
+  c.tx = tx; c.ty = ty;   // where the camera is going (CLEAR lays out against it)
   if (G.camSnap) { c.x = tx; c.y = ty; G.camSnap = false; }
   c.x = smooth(c.x, tx, live ? 7 : 1.2, rdt); c.y = smooth(c.y, ty, live ? 7 : 1.2, rdt);
   c.trauma = Math.max(0, c.trauma - rdt * 1.5); const s = c.trauma * c.trauma;
@@ -381,11 +386,12 @@ function hudUpdate(rdt) {
     el.querySelector('.tk').style.left = upMin() + '%';
   });
   hset('letter', G.char + (P.upper ? '1' : '0'), () => { const el = $('hLetter'); el.textContent = P.upper ? G.char.toUpperCase() : G.char; el.style.fontFamily = P.upper && G.char === 'c' ? 'var(--serif)' : ''; el.style.color = hexc; el.style.transform = P.upper ? 'scale(1.25) rotate(-4deg)' : ''; });
-  G.titleT -= rdt; hset('title', G.titleT > 0 && G.state === 'play', v => { const el = $('hTitle'); el.classList.toggle('on', v); document.body.classList.toggle('cardOn', v); if (v && IN.touch) { const uv = worldToUV(P.x, P.y); const port = innerHeight > innerWidth, hy = (1 - uv[1]) * innerHeight, tpp = (G.cam.zoom || 60) * innerHeight / Math.max(1, R.H); el.style.top = el.style.left = el.style.width = ''; const rc = el.getBoundingClientRect(), high = hy > rc.top - tpp * 1.2 && hy < rc.bottom + tpp * 1.2; el.style.top = port && high ? '56%' : ''; if (!port && high) { const hx = uv[0] * innerWidth, L = hx < innerWidth / 2, e0 = L ? hx + 1.5 * tpp : hx - 1.5 * tpp, w = Math.min(innerWidth * 0.56, L ? innerWidth - 16 - e0 : e0 - 16); if (w >= 260) { el.style.width = w + 'px'; el.style.left = (L ? e0 + w / 2 : e0 - w / 2) + 'px'; } else el.style.top = hy > innerHeight / 2 ? '10%' : '58%'; } } });
+  G.titleT -= rdt; hset('title', G.titleT > 0 && G.state === 'play', v => { const el = $('hTitle'); el.classList.toggle('on', v); document.body.classList.toggle('cardOn', v); if (v && !IN.touch) { el.style.top = ''; const rc = el.getBoundingClientRect(), hy = (1 - worldToUV(P.x, P.y)[1]) * innerHeight; if (hy > rc.top - 40 && hy < rc.bottom + 40) el.style.top = '58%'; } if (v && IN.touch) { const uv = worldToUV(P.x, P.y); const port = innerHeight > innerWidth, hy = (1 - uv[1]) * innerHeight, tpp = (G.cam.zoom || 60) * innerHeight / Math.max(1, R.H); el.style.top = el.style.left = el.style.width = ''; const rc = el.getBoundingClientRect(), high = hy > rc.top - tpp * 1.2 && hy < rc.bottom + tpp * 1.2; el.style.top = port && high ? '56%' : ''; if (!port && high) { const hx = uv[0] * innerWidth, L = hx < innerWidth / 2, e0 = L ? hx + 1.5 * tpp : hx - 1.5 * tpp, w = Math.min(innerWidth * 0.56, L ? innerWidth - 16 - e0 : e0 - 16); if (w >= 260) { el.style.width = w + 'px'; el.style.left = (L ? e0 + w / 2 : e0 - w / 2) + 'px'; } else el.style.top = hy > innerHeight / 2 ? '10%' : '58%'; } } });
   if (IN.touch && G.state === 'play') { const uv = worldToUV(P.x, P.y), hx = uv[0] * innerWidth, hy = (1 - uv[1]) * innerHeight, tp1 = (G.cam.zoom || 60) * innerHeight / Math.max(1, R.H), r = (innerHeight > innerWidth ? 0.8 : 0.9) * tp1;
     const fs = G.enemies.filter(e => !e.dead && !e.gone && !(e.kind === 'ghost' && !e.vis)).map(e => { const u = worldToUV(e.x, e.y); return [u[0] * innerWidth, (1 - u[1]) * innerHeight, (e.kind === 'boss' ? 3 : 0.45) * tp1]; });
     for (const sp of $('hSpell').querySelectorAll('.sp')) { const q = sp.getBoundingClientRect(), under = (x, y, rr) => x + rr > q.left - 2 && x - rr < q.right + 2 && y + rr > q.top - 2 && y - rr < q.bottom + 2, v = !!q.width && (under(hx, hy, r) || fs.some(f => under(...f))); if (sp._u !== v) { sp._u = v; sp.classList.toggle('under', v); } }   // a word fades on its own when the hero or a foe is under it (the others stay lit)
     for (const id of ['tShift', 'tRoll']) { const b = $(id).getBoundingClientRect(), hit = G.enemies.some(e => !e.dead && !e.gone && !(e.kind === 'ghost' && !e.vis) && (() => { const u = worldToUV(e.x, e.y), x = u[0] * innerWidth, y = (1 - u[1]) * innerHeight; return x > b.left - 8 && x < b.right + 8 && y > b.top - 8 && y < b.bottom + 8; })()); hset('thin' + id, hit, v => $(id).classList.toggle('thin', v)); } }   // a foe under ⇧ or » shows through   // the list fades when the hero or a foe is under it   // the list steps aside only when it would cover the hero
+  if (G.state === 'play' && IN.touch) { const mb = $('hMsg').getBoundingClientRect(); hset('msgOver', G.msgT > 0 && !!mb.width && G.enemies.some(e => !e.dead && !e.gone && !(e.kind === 'ghost' && !e.vis) && (() => { const u = worldToUV(e.x, e.y), x = u[0] * innerWidth, y = (1 - u[1]) * innerHeight; return x > mb.left - 8 && x < mb.right + 8 && y > mb.top - 8 && y < mb.bottom + 8; })()), v => $('hMsg').classList.toggle('over', v)); }   // the banner steps back over a foe
   if (G.state === 'play') { const hb = $('hHint').getBoundingClientRect(), on = (x, y) => x > hb.left - 12 && x < hb.right + 12 && y > hb.top - 12 && y < hb.bottom + 12, sc = (x, y) => { const u = worldToUV(x, y); return [u[0] * innerWidth, (1 - u[1]) * innerHeight]; };
     hset('hintOver', !!hb.width && (on(...sc(P.x, P.y)) || G.enemies.some(e => !e.dead && !e.gone && !(e.kind === 'ghost' && !e.vis) && on(...sc(e.x, e.y)))), v => $('hHint').classList.toggle('over', v)); }   // a hint over a foe or the hero steps back
   // the Conjurer's words: the ones she knows and can pay for are lit; while the pen is up, the armed one is big
