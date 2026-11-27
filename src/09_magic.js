@@ -214,9 +214,9 @@ function runesUpdate(dt) {
   for (const br of G.barrels) if (br.alive && burning(br.x, br.y)) barrelBoom(br, 0.15);
 }
 // a dotted circle on the floor: where a spell will land
-function dotRing(x, y, r, col, a, ch = '·', gap = 0.75) {
+function dotRing(x, y, r, col, a, ch = '·', gap = 0.75, layer = 0, sz = 0.62) {
   const n = clamp(Math.round(TAU * r / gap), 10, 120), dk = [0, 0, 0], sp = G.time * 0.6;
-  for (let i = 0; i < n; i++) { const an = i / n * TAU + sp / Math.max(1, r); spr(0, x + Math.cos(an) * r, y + Math.sin(an) * r, 0.62, 0.62, 0, sAct(ch), col, a, dk, a * 0.6, 1); }
+  for (let i = 0; i < n; i++) { const an = i / n * TAU + sp / Math.max(1, r); spr(layer, x + Math.cos(an) * r, y + Math.sin(an) * r, sz, sz, 0, sAct(ch), col, a, dk, a * 0.6, 1); }
 }
 // while she holds the pen: show exactly what a let-go would do
 function spellPreview() {

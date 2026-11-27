@@ -123,7 +123,9 @@ function goUpper() {
   flash(0.12, sc); punch(-0.09); shake(0.25); aberr(7); if (G.char !== 'c') hitstop(0.045);   // the pen's timing starts at once
   ring(P.x, P.y, G.char === 'b' ? QUAKE_TAP : 3.2, 0.3, [sc[0], sc[1], sc[2], 1], 0.4); ripple(P.x, P.y, 0.03); sparks(P.x, P.y, 10, mix3(sc, YEL, 0.5), 11);
   if (G.char !== 'c') shoveNova();   // the Conjurer's nova goes off when she casts, not when she lifts the pen
-  if (G.char !== 'c' && !G.capsOn && G.time - (G.shoutT || -9) > 1.5) { G.shoutT = G.time; figBurst(P.x - Math.cos(P.ang) * 1.5, Math.sin(P.ang) < -0.45 || shoutLow() ? P.y + 2.3 : P.y - 2.7, pick(SHOUT[G.char]), 0.21, [1, 1, 1], CH[G.char].col, 0.75); G.shoutFx = G.fxs[G.fxs.length - 1]; }
+  if (G.char !== 'c' && !G.capsOn && G.time - (G.shoutT || -9) > 1.5) { G.shoutT = G.time; { const sx = P.x - Math.cos(P.ang) * 1.5, lo = Math.sin(P.ang) < -0.45 || shoutLow(), busy = (x, y) => G.enemies.some(e => foeLive(e) && Math.abs(e.x - x) < 2.4 && Math.abs(e.y - y) < 1.4); let x = sx, y = lo ? P.y + 2.3 : P.y - 2.7;   // the shout never sits on a foe
+    if (busy(x, y)) { const y2 = lo ? P.y - 2.7 : P.y + 2.3; if (!busy(x, y2)) y = y2; else { x = P.x + (Math.cos(P.ang) > 0 ? -3.4 : 3.4); y = P.y; } }
+    figBurst(x, y, pick(SHOUT[G.char]), 0.21, [1, 1, 1], CH[G.char].col, 0.75); } G.shoutFx = G.fxs[G.fxs.length - 1]; }
   speedLines(P.x, P.y, 16, mix3(sc, [1, 1, 1], 0.4), 3); impact(P.x, P.y, sGoth(G.char.toUpperCase()), CH[G.char].upSize * 0.7, CH[G.char].col);
   if (G.L.flare) flare();
 }
@@ -213,10 +215,10 @@ function reflect(b, a) {
   sparks(b.x, b.y, 8, YEL); SFX.ping(); burst(b.x, b.y, 'PING!', 0.55, WHT, YEL); hitstop(0.035);
 }
 // how far a blink toward angle a goes: the aim (2.5-7 tiles), and beyond the blast of any live keg on the line
-const blinkTo = () => { if (!IN.touch) { const f = aimFoe(); if (f && f.kind !== 'boss' && foeLive(f)) return [f.x, f.y]; } return [IN.wx, IN.wy]; };   // the bracketed foe, else the aim point
+const blinkTo = () => { if (!IN.touch) { const f = aimFoe(); if (f && f.kind !== 'boss' && foeLive(f)) return [f.x, f.y, f.r + 0.1]; } return [IN.wx, IN.wy, 0]; };   // the bracketed foe, else the aim point
 const blinkA = () => { const [tx, ty] = blinkTo(); return Math.atan2(ty - P.y, tx - P.x); };
 function blinkLen(a) {
-  const [tx, ty] = blinkTo(); let L = clamp(Math.hypot(tx - P.x, ty - P.y) + 0.8, 2.5, 7);
+  const [tx, ty, ex] = blinkTo(); let L = clamp(Math.hypot(tx - P.x, ty - P.y) + 0.8 + ex, 2.5, 7);
   if (IN.touch) { const r = PAD.sh ? PAD.reach : PAD.relReach; if (r) L = Math.max(L, Math.min(7, r)); }   // on a phone the ⇧ drag's length stretches the blink past the locked foe
   for (const b of G.barrels) { if (!b.alive) continue; const dk = (b.x - P.x) * Math.cos(a) + (b.y - P.y) * Math.sin(a); if (dk > 0 && dk < L && segDist(b.x, b.y, P.x, P.y, P.x + Math.cos(a) * L, P.y + Math.sin(a) * L) < 0.9) L = Math.max(L, Math.min(10, dk + 2.9)); }
   return L;

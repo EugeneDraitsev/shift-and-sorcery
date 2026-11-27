@@ -61,8 +61,8 @@ precision highp float;precision highp int;
 uniform vec2 uRes,uCam,uMapSize;uniform float uZoom,uRot,uTime,uBeat,uExit,uPrev;
 uniform sampler2D uMap,uLight,uDecal,uFont;
 uniform vec3 uPaper,uInk,uFA,uFB,uWall,uWallInk,uAcc,uAcc2,uSh,uVA,uVB,uLampC;
-uniform int uStyle,uVoid;uniform vec4 uWave;uniform vec4 uFr[3];uniform vec3 uSky;uniform float uAir;
-float waveS(vec2 q){if(distance(q,uWave.xy)<uWave.z)return uWave.w;for(int i=0;i<3;i++){if(distance(q,uFr[i].xy)<uFr[i].z)return uFr[i].w;}return uPrev;}
+uniform int uStyle,uVoid;uniform vec4 uWave;uniform vec4 uFr[5];uniform vec3 uSky;uniform float uAir;
+float waveS(vec2 q){if(distance(q,uWave.xy)<uWave.z)return uWave.w;for(int i=0;i<5;i++){if(distance(q,uFr[i].xy)<uFr[i].z)return uFr[i].w;}return uPrev;}
 out vec4 o;
 // Rayleigh & subterranean mist scattering
 const vec3 BR=vec3(0.22,0.36,0.82);
@@ -171,7 +171,7 @@ void main(){
  float h=h21(cell),h2=h21(cell+31.7),h3=h21(cell*1.7+5.1);
  float nW=vnoise(w*2.4),nM=vnoise(w*1.45+vec2(4.2,1.9));
  float dW=distance(cc,uWave.xy);float sh=waveS(cc);
- float front=(uWave.z>0.0&&uWave.z<140.0)?exp(-pow((dW-uWave.z)*1.25,2.0)):0.0;for(int i=0;i<3;i++){if(uFr[i].z>0.0&&uFr[i].z<140.0)front=max(front,exp(-pow((distance(cc,uFr[i].xy)-uFr[i].z)*1.25,2.0)));}
+ float front=(uWave.z>0.0&&uWave.z<140.0)?exp(-pow((dW-uWave.z)*1.25,2.0)):0.0;for(int i=0;i<5;i++){if(uFr[i].z>0.0&&uFr[i].z<140.0)front=max(front,exp(-pow((distance(cc,uFr[i].xy)-uFr[i].z)*1.25,2.0)));}
  float beatPulse=1.0+uBeat*0.07;
 
  vec3 bg=uPaper,gc=uInk;int code=32;float ga=1.0;bool ns=false;bool flr=false;
@@ -640,7 +640,7 @@ function glFrame(V) {
   gl.uniform1f(p.u.uZoom, V.zoom); gl.uniform1f(p.u.uRot, V.rot); gl.uniform1f(p.u.uTime, V.time); gl.uniform1f(p.u.uBeat, V.beat);
   gl.uniform1f(p.u.uExit, V.exit); gl.uniform1f(p.u.uPrev, V.wave[4]);
   for (const k of ['Paper', 'Ink', 'FA', 'FB', 'Wall', 'WallInk', 'Acc', 'Acc2', 'Sh', 'VA', 'VB', 'LampC']) gl.uniform3fv(p.u['u' + k], pal.c[k]);
-  gl.uniform1i(p.u.uStyle, pal.style); gl.uniform1i(p.u.uVoid, pal.void); gl.uniform3fv(p.u.uSky, V.sky); gl.uniform1f(p.u.uAir, V.air); gl.uniform4f(p.u.uWave, V.wave[0], V.wave[1], V.wave[2], V.wave[3]); gl.uniform4fv(p.u.uFr, V.fr || new Float32Array(12));
+  gl.uniform1i(p.u.uStyle, pal.style); gl.uniform1i(p.u.uVoid, pal.void); gl.uniform3fv(p.u.uSky, V.sky); gl.uniform1f(p.u.uAir, V.air); gl.uniform4f(p.u.uWave, V.wave[0], V.wave[1], V.wave[2], V.wave[3]); gl.uniform4fv(p.u.uFr, V.fr || new Float32Array(20));
   gl.drawArrays(gl.TRIANGLES, 0, 3);
   gl.enable(gl.BLEND); gl.blendFunc(gl.ONE, gl.ONE_MINUS_SRC_ALPHA);
   const drawS = l => {

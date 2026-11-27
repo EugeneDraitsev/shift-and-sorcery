@@ -69,7 +69,7 @@ function padUp(e) {
   if (PAD.aim && PAD.aim.id === e.pointerId) { if (PAD.aim.pend) { padAim(); IN.fireP = true; } PAD.aim = null; IN.fire = false; }   // a quick tap strikes on lift
   if (PAD.sh && PAD.sh.id === e.pointerId) {
     const s = PAD.sh, back = s.max > STICK_R() * 0.7 && Math.hypot(s.x - s.x0, s.y - s.y0) < 14;   // dragged well out and brought back: cancel
-    padAim(); PAD.relReach = s.drag && !s.word ? PAD.reach : 0; PAD.sh = null;
+    padAim(); PAD.relReach = !s.word ? PAD.reach : 0; PAD.sh = null;
     if (back) { if (G.inc) incCancel(); else IN.struck = true; }
     const c0 = G.casts; shiftRelease(); PAD.relReach = 0; if (G.casts === c0) buzz(back ? 6 : G.char === 'b' ? 30 : 15);   // a cast has its own, stronger buzz: never overwrite it
   }

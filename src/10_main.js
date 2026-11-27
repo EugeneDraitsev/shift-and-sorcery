@@ -171,6 +171,8 @@ function openExit() {
     for (const f of G.fxs) if (hit(f)) C.y = C.y < P.y ? Math.max(lo, f.y - f.hh * bigOf(f) - chh - 0.15) : Math.min(hi, f.y + f.hh * bigOf(f) + chh + 0.15);
     if (Math.abs(C.x - P.x) < cw + 1 && Math.abs(C.y - P.y) < chh + 1) { const s = P.y < G.cam.y ? 1 : -1; C.y = clamp(P.y + s * (chh + 1.1), lo, hi); if (Math.abs(C.y - P.y) < chh + 1) C.y = clamp(P.y - s * (chh + 1.1), lo, hi); }   // never on the hero
     for (const f of G.fxs) if (f.k === 'fig' && f !== C && /^(DOUBLE|TRIPLE|×\d+)$/.test(f.txt) && Math.abs(f.y - C.y) < chh + f.cell * 3.6 + 0.4) f.y = C.y + (f.y < C.y ? -1 : 1) * (chh + f.cell * 3.6 + 0.45);   // the multi-kill callout keeps its own line
+    for (const Mf of G.fxs) if (Mf.k === 'fig' && Mf !== C && /^(DOUBLE|TRIPLE|×\d+)$/.test(Mf.txt)) { const mw = (Mf.txt.length * 6 - 1) * Mf.cell * 0.4, mh = Mf.cell * 3.6 + 0.35;   // sound words under it bow out, the strike's score steps to its far side
+      for (const f of G.fxs) { if (f === Mf || Math.abs(f.x - Mf.x) > mw + (f.hw || 0.5) || Math.abs(f.y - Mf.y) > mh + (f.hh || 0.3)) continue; if (f.k === 'burst') f.life = Math.min(f.life, f.t + 0.12); else if (f.k === 'pop') f.y = Mf.y + (Mf.y < C.y ? -1 : 1) * (mh + f.hh + 0.2); } }
     for (const f of G.fxs) if (hit(f)) f.y = C.y + (f.y < C.y ? -1 : 1) * (chh + f.hh * bigOf(f) + 0.15);
     for (const f of G.fxs) if ((f.k === 'fig' && f !== C && !/^(DOUBLE|TRIPLE|×\d+)$/.test(f.txt)) || (f.k === 'burst' && Math.abs(f.x - C.x) < cw + f.hw && Math.abs(f.y - C.y) < chh + f.hh)) f.life = Math.min(f.life, f.t + 0.12);   // the cast word, the shout and any sound-word under it bow out: CLEAR is the moment
     if (G.msgT > 0 && /^\d+x /.test(G.msg)) G.msgT = Math.min(G.msgT, 0.12); } SFX.clear(); G.slowT = Math.max(G.slowT, 1.1); flash(0.12, [1, 1, 0.8]); G.inv = 0.4;
@@ -464,8 +466,10 @@ function cursorDraw() {
     }
   } else AIM.lineMax = 0;
   if (G.char === 'b' && up && IN.shift && !G.capsOn && !IN.struck) {   // the quake's reach while B is held: small for a tap, full once held 0.2 s; gold when someone is in it
-    const r = quakeR(), ok = quakeWorth(r); if (AIM.qr && r > AIM.qr + 0.5) { SFX.tick(); P.pop = Math.max(P.pop, 0.3); } AIM.qr = r;
-    dotRing(P.x, P.y, r, ok ? [1, 0.85, 0.35] : [0.55, 0.55, 0.6], ok ? 0.4 : 0.22, '·', IN.touch ? 0.75 : 0.9);
+    const r = quakeR(), ok = quakeWorth(r), gold = [1, 0.85, 0.35]; if (AIM.qr && r > AIM.qr + 0.5) { SFX.tick(); buzz(6); P.pop = Math.max(P.pop, 0.3); AIM.qrT = G.time; } AIM.qr = r;
+    const fl = clamp(1 - (G.time - (AIM.qrT || -9)) / 0.12, 0, 1);   // the ring flashes as it grows to full
+    dotRing(P.x, P.y, r, ok ? gold : [0.6, 0.6, 0.66], ok ? 0.85 + 0.15 * fl : 0.45, '·', 0.6, 2, (0.8 + 0.3 * fl) * (IN.touch ? 1.2 : 1));
+    if (ok) for (const e of G.enemies) if (foeLive(e) && e.kind !== 'boss' && dist(e.x, e.y, P.x, P.y) < r + e.r - 0.1) spr(2, e.x, e.y - e.size * 0.62, 0.9, 0.9, G.time * 3, sAct('✦'), gold, 1, dk, 0.8, 1.4);   // who the quake takes, as FIRE marks them
   } else AIM.qr = 0;
   if (G.char === 'c' && !G.inc && !G.capsOn && !IN.touch && bookNow().length) { const s = selSpell(), ok = P.meter >= s.cost, pk = clamp(1 - (G.time - G.selT) / 0.3, 0, 1); text(2, s.w, IN.wx, IN.wy + (foe ? AIM.s / 2 + 0.75 : 1.15), 0.5 * (1 + pk * 0.5), 0, 'act', ok ? ELEMDEF[s.el].col2 : [0.55, 0.55, 0.6], (ok ? 0.65 : 0.4) + pk * 0.35, dk, 0.5, { glow: 0.5 }); }
   if (up && !G.inc && !IN.touch && G.char !== 'a') for (let i = 0; i < 4; i++) { const an = G.time * 2 + i * PI / 2; spr(2, IN.wx + Math.cos(an) * 1.1, IN.wy + Math.sin(an) * 1.1, 0.4, 0.4, 0, sRune(i * 5 + Math.floor(G.time * 3)), G.L.P.c.Sh, 0.7, [0, 0, 0], 0.5, 1); }
@@ -494,7 +498,7 @@ function render() {
   const c = G.cam, f = worldToUV(P.x, P.y);
   glFrame({
     cx: c.vx, cy: c.vy, zoom: c.zoom, rot: c.rot, time: G.time, beat: MUS.beat, exit: G.cleared && !G.L.boss ? 1 : 0,
-    wave: [WAVE.x, WAVE.y, WAVE.r, WAVE.state, WAVE.prev], fr: (() => { const a = new Float32Array(12); WAVE.fr.slice(-3).reverse().forEach((f, i) => a.set([f.x, f.y, f.r, f.s], i * 4)); return a; })(), amb: G.L.amb, pal: G.L.P, sky: G.sky, air: G.L.air || 0.026,
+    wave: [WAVE.x, WAVE.y, WAVE.r, WAVE.state, WAVE.prev], fr: (() => { const a = new Float32Array(20); WAVE.fr.slice(-5).reverse().forEach((f, i) => a.set([f.x, f.y, f.r, f.s], i * 4)); return a; })(), amb: G.L.amb, pal: G.L.P, sky: G.sky, air: G.L.air || 0.026,
     post: { ab: (0.25 + Math.min(G.ab, 8)) * FXQ.k, flash: G.flash * FXQ.k, flashCol: G.flashCol, inv: G.inv > 0.3 && FXQ.k > 0.5 ? 1 : 0,   /* a crisp negative for a few frames, never a grey fade */ speed: G.speed, fx: f[0], fy: f[1], desat: G.desat, vig: G.vig, bloom: 0.9, thr: 0.46, scan: 0.09 }
   });
 }
