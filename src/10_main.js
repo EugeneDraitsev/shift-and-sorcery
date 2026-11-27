@@ -437,16 +437,20 @@ function cursorDraw() {
   gspr(hl ? 1 : 2, sAct(up ? '{' : '['), AIM.lx, AIM.ly, AIM.s, AIM.rot, bc, (hl ? 0.35 : 1) * mem, dk, (hl ? 0.3 : 1) * mem, glow, 0, AIM.sx, 1);
   gspr(hr ? 1 : 2, sAct(up ? '}' : ']'), AIM.rx, AIM.ry, AIM.s, AIM.rot, bc, (hr ? 0.35 : 1) * mem, dk, (hr ? 0.3 : 1) * mem, glow, 0, AIM.sx, 1);
   spr(2, IN.touch && foe ? foe.x : IN.wx, IN.touch && foe ? foe.y : IN.wy, 0.6, 0.6, 0, sAct(up ? '+' : '·'), [1, 1, 1], 1, dk, 1, 0.6);
-  if (G.char === 'a' && up && !P.dash && !G.capsOn) {   // the blink's line while time crawls: where she lands, who is on the line, ×N when it is a multi-kill
+  if (G.char === 'a' && up && IN.shift && !(G.linger > 0) && !P.dash && !G.capsOn) {   // the blink's line while ⇧ is held: where she lands, who is on the line, ×N for a multi-kill
     const ba = Math.atan2(IN.wy - P.y, IN.wx - P.x), bl = blinkLen(ba), L = Math.min(bl, rayLen(P.x, P.y, ba, bl)), ex = P.x + Math.cos(ba) * L, ey = P.y + Math.sin(ba) * L, gold = [1, 0.85, 0.35];
-    glyphLine(1, P.x + Math.cos(ba) * 0.9, P.y + Math.sin(ba) * 0.9, ex, ey, CH.a.col, 0.45, 0.4, 'dot', 0, 0.8);
-    let n = 0; for (const e of G.enemies) if (foeLive(e) && e.kind !== 'boss' && segDist(e.x, e.y, P.x, P.y, ex, ey) < e.r + 0.55) { n++; spr(2, e.x - e.size * 0.42, e.y, 0.55, 0.55, 0, sAct('['), gold, 0.85, dk, 0.7, 0.8); spr(2, e.x + e.size * 0.42, e.y, 0.55, 0.55, 0, sAct(']'), gold, 0.85, dk, 0.7, 0.8); }
-    const hot = G.barrels.some(b => (b.alive || b.fuse >= 0) && dist(b.x, b.y, ex, ey) < 2.9);
-    spr(2, ex, ey, 0.75, 0.75, G.time * 3, sAct('×'), hot ? [1, 0.3, 0.25] : CH.a.col, 0.85, dk, 0.7, 0.9);
-    if (n >= 2) text(2, '×' + n, ex, ey - 1.0, 0.6, 0, 'act', gold, 1, dk, 1, { glow: 0.8 });
+    if (!strikeWorth()) spr(1, ex, ey, 0.9, 0.9, 0, SLOT.RING, [0.55, 0.55, 0.6], 0.3, dk, 0, 0);   // letting go would do nothing: a quiet grey ring only
+    else {
+      glyphLine(2, P.x + Math.cos(ba) * 1.2, P.y + Math.sin(ba) * 1.2, ex, ey, mix3(CH.a.col, [1, 1, 1], 0.5), 0.75, 0.5, 'line', 0, 0.8);
+      let n = 0; for (const e of G.enemies) if (foeLive(e) && e.kind !== 'boss' && segDist(e.x, e.y, P.x, P.y, ex, ey) < e.r + 0.55) { n++; if (e === foe) continue; spr(2, e.x - e.size * 0.42, e.y, 0.55, 0.55, 0, sAct('['), gold, 0.85, dk, 0.7, 0.8); spr(2, e.x + e.size * 0.42, e.y, 0.55, 0.55, 0, sAct(']'), gold, 0.85, dk, 0.7, 0.8); }
+      const keg = G.barrels.find(b => (b.alive || b.fuse >= 0) && dist(b.x, b.y, ex, ey) < 2.9), pu = 0.5 + 0.5 * Math.sin(G.time * 50);
+      spr(1, ex, ey, 0.9, 0.9, 0, SLOT.RING, keg ? [1, 0.25 + 0.2 * pu, 0.2] : CH.a.col, keg ? 0.6 + 0.4 * pu : 0.7, dk, 0, 0.6);   // the landing ring, under the foes
+      if (keg) dotRing(keg.x, keg.y, 2.7, [1, 0.3, 0.25], 0.25 + 0.2 * pu, '·', 0.9);
+      if (n >= 2) text(2, '×' + n, ex + 0.9, ey, 0.8, 0, 'act', gold, 1, dk, 1, { glow: 0.8 });
+    }
   }   // on a phone the dot sits on the held foe (the throw still leads)
   if (G.char === 'c' && !G.inc && !G.capsOn && !IN.touch && bookNow().length) { const s = selSpell(), ok = P.meter >= s.cost, pk = clamp(1 - (G.time - G.selT) / 0.3, 0, 1); text(2, s.w, IN.wx, IN.wy + (foe ? AIM.s / 2 + 0.75 : 1.15), 0.5 * (1 + pk * 0.5), 0, 'act', ok ? ELEMDEF[s.el].col2 : [0.55, 0.55, 0.6], (ok ? 0.65 : 0.4) + pk * 0.35, dk, 0.5, { glow: 0.5 }); }
-  if (up && !G.inc && !IN.touch) for (let i = 0; i < 4; i++) { const an = G.time * 2 + i * PI / 2; spr(2, IN.wx + Math.cos(an) * 1.1, IN.wy + Math.sin(an) * 1.1, 0.4, 0.4, 0, sRune(i * 5 + Math.floor(G.time * 3)), G.L.P.c.Sh, 0.7, [0, 0, 0], 0.5, 1); }
+  if (up && !G.inc && !IN.touch && G.char !== 'a') for (let i = 0; i < 4; i++) { const an = G.time * 2 + i * PI / 2; spr(2, IN.wx + Math.cos(an) * 1.1, IN.wy + Math.sin(an) * 1.1, 0.4, 0.4, 0, sRune(i * 5 + Math.floor(G.time * 3)), G.L.P.c.Sh, 0.7, [0, 0, 0], 0.5, 1); }
 }
 function exitArrowDraw() {
   if (!G.cleared || G.L.boss || !P.alive || G.state !== 'play' || !G.info.exits.length) return;

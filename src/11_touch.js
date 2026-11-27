@@ -69,9 +69,9 @@ function padUp(e) {
   if (PAD.aim && PAD.aim.id === e.pointerId) { if (PAD.aim.pend) { padAim(); IN.fireP = true; } PAD.aim = null; IN.fire = false; }   // a quick tap strikes on lift
   if (PAD.sh && PAD.sh.id === e.pointerId) {
     const s = PAD.sh, back = s.max > STICK_R() * 0.7 && Math.hypot(s.x - s.x0, s.y - s.y0) < 14;   // dragged well out and brought back: cancel
-    padAim(); PAD.sh = null;
+    padAim(); PAD.relReach = s.drag && !s.word ? PAD.reach : 0; PAD.sh = null;
     if (back) { if (G.inc) incCancel(); else IN.struck = true; }
-    const c0 = G.casts; shiftRelease(); if (G.casts === c0) buzz(back ? 6 : G.char === 'b' ? 30 : 15);   // a cast has its own, stronger buzz: never overwrite it
+    const c0 = G.casts; shiftRelease(); PAD.relReach = 0; if (G.casts === c0) buzz(back ? 6 : G.char === 'b' ? 30 : 15);   // a cast has its own, stronger buzz: never overwrite it
   }
 }
 cv_.addEventListener('pointerup', padUp); cv_.addEventListener('pointercancel', padUp);
@@ -102,6 +102,7 @@ function padAim() {
     if (l > dead && !s.drag) { s.drag = true; PAD.lock = s.lock0 || null; }   // the drag starts from the lock held before the touch, not from the touch's own nearest pick
     if (l > dead) {
       const ux = dx / l, uy = dy / l, reach = s === PAD.sh ? lerp(2.2, 9, clamp((l - dead) / (R * 1.1), 0, 1)) : 6, far = Math.min(cap, s === PAD.sh ? reach + 2 : 11);
+      if (s === PAD.sh) PAD.reach = reach;
       const best = padAssist(ux, uy, s === PAD.sh ? 0.5 : 0.55, far), L = PAD.lock;
       let e = best;
       if (lockOk(L, Math.min(cap, far + 1.5))) { const aL = angOf(L, ux, uy); if (aL < (s === PAD.sh ? 0.8 : 0.55) && !(best && best !== L && angOf(best, ux, uy) + Math.min(0.3, 0.5 * aL) < aL)) e = L; }   // keep the lock unless the stick turns nearer another foe (pointing straight at one always takes it)
