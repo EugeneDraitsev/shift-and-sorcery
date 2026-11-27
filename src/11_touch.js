@@ -50,7 +50,7 @@ cv_.addEventListener('pointerdown', e => {
   { const el = $('hSpell'); if (G.inc && el.classList.contains('far')) { const q = el.getBoundingClientRect(); if (x > q.left - 10 && x < q.right + 10 && y > q.top - 10 && y < q.bottom + 10) return; } }   // the list stepped aside: a tap where it was is never a cast
   if (padHit('tRoll', x, y)) { IN.rollP = true; buzz(8); $('tRoll').classList.add('on'); setTimeout(() => $('tRoll').classList.remove('on'), 120); return; }
   if (x < innerWidth * 0.45) { if (!PAD.move) PAD.move = { id, x0: x, y0: y, x, y }; }
-  else if (!PAD.aim) { PAD.aim = { id, x0: x, y0: y, x, y, drag: false, t: G.time, lock0: PAD.lock }; padAim(); IN.fire = true; IN.fireP = true; }   // aim before the strike: a tap hits the nearest foe, wherever it is
+  else if (!PAD.aim) { PAD.aim = { id, x0: x, y0: y, x, y, drag: false, t: G.time, lock0: PAD.lock, pend: true, pt: performance.now() }; padAim(); }   // the first strike waits for the thumb's intent: a flick, 70 ms, or the lift (a tap hits the nearest foe)
 }, { passive: false });
 cv_.addEventListener('pointermove', e => {
   if (e.pointerType !== 'touch') return;
@@ -59,7 +59,7 @@ cv_.addEventListener('pointermove', e => {
 function padUp(e) {
   if (e.pointerType !== 'touch') return;
   if (PAD.move && PAD.move.id === e.pointerId) { PAD.move = null; IN.mvx = IN.mvy = 0; }
-  if (PAD.aim && PAD.aim.id === e.pointerId) { PAD.aim = null; IN.fire = false; }
+  if (PAD.aim && PAD.aim.id === e.pointerId) { if (PAD.aim.pend) { padAim(); IN.fireP = true; } PAD.aim = null; IN.fire = false; }   // a quick tap strikes on lift
   if (PAD.sh && PAD.sh.id === e.pointerId) {
     const s = PAD.sh, back = s.max > STICK_R() * 0.7 && Math.hypot(s.x - s.x0, s.y - s.y0) < 14;   // dragged well out and brought back: cancel
     padAim(); PAD.sh = null;
@@ -78,8 +78,9 @@ function padUpdate() {
     if (l > R) { m.x0 = m.x - dx / l * R; m.y0 = m.y - dy / l * R; dx = m.x - m.x0; dy = m.y - m.y0; l = R; }
     const k = l < R * 0.14 ? 0 : Math.min(1, (l / R - 0.14) / 0.6); IN.mvx = l ? dx / l * k : 0; IN.mvy = l ? dy / l * k : 0;
   } else { IN.mvx = IN.mvy = 0; }
-  if (PAD.aim && !IN.fire) IN.fire = true;
   padAim();
+  if (PAD.aim && PAD.aim.pend && (PAD.aim.drag || performance.now() - PAD.aim.pt > 70)) { PAD.aim.pend = false; IN.fire = true; IN.fireP = true; }
+  if (PAD.aim && !PAD.aim.pend && !IN.fire) IN.fire = true;
 }
 // where the touch aim is: ⇧ while held (drag = direction and reach), else the right stick, else the last aim carried along with you
 // a lock is sticky: thumb jitter never knocks it off, only a clear turn toward another foe (or losing it) does; with no thumb on the glass the aim keeps following it for a while
@@ -97,15 +98,17 @@ function padAim() {
       const best = padAssist(ux, uy, s === PAD.sh ? 0.5 : 0.55, far), L = PAD.lock;
       let e = best;
       if (lockOk(L, Math.min(cap, far + 1.5))) { const aL = angOf(L, ux, uy); if (aL < (s === PAD.sh ? 0.8 : 0.55) && !(best && best !== L && angOf(best, ux, uy) + Math.min(0.3, 0.5 * aL) < aL)) e = L; }   // keep the lock unless the stick turns nearer another foe (pointing straight at one always takes it)
-      if (e) { tx = e.x; ty = e.y; PAD.target = e; if (e !== PAD.lock && PAD.lock) { buzz(4); SFX.tick(); AIM.s *= 1.25; } PAD.lock = e; PAD.lockT = G.time; } else { tx = P.x + ux * reach; ty = P.y + uy * reach; }   // a detent when the lock moves
+      if (e) { tx = e.x; ty = e.y; PAD.target = e; if (e !== PAD.lock && PAD.lock) { buzz(8); SFX.tick(); AIM.s *= 1.25; } PAD.lock = e; PAD.lockT = G.time; } else { tx = P.x + ux * reach; ty = P.y + uy * reach; }   // a detent when the lock moves
     } else if (!s.drag) {   // a tap or a held ⇧ without a drag: the foe already locked, else the nearest in reach
       const far = s === PAD.sh ? Math.min(cap, 9) : 11, near = padAssist(0, 0, 0, far), L = lockOk(PAD.lock, far) && G.time - (PAD.lockT || -9) < 2.5 ? PAD.lock : null;
       const dN = near ? dist(near.x, near.y, P.x, P.y) : 99, dL = L ? dist(L.x, L.y, P.x, P.y) : 99;
-      const e = L && !(near && near !== L && dN < Math.min(2.6, 0.6 * dL)) ? L : near;   // a tap keeps the lock, unless a foe is clearly closer (it strikes the one at her side)
+      const e = L && !(near && near !== L && dN < 2.6) ? L : near;   // a tap keeps the lock, unless a foe is clearly closer (it strikes the one at her side)
       if (e) { tx = e.x; ty = e.y; PAD.target = e; if (e !== PAD.lock) { PAD.lock = e; PAD.lockT = G.time; } }   // a tap never stretches an old lock's life
     }
     PAD.ox = tx - P.x; PAD.oy = ty - P.y; PAD.aimT = G.time;
-  } else if (lockOk(PAD.lock, 12) && G.time - (PAD.lockT || -9) < 2.5 && !((n => n && n !== PAD.lock)(padAssist(0, 0, 0, 2.6)))) {   // a foe at her side ends the follow   // no thumb: the aim keeps following what it was locked on
+  } else if ((PAD.side = (n => n && n !== PAD.lock ? n : null)(padAssist(0, 0, 0, 2.6))) && (PAD.lock || G.time - PAD.aimT < 2.5)) {   // a foe at her side: what a tap would strike, and the brackets show it
+    tx = PAD.side.x; ty = PAD.side.y; PAD.target = PAD.side; PAD.ox = tx - P.x; PAD.oy = ty - P.y;
+  } else if (lockOk(PAD.lock, 12) && G.time - (PAD.lockT || -9) < 2.5) {   // no thumb: the aim keeps following its lock
     tx = PAD.lock.x; ty = PAD.lock.y; PAD.target = PAD.lock; PAD.ox = tx - P.x; PAD.oy = ty - P.y;
   } else if (PAD.move && (IN.mvx || IN.mvy) && G.time - PAD.aimT > 0.6) {   // walking without aiming: face where you walk
     PAD.lock = null; const l = Math.hypot(IN.mvx, IN.mvy) || 1; PAD.ox = IN.mvx / l * 4; PAD.oy = IN.mvy / l * 4; tx = P.x + PAD.ox; ty = P.y + PAD.oy;
@@ -124,11 +127,11 @@ function padDraw() {
   const sb = $('tShift'), mage = G.char === 'c', ready = P.meter >= upMin() || G.capsOn, m = Math.round(P.meter);
   if (PADV.m !== m) { PADV.m = m; sb.style.setProperty('--m', m); }
   const cls = (k, v) => { if (PADV[k] !== v) { PADV[k] = v; sb.classList.toggle(k, v); } };
-  cls('ready', ready); cls('up', P.upper || !!G.inc); { const d = !!(PAD.sh && PAD.sh.drag); if (PADV.bd !== d) { PADV.bd = d; document.body.classList.toggle('shdrag', d); } } cls('drag', !!(PAD.sh && PAD.sh.drag && !PAD.sh.word)); cls('teach', ready && !G.capsOn && !(mage ? G.tutCast : G.tutUp) && G.lt > 4);
+  cls('ready', ready); cls('up', P.upper || !!G.inc); { const d = !!(PAD.sh && PAD.sh.drag); if (PADV.bd !== d) { PADV.bd = d; document.body.classList.toggle('shdrag', d); } } cls('drag', !!(PAD.sh && PAD.sh.drag && !PAD.sh.word)); cls('full', !!(G.inc && G.inc.done && G.time - G.inc.wt < 0.25)); cls('teach', ready && !G.capsOn && !(mage ? G.tutCast : G.tutUp) && G.lt > 4);
   const R2 = Math.round(STICK_R() * 2); if (PADV.r2 !== R2) { PADV.r2 = R2; $('pad').style.setProperty('--sr2', R2 + 'px'); }
   if (PAD.sh && PAD.sh.drag && !PAD.sh.word) { const R = STICK_R(), dx = PAD.sh.x - PAD.sh.x0, dy = PAD.sh.y - PAD.sh.y0, l = Math.hypot(dx, dy), q = l > R ? R / l : 1; sb.lastChild.style.transform = `translate(${dx * q}px,${dy * q}px)`; }
   else sb.lastChild.style.transform = '';
-  const lab = G.inc && G.inc.idle ? '·' : G.inc ? selSpell().w : '⇧'; if (PADV.lab !== lab) { PADV.lab = lab; sb.firstChild.textContent = lab; sb.style.fontSize = lab.length > 1 ? '20px' : ''; }
+  const lab = G.inc && G.inc.idle ? '·' : G.inc ? (G.inc.done ? selSpell().w : selSpell().w.slice(0, Math.max(1, G.inc.li))) : '⇧'; if (PADV.lab !== lab) { PADV.lab = lab; sb.firstChild.textContent = lab; sb.style.fontSize = lab.length > 1 ? '20px' : ''; }   // the word writes itself on ⇧ too
   { const S = G.char === 'c' && !G.inc && !G.capsOn && bookNow().length ? selSpell() : null, sub = S ? S.w + (P.meter >= S.cost ? '' : '·') : ''; if (PADV.sub !== sub) { PADV.sub = sub; const el = sb.children[1]; el.textContent = S ? S.w : ''; if (S) { el.style.color = S.hc || ELCOL[S.el]; el.style.opacity = P.meter >= S.cost ? '' : '.45'; } } }   // the big ⇧ names its spell in the spell's ink, dim when she cannot pay   // the big ⇧ names the spell it casts   // the armed word shows under the thumb
 }
 

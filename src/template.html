@@ -176,7 +176,7 @@ body.touch #pad.on{display:block}
 .stk i{position:absolute;left:50%;top:50%;width:46px;height:46px;margin:-23px 0 0 -23px;border-radius:50%;background:rgba(236,227,207,.18);border:1.5px solid rgba(236,227,207,.45)}
 .tb{position:absolute;display:grid;place-items:center;border-radius:50%;font-weight:800;color:var(--fg);border:1.5px solid rgba(236,227,207,.32);background:rgba(6,5,9,.35);transition:transform .08s,border-color .1s,box-shadow .1s,opacity .2s}
 .tb.on{transform:scale(.9);border-color:var(--gold);box-shadow:0 0 24px rgba(255,207,90,.45)}
-#tShift{right:calc(26px + var(--sar));bottom:calc(30px + var(--sab));width:92px;height:92px;font-size:36px;--m:0;background:conic-gradient(rgba(95,215,255,.38) calc(var(--m)*1%),rgba(6,5,9,.35) 0)}
+#tShift{right:calc(26px + var(--sar));bottom:calc(30px + var(--sab));width:92px;height:92px;font-size:36px;--m:0;background:conic-gradient(rgba(95,215,255,.38) calc(var(--m)*1%),rgba(95,215,255,.10) 0)}
 #tShift.ready{border-color:rgba(236,227,207,.7)}
 #tShift.teach{animation:tpulse 1s ease-in-out infinite}@keyframes tpulse{50%{box-shadow:0 0 0 10px rgba(255,207,90,.18),0 0 30px rgba(255,207,90,.5)}}
 #tShift.up{border-color:var(--gold);color:var(--gold);box-shadow:0 0 30px rgba(255,207,90,.5)}
@@ -220,7 +220,7 @@ body.dead #hMeter,body.dead #hLeft{opacity:0}
 body.touch #hSpell:not(.open) .sp:not(.sel){opacity:.32}body.touch #hSpell.far{opacity:0}
 body.touch #hSpell .sp em{font-size:11px}body.touch #hSpell .sp i{font-size:12px}
 body.touch .kick,body.touch .vol,body.touch #rTitle{font-size:13px;letter-spacing:.3em}
-@media (max-height:360px){.screen{padding:calc(8px + var(--sat)) calc(8px + var(--sar)) calc(8px + var(--sab)) calc(8px + var(--sal))}.foot{line-height:1.5}.pp button{min-height:34px;font-size:16px}.char .L{font-size:min(16vw,20vh)}.char{padding:6px 4px;gap:3px}#select{gap:8px}.epanel h3{margin:4px 0 8px}}
+@media (max-height:360px){.screen{padding:calc(8px + var(--sat)) calc(22px + var(--sar)) calc(8px + var(--sab)) calc(22px + var(--sal))}.foot{line-height:1.5}.pp button{min-height:34px;font-size:16px}.char .L{font-size:min(16vw,20vh)}.char{padding:6px 4px;gap:3px}#select{gap:8px}.epanel h3{margin:4px 0 8px}}
 #hSpell .sp em{font-style:normal;font-size:9px;color:var(--gold);letter-spacing:.1em;margin-left:2px}
 @media (orientation:landscape) and (max-height:320px){#pause{padding-top:calc(46px + var(--sat))}#pause .pp button{min-height:30px;padding:3px 4px;font-size:16px}.pp .vols{margin-top:6px}}
 @media (max-height:300px){#pause{padding-top:calc(36px + var(--sat))}}
@@ -301,6 +301,10 @@ html{font-synthesis-weight:none}
 .ch .g{font-size:20px;line-height:1;width:1.4em}
 #pause .pp .kick{justify-self:center}
 @media (max-width:360px){#rStats{letter-spacing:0;font-size:12px}}#rStats{text-shadow:0 0 6px #06050a,0 0 2px #06050a}
+#tShift .sub{background:rgba(6,5,10,.55);border-radius:6px;left:20%;right:20%;padding:1px 0}
+#tShift{transition:box-shadow .12s}#tShift.full{box-shadow:0 0 0 10px rgba(255,207,90,.45)}
+@keyframes spFull{0%{transform:scale(1.22);box-shadow:0 0 22px currentColor}}#hSpell .sp.full{animation:spFull .25s ease-out}
+#pad .tb.thin{background:rgba(6,5,9,.12)}#tShift.thin{background:conic-gradient(rgba(95,215,255,.2) calc(var(--m)*1%),rgba(95,215,255,.04) 0)}
 </style>
 </head>
 <body>

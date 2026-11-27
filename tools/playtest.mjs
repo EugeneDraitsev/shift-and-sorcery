@@ -69,7 +69,7 @@ window.BOT = (() => {
   const newApi = () => typeof S.shiftKey === 'function';
   function shift(on) {
     if (on === B.sh) return; B.sh = on; B.shT = 0;
-    if (newApi()) { S.shiftKey(on); return; }
+    if (newApi()) { if (on && G.char === 'c') { IN.fire = IN.fireP = false; } S.shiftKey(on); return; }   // no click racing the pen open (it would cast at once, as a tap)
     if (on) { IN.sk.add('ShiftLeft'); IN.shift = true; IN.fresh = G.char === 'c'; } else { IN.sk.clear(); IN.shift = false; IN.fresh = false; if (G.inc) S.incCast(); }
   }
   function moveTo(x, y) {
