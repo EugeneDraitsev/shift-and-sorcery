@@ -47,7 +47,7 @@ function playerUpdate(rdt) {
   if (IN.mvx || IN.mvy) { ix = IN.mvx; iy = IN.mvy; }   // the touch stick is analog
   let il = Math.hypot(ix, iy); if (il > 1) { ix /= il; iy /= il; il = 1; }
   if (P.edgeHold && (il < 0.1 || (ix * P.edgeHold[0] + iy * P.edgeHold[1]) / (il || 1) < 0.9)) P.edgeHold = null;   // let go or turned: the guard ends
-  if (il > 0 && (G.time - (P.dashEnd || -9) < 0.35 || P.edgeHold)) { const t = tt(P.x + ix / il * 0.45, P.y + iy / il * 0.45); if (t === T.PIT || t === T.SHRED) { ix = iy = 0; il = 0; } }   // just landed at an edge: the held key does not walk her in
+  if (il > 0 && (G.time - (P.dashEnd || -9) < 0.35 || P.edgeHold)) { const t = tt(P.x + ix / il * 0.45, P.y + iy / il * 0.45); if (t === T.PIT || t === T.SHRED) { ix = iy = 0; il = 0; if (lim('teeter', 450)) { SFX.tick(); dust(P.x, P.y, 2); P.pop = Math.max(P.pop, 0.2); } } }   // just landed at an edge: the held key does not walk her in
   if (IN.rollP && P.rollCd <= 0 && !P.dash && !P.bite) {
     P.roll = 0.24; P.rollCd = G.shocks.length ? 0.34 : 0.5;   // a ring is out: the roll is back as soon as its i-frames end
     const a = il > 0.1 ? Math.atan2(iy, ix) : P.ang; P.rdx = Math.cos(a); P.rdy = Math.sin(a); P.inv = Math.max(P.inv, G.shocks.length ? 0.42 : 0.27); SFX.roll(); dust(P.x, P.y, 5);   // i-frames outlast the 0.34 s cooldown while a ring is out: chained rolls leave no gap
