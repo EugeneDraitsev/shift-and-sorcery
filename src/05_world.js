@@ -1,7 +1,7 @@
 // ===== world: tiles, collision, LOS, flow field, decals =====
 const T = { VOID: 0, FLOOR: 1, WALL: 2, GLASS: 3, GLASSB: 4, TABLE: 5, CONV: 6, SHRED: 7, PLO: 8, PUP: 9, CRACK: 10, PIT: 11, EXIT: 12, DOORW: 13, LAMP: 14, STONE: 15 };
 const WD = { w: 0, h: 0, t: null, p: null, s: null, brk: null, u8: null, dec: null, dW: 0, dH: 0, flow: null, q: null, mapDirty: false, decDirty: false, stone: new Map(), burn: new Map() };
-const WAVE = { x: 0, y: 0, r: 999, state: 0, prev: 0, speed: 85 };
+const WAVE = { x: 0, y: 0, r: 999, state: 0, prev: 0, speed: 85, fr: [], q: null };
 
 function parseLevel(idx) {
   const rows = MAPS[idx], H = rows.length, W = Math.max(...rows.map(r => r.length));
@@ -38,7 +38,7 @@ function parseLevel(idx) {
   WD.u8 = new Uint8Array(W * H * 4);
   WD.dW = W * CPTX; WD.dH = H * CPTY; WD.dec = new Uint8Array(WD.dW * WD.dH * 4);
   WD.flow = new Int16Array(W * H); WD.q = new Int32Array(W * H); WD.stone = new Map(); WD.burn = new Map();
-  WAVE.r = 999; WAVE.state = 0; WAVE.prev = 0;
+  WAVE.r = 999; WAVE.state = 0; WAVE.prev = 0; WAVE.fr = []; WAVE.q = null;
   refreshMap(); WD.decDirty = true;
   return info;
 }
@@ -49,11 +49,29 @@ function refreshMap() {
 }
 const tt = (x, y) => { x = Math.floor(x); y = Math.floor(y); return (x < 0 || y < 0 || x >= WD.w || y >= WD.h) ? T.VOID : WD.t[y * WD.w + x]; };
 function setT(x, y, t) { x = Math.floor(x); y = Math.floor(y); if (x < 0 || y < 0 || x >= WD.w || y >= WD.h) return; WD.t[y * WD.w + x] = t; refreshMap(); G.flowDirty = true; }
-function tileSh(x, y) { const d = Math.hypot(Math.floor(x) + 0.5 - WAVE.x, Math.floor(y) + 0.5 - WAVE.y); return d < WAVE.r ? WAVE.state : WAVE.prev; }
-function startWave(x, y, state) { WAVE.prev = WAVE.r < 999 ? WAVE.state : WAVE.prev; if (WAVE.r >= 999) WAVE.prev = WAVE.state; WAVE.x = x; WAVE.y = y; WAVE.r = 0; WAVE.state = state; }
-function waveUpdate(dt) { if (WAVE.r < 999) { WAVE.r += WAVE.speed * dt; if (WAVE.r > 150) { WAVE.r = 999; WAVE.prev = WAVE.state; } } }
+// The ⇧ wave: the newest ring (WAVE.x/y/r/state) over up to WAVE_N older rings still travelling (WAVE.fr, oldest first) over the settled world (WAVE.prev).
+// A ring cut short keeps travelling: tiles flip only when a ring passes them, never at once (no strobe sight, no far ward flips). Full: the next state waits.
+const WAVE_N = 5, waveVR = f => Math.min(150, Math.hypot(Math.max(f.x, WD.w - f.x), Math.max(f.y, WD.h - f.y)) + 1);   // a ring that has covered every tile of the map has done its work: it lands without a tile changing
+function waveAt(px, py) { if (Math.hypot(px - WAVE.x, py - WAVE.y) < WAVE.r) return WAVE.state; for (let i = WAVE.fr.length - 1; i >= 0; i--) { const f = WAVE.fr[i]; if (Math.hypot(px - f.x, py - f.y) < f.r) return f.s; } return WAVE.prev; }
+function tileSh(x, y) { return waveAt(Math.floor(x) + 0.5, Math.floor(y) + 0.5); }
+function startWave(x, y, state) {
+  if (WAVE.r >= 999) { WAVE.prev = WAVE.state; WAVE.fr.length = 0; }
+  else if (WAVE.fr.length >= WAVE_N) { WAVE.q = state === WAVE.state ? null : { x, y, state }; WAVE.fr[0].b = 5; return; }   // every ring is busy: this state starts when the oldest lands (sped up)
+  else WAVE.fr.push({ x: WAVE.x, y: WAVE.y, r: WAVE.r, s: WAVE.state, b: WAVE.boost || 1 });
+  WAVE.x = x; WAVE.y = y; WAVE.r = 1.5; WAVE.state = state; WAVE.boost = 1; WAVE.q = null;   // her own tile flips with her
+}
+function waveUpdate(dt) {
+  if (WAVE.r >= 999) return;
+  WAVE.r += WAVE.speed * (WAVE.boost || 1) * dt;
+  for (const f of WAVE.fr) f.r += WAVE.speed * f.b * dt;
+  while (WAVE.fr.length && WAVE.fr[0].r > waveVR(WAVE.fr[0])) WAVE.prev = WAVE.fr.shift().s;   // the oldest ring has crossed the map: the world settles
+  for (let i = WAVE.fr.length - 1; i >= 0; i--) { const f = WAVE.fr[i]; if ([WAVE, ...WAVE.fr.slice(i + 1)].some(n => (n === WAVE ? WAVE.r : n.r) > f.r + Math.hypot(n.x - f.x, n.y - f.y))) WAVE.fr.splice(i, 1); }   // a ring a newer one swallowed is gone
+  if (WAVE.r > waveVR(WAVE)) { WAVE.r = 999; WAVE.prev = WAVE.state; WAVE.fr.length = 0; }
+  if (WAVE.q && WAVE.fr.length < WAVE_N) { const q = WAVE.q; WAVE.q = null; startWave(q.x, q.y, q.state); }
+}
 function solidT(t, x, y) {
-  if (t === T.VOID || t === T.WALL || t === T.GLASS || t === T.TABLE || t === T.STONE) return true;
+  if (t === T.TABLE) return !G.vault;   // the Assassin's blink vaults furniture
+  if (t === T.VOID || t === T.WALL || t === T.GLASS || t === T.STONE) return true;
   if (t === T.PLO) return tileSh(x, y) === 0;
   if (t === T.PUP) return tileSh(x, y) === 1;
   return false;
@@ -73,6 +91,7 @@ function worldTimers(dt) {
   for (const [i, st] of WD.stone) { st.t -= dt; WD.s[i] = clamp(st.t / st.life, 0, 1); if (st.t <= 0) { WD.t[i] = st.orig; WD.s[i] = 0; WD.stone.delete(i); dirty = true; debris(i % WD.w + 0.5, Math.floor(i / WD.w) + 0.5, ['.', ',', ':', '%'], 4, [0.6, 0.55, 0.45], 3); } }
   if (WD.stone.size) { let young = false; for (const st of WD.stone.values()) if (st.life - st.t < 0.35 || st.t < 0.45) { young = true; break; } if (young || lim('stoneRef', 120)) dirty = true; }
   for (const [i, b] of WD.burn) { b.t -= dt; if (b.t <= 0) WD.burn.delete(i); }
+  if (G.L.mech === 'CHASMS') { const pi = Math.floor(P.y) * WD.w + Math.floor(P.x); let ch = false; for (let i = 0; i < WD.s.length; i++) if (WD.t[i] === T.CRACK && WD.s[i] > 0 && i !== pi) { WD.s[i] = Math.max(0, WD.s[i] - 1.0 * dt); ch = true; } if (ch && lim('crkfade', 100)) dirty = true; }   // stress fades on game time, 1.0/s once you are off the tile
   if (dirty) { refreshMap(); G.flowDirty = true; }
 }
 const burning = (x, y) => { x = Math.floor(x); y = Math.floor(y); return WD.burn.has(y * WD.w + x); };
@@ -163,9 +182,9 @@ function splat(x, y, dx, dy, n, col, spread = 1) { for (let i = 0; i < n; i++) {
 function breakGlass(tx, ty) {
   tx = Math.floor(tx); ty = Math.floor(ty); if (tt(tx, ty) !== T.GLASS) return false;
   WD.t[ty * WD.w + tx] = T.GLASSB; refreshMap(); G.flowDirty = true;
-  for (let i = 0; i < 10; i++) part({ x: tx + rnd(0.1, 0.9), y: ty + rnd(0.1, 0.9), z: rnd(0.2, 0.8), vx: rnd(-5, 5), vy: rnd(-5, 5), vz: rnd(1, 4), sz: rnd(0.22, 0.4), slot: sMono(pick(['/', '\\', '|', '-', "'"])), c: [0.7, 0.95, 1], life: rnd(1.5, 3), k: 'deb', vr: rnd(-12, 12) });
+  for (let i = 0; i < 12; i++) part({ x: tx + rnd(0.1, 0.9), y: ty + rnd(0.1, 0.9), z: rnd(0.2, 0.8), vx: rnd(-5.5, 5.5), vy: rnd(-5.5, 5.5), vz: rnd(1.5, 4.5), sz: rnd(0.32, 0.6), slot: sAct(pick(['/', '\\', '*', '✦', '+'])), c: i & 1 ? [0.64, 0.86, 0.78] : [0.92, 0.9, 0.8], life: rnd(1.4, 2.8), k: 'deb', vr: rnd(-14, 14), ol: 1, glow: 0.45 });
   SFX.glass(); noise(tx + 0.5, ty + 0.5, 8);
-  if (chance(0.5)) burst(tx + 0.5, ty + 0.5, pick(['KSSH!', 'SMASH!', 'TSSK!']), 0.7, [0.7, 0.95, 1, 1], [1, 1, 1, 1]);
+  if (chance(0.5) && lim('glassW', 350)) burst(tx + 0.5, ty + 0.5, pick(['KSSH!', 'SMASH!', 'TSSK!']), 0.72, CYN, WHT);
   return true;
 }
 function smashWall(tx, ty, dx, dy) {
@@ -174,17 +193,17 @@ function smashWall(tx, ty, dx, dy) {
   else if (t0 !== T.WALL || !WD.brk[i]) return false;
   else WD.t[i] = T.FLOOR;
   refreshMap(); G.flowDirty = true;
-  for (let i = 0; i < 16; i++) part({ x: tx + rnd(0, 1), y: ty + rnd(0, 1), z: rnd(0.2, 1), vx: dx * rnd(3, 9) + rnd(-3, 3), vy: dy * rnd(3, 9) + rnd(-3, 3), vz: rnd(2, 6), sz: rnd(0.25, 0.5), slot: sMono(pick(['[', ']', '#', '=', '▓'])), c: G.L.P.c.WallInk, life: rnd(2, 4), k: 'deb', vr: rnd(-10, 10) });
-  stamp(tx + 0.5, ty + 0.5, 0.9, [0.12, 0.1, 0.09], 0.5);
-  SFX.smash(); shake(0.35); noise(tx, ty, 12);
+  for (let i = 0; i < 18; i++) part({ x: tx + rnd(0, 1), y: ty + rnd(0, 1), z: rnd(0.2, 1), vx: dx * rnd(3, 9.5) + rnd(-3.5, 3.5), vy: dy * rnd(3, 9.5) + rnd(-3.5, 3.5), vz: rnd(2, 6.5), sz: rnd(0.38, 0.7), slot: i < 14 ? sAct(pick(['#', '▓', '%', '=', '+', '.'])) : sRune(i), c: i & 1 ? G.L.P.c.WallInk : G.L.P.c.FA, life: rnd(1.8, 3.6), k: 'deb', vr: rnd(-11, 11), ol: 1 });
+  stamp(tx + 0.5, ty + 0.5, 0.9, [0.1, 0.09, 0.08], 0.55);
+  SFX.smash(); shake(0.38); noise(tx, ty, 12);
   return true;
 }
 function crumble(tx, ty) {
   tx = Math.floor(tx); ty = Math.floor(ty); if (tt(tx, ty) !== T.CRACK) return false;
   WD.t[ty * WD.w + tx] = T.PIT; WD.s[ty * WD.w + tx] = 0; refreshMap(); G.flowDirty = true;
-  for (let i = 0; i < 8; i++) part({ x: tx + rnd(0, 1), y: ty + rnd(0, 1), z: 0.3, vx: rnd(-1.5, 1.5), vy: rnd(-1.5, 1.5), vz: rnd(0.5, 2), sz: rnd(0.25, 0.45), slot: sMono(pick([',', '.', "'", ':', '▒'])), c: G.L.P.c.FB, life: rnd(0.6, 1.2), k: 'fall', vr: rnd(-6, 6) });
-  SFX.crumble(); shake(0.12);
+  for (let i = 0; i < 9; i++) part({ x: tx + rnd(0, 1), y: ty + rnd(0, 1), z: 0.3, vx: rnd(-1.5, 1.5), vy: rnd(-1.5, 1.5), vz: rnd(0.5, 2), sz: rnd(0.32, 0.56), slot: sMono(pick(['#', '.', ',', ':', ';'])), c: G.L.P.c.FB, life: rnd(0.6, 1.2), k: 'fall', vr: rnd(-7, 7), ol: 1 });
+  SFX.crumble(); shake(0.14);
   return true;
 }
-function crumbleRadius(x, y, r) { let n = 0; for (let ty = Math.floor(y - r); ty <= y + r; ty++) for (let tx = Math.floor(x - r); tx <= x + r; tx++) if (Math.hypot(tx + 0.5 - x, ty + 0.5 - y) < r && crumble(tx, ty)) n++; return n; }
+function crumbleRadius(x, y, r, self = false) { let n = 0; for (let ty = Math.floor(y - r); ty <= y + r; ty++) for (let tx = Math.floor(x - r); tx <= x + r; tx++) if (Math.hypot(tx + 0.5 - x, ty + 0.5 - y) < r) { if (self && P.alive && Math.hypot(tx + 0.5 - P.x, ty + 0.5 - P.y) < 2.2 && WD.t[ty * WD.w + tx] === T.CRACK) { const own = tx === Math.floor(P.x) && ty === Math.floor(P.y); WD.s[ty * WD.w + tx] = Math.max(WD.s[ty * WD.w + tx], own ? 0.5 : 0.3); continue; } if (crumble(tx, ty)) n++; } return n; }   // self: the tile under you groans instead, a roll or a step away saves you
 function glassRadius(x, y, r) { for (let ty = Math.floor(y - r); ty <= y + r; ty++) for (let tx = Math.floor(x - r); tx <= x + r; tx++) if (Math.hypot(tx + 0.5 - x, ty + 0.5 - y) < r) breakGlass(tx, ty); }
