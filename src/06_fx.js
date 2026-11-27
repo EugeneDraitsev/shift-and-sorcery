@@ -82,8 +82,9 @@ const WORDS = {
   fire: ['FWOOSH', 'SCORCH', 'BURN'], ice: ['KRSSH', 'FROZEN'], shatter: ['SHATTER', 'KRISH'], zap: ['KRZZT', 'ZZAP', 'BZZT'], arcane: ['WHOMP', 'FOOM', 'PWANG'], stone: ['KRUNCH', 'ENTOMBED']
 };
 const YEL = [1, 0.82, 0.3, 1], WHT = [1, 1, 1, 1], RED4 = [1, 0.25, 0.3, 1], CYN = [0.4, 0.9, 1, 1], MAG = [1, 0.35, 0.85, 1], GRN = [0.5, 1, 0.55, 1];
-function unstack(x, y) { for (let k = 0; k < 4; k++) { let hit = false; for (const f of G.fxs) if ((f.k === 'burst' || f.k === 'pop') && f.t < 0.5 && Math.abs(f.x - x) < 2.2 && Math.abs(f.y - y) < 0.7) { hit = true; break; } if (!hit) break; y -= 0.8; } if (IN.touch) { const tpp = (G.cam.zoom || 60) * innerHeight / Math.max(1, R.H), top = G.cam.y - R.H / 2 / (G.cam.zoom || 60) + (innerHeight > innerWidth ? 150 : 90) / tpp; if (y < top) y = top; } return y; }
+function unstack(x, y) { for (let k = 0; k < 4; k++) { let hit = false; for (const f of G.fxs) if ((f.k === 'burst' || f.k === 'pop') && f.t < 0.5 && Math.abs(f.x - x) < 2.2 && Math.abs(f.y - y) < 0.7) { hit = true; break; } if (!hit) break; y -= 0.8; } if (IN.touch) { const tpp = (G.cam.zoom || 60) * innerHeight / Math.max(1, R.H), top = G.cam.y - R.H / 2 / (G.cam.zoom || 60) + (innerHeight > innerWidth ? 150 : 90) / tpp; if (y < top) { y = top; for (let k = 0; k < 5; k++) { let hit = false; for (const f of G.fxs) if ((f.k === 'burst' || f.k === 'pop') && f.t < 0.5 && Math.abs(f.x - x) < 2.2 && Math.abs(f.y - y) < 0.7) { hit = true; break; } if (!hit) break; y += 0.8; } } } return y; }   // pinned under the HUD strip, later ones stack downward
 function burst(x, y, txt, size = 1, c1 = YEL, c2 = WHT, o = {}) {
+  if (P.alive) { const dx = x - P.x, dy = y - P.y, d = Math.hypot(dx, dy); if (d < 1.2) { const a = d > 0.05 ? Math.atan2(dy, dx) : -PI / 2; x = P.x + Math.cos(a) * 1.5; y = P.y + Math.sin(a) * 1.5 - 0.4; } }
   y = unstack(x, y); const tc = o.tc && lumOf(o.tc) > 0.3 ? o.tc : c1;
   G.fxs.push({ k: 'burst', x: x + rnd(-0.25, 0.25), y: y + rnd(-0.25, 0.25), t: 0, life: o.life || 0.85, txt, size, rot: rnd(-0.12, 0.12), c1: tc, c2, seed: Math.random(), dy: o.dy === undefined ? 0.7 : o.dy, deco: o.star !== false });
 }

@@ -490,7 +490,7 @@ function bossUpdate(b, dt) {
   b.t += dt; b.flash = Math.max(0, b.flash - dt * 4);
   if (b.state === 'intro') {
     b.z = Math.max(0, 9 - b.t * 9);
-    if (b.z <= 0 && !b.landed) { b.landed = true; shake(0.85); SFX.pound(); ring(b.x, b.y, 6, 0.5, RED4, 0.6); figBurst(b.x, b.y - 3.6, 'CAPS LORD', 0.22, [1, 0.9, 0.5], [1, 0.2, 0.2], 1.6); hitstop(0.08); debris(b.x, b.y, ['A', 'B', 'C', 'Q', 'W', 'E'], 10, G.L.P.c.Ink, 8); }
+    if (b.z <= 0 && !b.landed) { b.landed = true; shake(0.85); SFX.pound(); ring(b.x, b.y, 6, 0.5, RED4, 0.6); figBurst(b.x, IN.touch ? b.y + 3.4 : b.y - 3.6, 'CAPS LORD', IN.touch && innerHeight > innerWidth ? 0.16 : 0.22, [1, 0.9, 0.5], [1, 0.2, 0.2], 1.6); hitstop(0.08); debris(b.x, b.y, ['A', 'B', 'C', 'Q', 'W', 'E'], 10, G.L.P.c.Ink, 8); }
     if (b.t > 2.4) { b.state = 'fight'; b.t = 0; }
     return;
   }

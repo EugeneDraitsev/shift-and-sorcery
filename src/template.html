@@ -45,7 +45,8 @@ body:not(.touch) .tc{display:none!important}body.touch .kb{display:none!importan
 .trio span{display:inline-block;animation:bob 1.3s ease-in-out infinite;text-shadow:0 0 22px currentColor}
 .trio .a{color:var(--a)}.trio .b{color:var(--b);animation-delay:-.43s}.trio .c{color:var(--c);animation-delay:-.86s}
 @keyframes bob{0%,100%{transform:translateY(0)}50%{transform:translateY(-9px)}}
-.cta{font-size:clamp(15px,2vw,19px);color:var(--gold);letter-spacing:.14em;animation:pulse 1.6s ease-in-out infinite}
+.cta{font-size:clamp(15px,2vw,19px);color:var(--gold);letter-spacing:.14em;animation:pulse2 1.6s ease-in-out infinite;text-shadow:0 0 18px rgba(255,190,60,.45)}
+@keyframes pulse2{0%,100%{opacity:1}50%{opacity:.72}}
 .cta kbd{color:var(--gold)}
 @keyframes pulse{0%,100%{opacity:1}50%{opacity:.45}}
 .corner{position:absolute;display:flex;gap:14px;align-items:center}
@@ -155,7 +156,7 @@ body:not(.touch) .tc{display:none!important}body.touch .kb{display:none!importan
 .pp button{font-size:20px;text-transform:lowercase}
 .pp .vols{flex-direction:column;align-items:stretch;gap:2px;margin-top:20px;width:100%}
 .pp .vol{justify-content:space-between}.pp .vol input{width:min(200px,50vw)}
-.epanel{width:min(640px,94vw)}.epanel h3{font-size:clamp(22px,4vw,34px);font-weight:800;color:var(--gold);margin:8px 0 14px;letter-spacing:.04em}.epanel p{font-size:13px;line-height:1.8;color:#cfc5ae;font-weight:600}
+.epanel{width:min(640px,100%)}.epanel h3{font-size:clamp(22px,4vw,34px);font-weight:800;color:var(--gold);margin:8px 0 14px;letter-spacing:.04em}.epanel p{font-size:13px;line-height:1.8;color:#cfc5ae;font-weight:600}
 /* touch controls: drawn here, hit-tested in 11_touch.js */
 #pad{position:absolute;inset:0;pointer-events:none;display:none}
 body.touch #pad.on{display:block}
@@ -188,7 +189,7 @@ body.touch .stk{width:var(--sr2,120px);height:var(--sr2,120px);margin:calc(var(-
 @media (max-height:500px) and (orientation:landscape){#issueGrid{display:grid;grid-template-columns:1fr 1fr;column-gap:28px}}
 @media (orientation:portrait){.ch{min-height:44px}}
 @media (max-height:420px){.pp button{font-size:17px;min-height:38px;padding:6px 4px}.pp .vols{flex-direction:row;gap:14px;margin-top:10px}.pp .vol input{width:min(120px,22vw)}.epanel p{font-size:12px;line-height:1.6}}
-body.touch .foot{font-size:12px}
+body.touch .foot{font-size:12px}body.touch .char .nm{font-size:12px}
 body.touch #hBoss{top:calc(40px + var(--sat));width:min(360px,46vw)}
 body.touch #hCaps{top:calc(56px + var(--sat))}
 @media (orientation:portrait){body.touch #hLeft{top:calc(62px + var(--sat))}body.touch #hHint{max-width:calc(100vw - 150px);white-space:normal;text-align:center;top:calc(88px + var(--sat))}body.touch #hBoss{top:calc(62px + var(--sat))}body.touch #hCaps{top:calc(76px + var(--sat))}}
@@ -196,12 +197,15 @@ body.touch #hTitle .ns{display:none}
 body.touch #hMsg{top:calc(92px + var(--sat))}
 @media (orientation:portrait){body.touch #hMsg{top:calc(178px + var(--sat))}}
 body.touch #hBoss::before{display:none}
-#hTitle{background:radial-gradient(closest-side,rgba(6,5,9,.8),rgba(6,5,9,0));padding:18px 0}
+#hTitle{background:linear-gradient(90deg,rgba(6,5,9,0),rgba(6,5,9,.85) 15% 85%,rgba(6,5,9,0));padding:16px 0}
+body.paused #hMsg,body.paused #hHint,body.paused #hTitle{visibility:hidden}
+@media (orientation:landscape) and (max-height:500px){#pause{padding-top:calc(56px + var(--sat))}}
+body.touch.shdrag #hSpell{opacity:.25}
 #hHint{background:rgba(6,5,9,.6);padding:2px 10px}
 body.touch #hSpell:not(.open){opacity:.45}body.touch #hSpell.far{opacity:0}
 body.touch #hSpell .sp em{font-size:11px}body.touch #hSpell .sp i{font-size:12px}
 body.touch .kick,body.touch .vol,body.touch #rTitle{font-size:13px;letter-spacing:.3em}
-@media (max-height:320px){.screen{padding:calc(8px + var(--sat)) calc(8px + var(--sar)) calc(8px + var(--sab)) calc(8px + var(--sal))}.foot{line-height:1.5}.pp button{min-height:34px;font-size:16px}.char .L{font-size:min(16vw,20vh)}.char{padding:6px 4px;gap:3px}#select{gap:8px}.epanel h3{margin:4px 0 8px}}
+@media (max-height:360px){.screen{padding:calc(8px + var(--sat)) calc(8px + var(--sar)) calc(8px + var(--sab)) calc(8px + var(--sal))}.foot{line-height:1.5}.pp button{min-height:34px;font-size:16px}.char .L{font-size:min(16vw,20vh)}.char{padding:6px 4px;gap:3px}#select{gap:8px}.epanel h3{margin:4px 0 8px}}
 #hSpell .sp em{font-style:normal;font-size:9px;color:var(--gold);letter-spacing:.1em;margin-left:2px}
 @media (prefers-reduced-motion:reduce){*{animation:none!important}}
 </style>
@@ -222,12 +226,12 @@ body.touch .kick,body.touch .vol,body.touch #rTitle{font-size:13px;letter-spacin
   <div id="select" class="screen">
     <div class="kick">choose your letter</div>
     <div class="chars">
-      <button class="char ca" data-c="a"><b class="L">a</b><span class="nm">assassin</span><span class="ds">dagger<br>⇧ time crawls · <b>let go</b> to <span class="nw">blink-strike</span></span><span class="k kb">1</span></button>
-      <button class="char cb" data-c="b"><b class="L">b</b><span class="nm">barbarian</span><span class="ds">throws axes<br>⇧ berserk · <b>let go</b> to quake</span><span class="k kb">2</span></button>
-      <button class="char cc" data-c="c"><b class="L">c</b><span class="nm">conjurer</span><span class="ds">moon-blade<br><span class="nw">tap ⇧ ZAP</span> · hold for bigger words · <b>let go</b></span><span class="k kb">3</span></button>
+      <button class="char ca" data-c="a"><b class="L">a</b><span class="nm">assassin</span><span class="ds">dagger<br>⇧ time crawls<br><b>let go</b>: blink-strike</span><span class="k kb">1</span></button>
+      <button class="char cb" data-c="b"><b class="L">b</b><span class="nm">barbarian</span><span class="ds">throws axes<br>⇧ berserk<br><b>let go</b>: quake</span><span class="k kb">2</span></button>
+      <button class="char cc" data-c="c"><b class="L">c</b><span class="nm">conjurer</span><span class="ds">moon-blade<br>⇧ the pen writes<br><b>let go</b>: cast</span><span class="k kb">3</span></button>
     </div>
     <div class="foot kb"><span class="kc">WASD</span> move &nbsp; <span class="kc">mouse</span> aim &nbsp; <span class="kc">click</span> strike &nbsp; <span class="kc">space</span> roll &nbsp; hold <span class="kc">⇧</span> · let go</div>
-    <div class="foot tc">left thumb moves · right thumb aims &amp; strikes · hold <b>⇧</b>, drag to aim, let go</div>
+    <div class="foot tc">left: move · right: aim &amp; strike · <b>⇧</b> hold, drag, let go</div>
     <div class="corner tl"><button id="sBack" class="lnk">← back</button></div>
   </div>
 
