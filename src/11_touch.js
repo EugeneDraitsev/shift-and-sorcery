@@ -57,7 +57,7 @@ cv_.addEventListener('pointerdown', e => {
   { const el = $('hSpell'); if (G.inc && el.classList.contains('far')) { const q = el.getBoundingClientRect(); if (x > q.left - 10 && x < q.right + 10 && y > q.top - 10 && y < q.bottom + 10) return; } }   // the list stepped aside: a tap where it was is never a cast
   if (padHit('tRoll', x, y)) { IN.rollP = true; buzz(8); $('tRoll').classList.add('on'); setTimeout(() => $('tRoll').classList.remove('on'), 120); return; }
   if (x < innerWidth * 0.45) { if (!PAD.move) PAD.move = { id, x0: x, y0: y, x, y }; }
-  else if (!PAD.aim) { PAD.aim = { id, x0: x, y0: y, x, y, drag: false, t: G.time, lock0: PAD.lock, pend: true, pt: performance.now() }; padAim(); AIM.s *= 1.15; }   // the first strike waits for the thumb's intent: a flick, 70 ms, or the lift (a tap hits the nearest foe)
+  else if (!PAD.aim) { PAD.aim = { id, x0: x, y0: y, x, y, drag: false, t: G.time, lock0: PAD.lock, pend: true, pt: performance.now() }; padAim(); AIM.kick = 1; }   // the first strike waits for the thumb's intent: a flick, 70 ms, or the lift (a tap hits the nearest foe)
 }, { passive: false });
 cv_.addEventListener('pointermove', e => {
   if (e.pointerType !== 'touch') return;
@@ -86,7 +86,7 @@ function padUpdate() {
     const k = l < R * 0.14 ? 0 : Math.min(1, (l / R - 0.14) / 0.6); IN.mvx = l ? dx / l * k : 0; IN.mvy = l ? dy / l * k : 0;
   } else { IN.mvx = IN.mvy = 0; }
   padAim();
-  if (PAD.aim && PAD.aim.pend && (PAD.aim.drag || Math.hypot(PAD.aim.x - PAD.aim.x0, PAD.aim.y - PAD.aim.y0) > 8 || performance.now() - PAD.aim.pt > 50)) { PAD.aim.pend = false; IN.fire = true; IN.fireP = true; }
+  if (PAD.aim && PAD.aim.pend && (PAD.aim.drag || Math.hypot(PAD.aim.x - PAD.aim.x0, PAD.aim.y - PAD.aim.y0) > 8 || performance.now() - PAD.aim.pt > (G.char === 'a' ? 50 : 65))) { PAD.aim.pend = false; IN.fire = true; IN.fireP = true; }
   if (PAD.aim && !PAD.aim.pend && !IN.fire) IN.fire = true;
 }
 // where the touch aim is: ⇧ while held (drag = direction and reach), else the right stick, else the last aim carried along with you
@@ -135,11 +135,11 @@ function padDraw() {
   const sb = $('tShift'), mage = G.char === 'c', ready = P.meter >= upMin() || G.capsOn, m = Math.round(P.meter);
   if (PADV.m !== m) { PADV.m = m; sb.style.setProperty('--m', m); }
   const cls = (k, v) => { if (PADV[k] !== v) { PADV[k] = v; sb.classList.toggle(k, v); } };
-  cls('ready', ready); cls('up', P.upper || !!G.inc); { const d = !!(PAD.sh && PAD.sh.drag); if (PADV.bd !== d) { PADV.bd = d; document.body.classList.toggle('shdrag', d); } } cls('drag', !!(PAD.sh && PAD.sh.drag && !PAD.sh.word)); cls('full', !!(G.inc && G.inc.done && G.inc.loud && G.time - G.inc.wt < 0.25)); cls('teach', ready && !G.capsOn && !(mage ? G.tutCast : G.tutUp) && G.lt > 4);
+  cls('ready', ready); cls('up', P.upper || !!G.inc); { const d = !!(PAD.sh && PAD.sh.drag); if (PADV.bd !== d) { PADV.bd = d; document.body.classList.toggle('shdrag', d); } } cls('drag', !!(PAD.sh && PAD.sh.drag && !PAD.sh.word)); cls('idle', !!(G.inc && G.inc.idle)); cls('full', !!(G.inc && G.inc.done && G.inc.loud && G.time - G.inc.wt < 0.25)); cls('teach', ready && !G.capsOn && !(mage ? G.tutCast : G.tutUp) && G.lt > 4);
   const R2 = Math.round(STICK_R() * 2); if (PADV.r2 !== R2) { PADV.r2 = R2; $('pad').style.setProperty('--sr2', R2 + 'px'); }
   if (PAD.sh && PAD.sh.drag && !PAD.sh.word) { const R = STICK_R(), dx = PAD.sh.x - PAD.sh.x0, dy = PAD.sh.y - PAD.sh.y0, l = Math.hypot(dx, dy), q = l > R ? R / l : 1; sb.lastChild.style.transform = `translate(${dx * q}px,${dy * q}px)`; }
   else sb.lastChild.style.transform = '';
-  const lab = G.inc && (G.inc.idle || G.inc.dry) ? '·' : G.inc ? (G.inc.done ? selSpell().w : selSpell().w.slice(0, Math.max(1, G.inc.li))) : '⇧'; if (PADV.lab !== lab) { PADV.lab = lab; sb.firstChild.textContent = lab; sb.style.fontSize = G.inc || lab.length > 1 ? '20px' : ''; }   // the word writes itself on ⇧ too
+  const lab = G.inc && G.inc.dry ? '·' : G.inc ? (G.inc.done || G.inc.idle ? selSpell().w : selSpell().w.slice(0, Math.max(1, G.inc.li))) : '⇧'; if (PADV.lab !== lab) { PADV.lab = lab; sb.firstChild.textContent = lab; sb.style.fontSize = lab === '·' ? '36px' : G.inc || lab.length > 1 ? '20px' : ''; }   // the word writes itself on ⇧ too
   { const S = G.char === 'c' && !G.inc && !G.capsOn && bookNow().length ? selSpell() : null, sub = S ? S.w + (P.meter >= S.cost ? '' : '·') : ''; if (PADV.sub !== sub) { PADV.sub = sub; const el = sb.children[1]; el.textContent = S ? S.w : ''; if (S) { el.style.color = S.hc || ELCOL[S.el]; el.style.opacity = P.meter >= S.cost ? '' : '.45'; } } }   // the big ⇧ names its spell in the spell's ink, dim when she cannot pay   // the big ⇧ names the spell it casts   // the armed word shows under the thumb
 }
 

@@ -427,6 +427,7 @@ function cursorDraw() {
     lx = foe.x - hw - breathe; rx = foe.x + hw + breathe; ly = ry = fy; s = boss ? foe.h : foe.size * 0.94; sx = Math.min(1, 2.3 / s); rot = 0;
   } else { rot = G.time * (up ? 2.8 : 1.1); lx = IN.wx - Math.cos(rot) * sp; ly = IN.wy - Math.sin(rot) * sp; rx = IN.wx + Math.cos(rot) * sp; ry = IN.wy + Math.sin(rot) * sp; s = 1.1; }
   if (!AIM.live) Object.assign(AIM, { lx, ly, rx, ry, s, sx, rot, live: true });
+  if (AIM.kick) { AIM.kick = 0; AIM.s *= 1.15; }   // a touch acknowledges at once, brackets new or not
   const k = foe ? 26 : 18;
   AIM.lx = smooth(AIM.lx, lx, k, dt); AIM.ly = smooth(AIM.ly, ly, k, dt); AIM.rx = smooth(AIM.rx, rx, k, dt); AIM.ry = smooth(AIM.ry, ry, k, dt);
   AIM.s = smooth(AIM.s, s, k, dt); AIM.sx = smooth(AIM.sx, sx, k, dt); AIM.rot += angN(rot - AIM.rot) * (1 - Math.exp(-k * dt));

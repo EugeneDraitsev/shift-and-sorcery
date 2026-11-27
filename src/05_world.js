@@ -167,7 +167,7 @@ function breakGlass(tx, ty) {
   WD.t[ty * WD.w + tx] = T.GLASSB; refreshMap(); G.flowDirty = true;
   for (let i = 0; i < 12; i++) part({ x: tx + rnd(0.1, 0.9), y: ty + rnd(0.1, 0.9), z: rnd(0.2, 0.8), vx: rnd(-5.5, 5.5), vy: rnd(-5.5, 5.5), vz: rnd(1.5, 4.5), sz: rnd(0.32, 0.6), slot: sAct(pick(['/', '\\', '*', '✦', '+'])), c: i & 1 ? [0.64, 0.86, 0.78] : [0.92, 0.9, 0.8], life: rnd(1.4, 2.8), k: 'deb', vr: rnd(-14, 14), ol: 1, glow: 0.45 });
   SFX.glass(); noise(tx + 0.5, ty + 0.5, 8);
-  if (chance(0.5)) burst(tx + 0.5, ty + 0.5, pick(['KSSH!', 'SMASH!', 'TSSK!']), 0.72, CYN, WHT);
+  if (chance(0.5) && lim('glassW', 350)) burst(tx + 0.5, ty + 0.5, pick(['KSSH!', 'SMASH!', 'TSSK!']), 0.72, CYN, WHT);
   return true;
 }
 function smashWall(tx, ty, dx, dy) {
