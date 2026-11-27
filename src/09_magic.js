@@ -92,8 +92,9 @@ function incCast() {
   if (I.dry && P.meter < bookMin()) { incClose(false); standDown(); return false; }   // a dry pen just goes down
   const S = chargeSpell();
   if (!S) { incClose(false); standDown(); if (!I.used && G.enemies.some(foeLive)) fizzle(selSpell().w + ' · no mana'); return false; }   // the picked word costs more than she has: says so, casts nothing
-  if (!spellTargets(S)) { const self = S.fx === 'inferno' || S.fx === 'frost'; incClose(false); standDown(); if (!I.used && G.enemies.some(foeLive)) fizzle(self ? S.w + ' · too far' : 'no target'); return false; }   // nothing the spell would touch: the pen goes down for free, and says why
-  const tap = I.t < 0.25 && !I.done; buzz(tap ? 10 : [12, 30, 20]); incClose(true); P.upCd = IN.shift ? 0.25 : tap ? 0.2 : 0.35; newStrike(); G.castAt = G.time;
+  const tap = I.t < 0.2;   // a tap: let go within 0.2 s, whatever the word
+  if (!spellTargets(S, tap ? 2 : SPELL_N)) { const self = S.fx === 'inferno' || S.fx === 'frost'; incClose(false); standDown(); if (!I.used && G.enemies.some(foeLive)) fizzle(self ? S.w + ' · too far' : 'no target'); return false; }   // nothing the spell would touch: the pen goes down for free, and says why
+  buzz(tap ? 10 : [12, 30, 20]); incClose(true); P.upCd = IN.shift ? 0.25 : tap ? 0.2 : 0.35; newStrike(); G.strike.tap = tap; G.castAt = G.time;
   P.meter -= S.cost;
   const D = ELEMDEF[S.el], word = S.w, ang = Math.atan2(IN.wy - P.y, IN.wx - P.x), col = CH[G.char].col;
   G.casts++; G.lastWord = word; G.castT = 1.4; if (!G.tutCast) { G.tutCast = true; store.set('tutCast', true); } if (G.castN < 9) store.set('castN', ++G.castN);
@@ -111,10 +112,10 @@ function incCast() {
 
 // --- the spells
 // does the spell have anything to touch? (a let-go with nothing marked costs nothing)
-function spellTargets(S) {
+function spellTargets(S, n = SPELL_N) {
   const vis = e => !e.dead && !e.gone && !(e.kind === 'ghost' && !e.vis) && !(e.kind === 'boss' && e.state !== 'fight');
   if (S.fx === 'bolt') return boltChain(IN.wx, IN.wy, 1).length > 0;
-  if (S.fx === 'inferno') return G.enemies.some(e => vis(e) && dist(e.x, e.y, P.x, P.y) < INFERNO_R(SPELL_N) + 0.6 && (e.kind === 'boss' || los(P.x, P.y, e.x, e.y))) || G.barrels.some(b => b.alive && dist(b.x, b.y, P.x, P.y) < INFERNO_R(SPELL_N));
+  if (S.fx === 'inferno') return G.enemies.some(e => vis(e) && dist(e.x, e.y, P.x, P.y) < INFERNO_R(n) + 0.75 && (e.kind === 'boss' || los(P.x, P.y, e.x, e.y))) || G.barrels.some(b => b.alive && dist(b.x, b.y, P.x, P.y) < INFERNO_R(n));
   if (S.fx === 'frost') return G.enemies.some(e => vis(e) && dist(e.x, e.y, P.x, P.y) < FROST_R && (e.kind === 'boss' || los(P.x, P.y, e.x, e.y))) || G.bullets.some(b => b.own === 'e' && dist(b.x, b.y, P.x, P.y) < FROST_R);
   const sp = freeSpot(IN.wx, IN.wy) || [IN.wx, IN.wy], r = S.fx === 'meteor' ? METEOR_R(SPELL_N) : 10;
   return G.enemies.some(e => vis(e) && dist(e.x, e.y, sp[0], sp[1]) < r) || G.barrels.some(b => b.alive && dist(b.x, b.y, sp[0], sp[1]) < r);
@@ -176,7 +177,7 @@ const SPELL_FX = {
       }
       for (const e of G.enemies) {
         if (e.dead || e.gone || seen.has(e) || (e.kind === 'ghost' && !e.vis)) continue; const d = dist(e.x, e.y, x0, y0);
-        if (Math.abs(d - r) < 0.75 && (e.kind === 'boss' || los(x0, y0, e.x, e.y))) { seen.add(e); hitEnemy(e, 3, 'fire', (e.x - x0) / (d || 1), (e.y - y0) / (d || 1), { power: 6 }); }
+        if ((s === 0 ? d < r + 0.75 : Math.abs(d - r) < 0.75) && (e.kind === 'boss' || los(x0, y0, e.x, e.y))) { seen.add(e); hitEnemy(e, e.kind === 'heavy' ? 2 : 3, 'fire', (e.x - x0) / (d || 1), (e.y - y0) / (d || 1), { power: 6 }); }
       }
       for (const br of G.barrels) if (br.alive && Math.abs(dist(br.x, br.y, x0, y0) - r) < 0.75) barrelBoom(br, 0.1);
       if (s === 0) { burst(x0, y0 - 3.8, 'FWOOOOSH', 1.1, [1, 0.5, 0.12, 1], YEL); shake(0.5); dyn(x0, y0, 13, [1, 0.5, 0.15], 3, 0.9); SFX.rune('fire'); }
@@ -219,14 +220,14 @@ function spellPreview() {
   const I = G.inc; if (!I || !P.alive) return;
   const S = chargeSpell(); if (!S) return;
   const D = ELEMDEF[S.el], dk = [0, 0, 0], armed = !!I.done, fresh = armed && G.time - I.wt < 0.25;
-  const a = armed ? 0.62 + 0.3 * Math.sin(G.time * 12) : 0.4, col = armed ? D.col2 : D.col, n = armed ? SPELL_N : 2;   // until the word is written, a let-go casts the small one: the preview grows when it is armed
+  const a = armed ? 0.62 + 0.3 * Math.sin(G.time * 12) : 0.4, col = armed ? D.col2 : D.col, n = I.t >= 0.2 ? SPELL_N : 2;   // a let-go within 0.2 s casts the small one: the preview grows when it would cast in full
   const aimLine = (x, y) => glyphLine(0, P.x, P.y, x, y, D.col, a * 0.8, 0.4, 'dot', 0, 0.6);
   const mark = e => { const s = e.kind === 'boss' ? 4 : e.size; spr(2, e.x, e.y - s * 0.62, 0.9, 0.9, G.time * 3, sAct('✦'), col, Math.min(1, a + 0.25), dk, 0.8, 1.4); };
   const grow = fresh ? 1 + (1 - (G.time - I.wt) / 0.25) * 0.25 : 1;
   if (S.fx === 'inferno') { dotRing(P.x, P.y, INFERNO_R(n) * grow, col, a, '^'); dotRing(P.x, P.y, 1.7, col, a * 0.6, '^'); for (const e of foesNear(P.x, P.y, INFERNO_R(n) + 0.5)) if (e.kind === 'boss' || los(P.x, P.y, e.x, e.y)) mark(e); }
   else if (S.fx === 'frost') { for (const e of G.enemies) if (!e.dead && !e.gone && !(e.kind === 'ghost' && !e.vis) && dist(e.x, e.y, P.x, P.y) <= FROST_R && (e.kind === 'boss' || los(P.x, P.y, e.x, e.y))) mark(e); dotRing(P.x, P.y, 2.2 * grow, col, a, '*'); }
   else if (S.fx === 'bolt') {
-    const ch = boltChain(IN.wx, IN.wy, armed ? 3 : 1); let px = P.x, py = P.y;
+    const ch = boltChain(IN.wx, IN.wy, I.t >= 0.2 ? 3 : 1); let px = P.x, py = P.y;
     if (!ch.length) aimLine(IN.wx, IN.wy);
     for (const e of ch) { glyphLine(0, px, py, e.x, e.y, D.col2, a, 0.45, 'dot', 0, 1); mark(e); px = e.x; py = e.y; }
   }

@@ -197,7 +197,7 @@ AI.heavy = (e, dt) => {
   if (d < 1.75 && e.cd <= 0 && P.alive) { e.wind = 0.6; tele(e.x, e.y, 2.0, 0.6); }
 };
 AI.ghost = (e, dt) => {
-  e.vis = tileSh(e.x, e.y) === 1 || !!(G.reveal && G.time < G.reveal.t && dist(e.x, e.y, G.reveal.x, G.reveal.y) < QUAKE_R * 2) || (G.char === 'b' && P.alive && dist(e.x, e.y, P.x, P.y) < 2.5);   // the Barbarian feels a wraith at arm's length   // CAPITAL shows them; so does a quake, for a breath
+  e.vis = tileSh(e.x, e.y) === 1 || !!(G.reveal && G.time < G.reveal.t && dist(e.x, e.y, G.reveal.x, G.reveal.y) < QUAKE_R * 2) || (G.char === 'b' && P.alive && dist(e.x, e.y, P.x, P.y) < 2.8);   // the Barbarian feels a wraith at arm's length   // CAPITAL shows them; so does a quake, for a breath
   const d = dist(e.x, e.y, P.x, P.y);
   if (P.alive && d < (e.vis ? 14 : 9)) {
     const sp = e.spd * (e.vis ? 1.15 : 0.72), dx = (P.x - e.x) / (d || 1), dy = (P.y - e.y) / (d || 1);
@@ -267,7 +267,8 @@ function addKill(e, cause) {
   G.kills++; if (G.comboT <= 0) { G.chainBase = G.comboFloor || 0; G.resumeT = G.chainBase ? G.time : -9; if (G.chainBase) G.goldT = G.time + 0.45; } G.combo = G.comboT > 0 ? G.combo + 1 : (G.comboFloor || 0) + 1; G.comboFloor = 0; G.comboT = (G.L.comboWin || 2.8) * ((G.L.comboWinK || {})[G.char] || 1); G.maxCombo = Math.max(G.maxCombo, G.combo);   // wide chapters (VIII's chasms, IX's hidden wraiths) give the chain longer to breathe
   if (cause === 'shred') { P.meter = 100; burst(P.x, P.y - 1.6, 'MANA FULL', 0.85, [1, 0.6, 0.2, 1], WHT, { life: 1.1 }); }   // feed the grinder, it feeds you
   let bonus = { door: 200, shred: 250, squish: 250, pit: 250, explode: 150, reflect: 300, crush: 100, dash: 100, chomp: 150, spit: 100, teamkill: 300, pound: 100, fire: 80, shatter: 200, zap: 80, arcane: 100, stone: 250 }[cause] || 0;
-  if (cause === 'dash' && (P.blinkGap || 9) < 0.6) bonus = 50;   // blink-spam pays less than a placed blink
+  if (cause === 'dash' && (P.blinkGap || 9) < 0.6) bonus = 50;
+  if (cause === 'zap' && G.strike && G.strike.tap) bonus = 60;   // a tapped ZAP's kill pays less than a written one's   // blink-spam pays less than a placed blink
   const pts = Math.round((EDEF[e.kind].score + bonus) * (1 + (G.combo - 1) * 0.5));
   G.score += pts; { const sid = G.strike && G.time - G.strike.t < 0.9 ? G.strike.id : -1, m = G.fxs.find(f => f.k === 'pop' && f.sum && ((sid >= 0 && f.sid === sid && f.t < 0.7) || (f.t < 0.15 && dist(f.x, f.y, e.x, e.y) < 7))); if (m) { m.sum += pts; m.n++; m.txt = '+' + m.sum + ' ×' + m.n; m.t = Math.min(m.t, 0.05); m.life = Math.max(m.life, m.t + 0.9); m.mt = G.time; if (G.strike && G.strike.id === m.sid && (G.strike.kind === 'blink' || G.strike.kind === 'pound')) { if (G.strike.kind === 'blink') { const a = P.ang + PI / 2, sd = Math.sin(a) > 0 ? -1 : 1; m.x = P.x + Math.cos(a) * 1.9 * sd; m.y = offHero(m.x, P.y + Math.sin(a) * 1.9 * sd - 0.5, m.hw || 1, 0.3); } else { [m.x, m.y] = quakeAt(); } m.y = unstack(m.x, m.y, m.hw || 1, m); m.x += UNX; } } else { const atHero = G.strike && G.strike.kind === 'pound' && sid === G.strike.id; const qa = atHero ? quakeAt() : null; popup(atHero ? qa[0] : e.x, atHero ? qa[1] : e.y - 0.7, '+' + pts); const f = G.fxs[G.fxs.length - 1]; f.sum = pts; f.n = 1; f.sid = sid; } }   // one popup per strike
   const spell = cause === 'fire' || cause === 'zap' || cause === 'arcane' || cause === 'stone' || cause === 'shatter' || cause === 'ice';
@@ -296,7 +297,7 @@ function killEnemy(e, cause, dx = 0, dy = 0, power = 6) {
   }
   SFX.hit(); if (cause !== 'chomp' && cause !== 'pop') SFX.gore();
   G.multi = G.time - (G.multiT || -9) < 0.12 ? (G.multi || 0) + 1 : 0; G.multiT = G.time;
-  hitstop(Math.min(0.16, (cause === 'dash' ? 0.09 : cause === 'pound' ? 0.08 : 0.055) + G.multi * 0.03 + (G.combo >= 5 ? 0.02 : 0))); shake(0.26); punch(0.04); aberr(5); buzz(14);
+  hitstop(Math.min(0.16, (cause === 'dash' ? 0.09 : cause === 'pound' ? 0.08 : 0.055) + G.multi * 0.03 + (G.combo >= 5 ? 0.02 : 0))); shake(0.26); punch(0.04); aberr(5); if (G.time - (G.castAt || -9) > 0.3) buzz(14);
   if (cause !== 'pop') { impact(e.x, e.y, sSerif(e.g), e.size, EDEF[e.kind].col); speedLines(e.x, e.y, 7 + Math.min(8, G.combo), mix3(EDEF[e.kind].col, [1, 1, 1], 0.5), 1.6, (dx || dy) ? Math.atan2(dy, dx) : null, (dx || dy) ? 0.9 : PI); dyn(e.x, e.y, 4, mix3(EDEF[e.kind].col, [1, 0.3, 0.3], 0.5), 1.4, 0.25); }
   if (!G.L.boss && !G.enemies.some(o => !o.dead && o !== e && o.kind !== 'boss')) { G.slowT = Math.max(G.slowT, 0.9); hitstop(0.12); punch(0.14); flash(0.12, [1, 1, 1]); }   // the last one: freeze-frame and slow-mo
   const special = ['door', 'shred', 'squish', 'pit', 'reflect', 'explode', 'teamkill', 'pound'].includes(cause);
@@ -476,7 +477,7 @@ function bossNear(b, x, y, r) { return !b.dead && b.state !== 'dying' && Math.ab
 function bossHit(b, dmg, cause) {
   if (b.state !== 'fight') return false;
   const word = cause === 'fire' || cause === 'zap' || cause === 'arcane' || cause === 'stone' || cause === 'ice';   // it is deaf to shouting, not to spelling
-  if (G.char === 'b' && !word) dmg *= 1.8; else if (G.char === 'c' && !word) dmg *= 1.15;   // axes and quakes bite deeper: the Barbarian's fight should not run twice as long as the others'
+  if (G.char === 'b' && !word) dmg *= 1.65; else if (G.char === 'c' && !word) dmg *= 1.15;   // axes and quakes bite deeper: the Barbarian's fight should not run twice as long as the others'
   if (G.capsOn && P.upper && !word) { if (lim('immune', 700)) { burst(b.x, b.y - 2, 'NO SHOUTING!', 0.85, RED4, WHT); banner('hold ⇧ to be small and hurt it', [0.35, 1, 0.55, 1], 1.6); SFX.clang(); } return false; }
   b.hp -= dmg; b.flash = 0.15; SFX.thud(); shake(0.12); hitstop(0.02); popup(b.x + rnd(-1, 1), b.y - 1.6, '-' + (Math.round(dmg * 10) / 10));
   G.score += Math.round(dmg * 60);

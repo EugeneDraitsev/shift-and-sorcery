@@ -63,7 +63,7 @@ function padUp(e) {
     const s = PAD.sh, back = s.max > STICK_R() * 0.7 && Math.hypot(s.x - s.x0, s.y - s.y0) < 14;   // dragged well out and brought back: cancel
     padAim(); PAD.sh = null;
     if (back) { if (G.inc) incCancel(); else IN.struck = true; }
-    shiftRelease(); buzz(back ? 6 : G.char === 'b' ? 30 : 15);
+    const c0 = G.casts; shiftRelease(); if (G.casts === c0) buzz(back ? 6 : G.char === 'b' ? 30 : 15);   // a cast has its own, stronger buzz: never overwrite it
   }
 }
 cv_.addEventListener('pointerup', padUp); cv_.addEventListener('pointercancel', padUp);

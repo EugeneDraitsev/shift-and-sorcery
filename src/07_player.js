@@ -34,7 +34,7 @@ function playerUpdate(rdt) {
   }
   if (want && !P.upper && P.upCd <= 0 && (P.meter >= upMin() || free) && (!mage || G.capsOn)) goUpper();
   else if (P.upper && !P.dash && (!want || (P.meter <= 0 && !free && !mage))) { goLower(P.meter <= 0 && !free && !mage); G.linger = 0; }
-  if (G.linger > 0 && !G.inc) G.linger -= rdt;
+  if (G.linger > 0 && (!G.inc || G.inc.idle)) G.linger -= rdt;   // an idle pen (re-opened after a cast) never freezes the after-cast slow-motion
   if (G.inc) chargeTick(rdt);
   if (P.upper) { if (free) P.meter += 4 * rdt; else if (!mage) P.meter -= ch.drain * rdt * (!G.L.boss && !G.enemies.some(e => foeLive(e) && (dist(e.x, e.y, P.x, P.y) < 6 || ((e.kind === 'gunner' || e.kind === 'watch') && dist(e.x, e.y, P.x, P.y) < 12 && los(e.x, e.y, P.x, P.y)))) && !G.bullets.some(o => o.own === 'e' && !o.dead && dist(o.x, o.y, P.x, P.y) < 5) ? 0.35 : 1); } else P.meter += (G.capsOn ? 7 : 3.2) * rdt;   // CAPITAL with nobody near (a ward, a belt, a wraith hunt) costs a third
   if (P.upper && !free && !mage && P.meter < 20 && lim('lowmana', 180)) { SFX.tick(); P.pop = Math.max(P.pop, 0.3); }
@@ -304,7 +304,7 @@ function boomUpdate(dt) {
     if (e.dead) continue;
     const hitIt = e.kind === 'boss' ? bossNear(e, b.x, b.y, 0.4) : dist(b.x, b.y, e.x, e.y) < b.r + e.r;
     if (!hitIt) continue; const last = b.hit.get(e); if (last !== undefined && b.t - last < 0.3) continue;
-    b.hit.set(e, b.t); hitEnemy(e, e.kind === 'boss' ? 2 : 1, 'boom', b.vx / vl, b.vy / vl, { power: 7 });   // the moon-blade bites the CAPS LORD a little harder; it cuts arrows, not his letters
+    b.hit.set(e, b.t); hitEnemy(e, e.kind === 'boss' ? 2 : 1, 'boom', b.vx / vl, b.vy / vl, { power: 7 });   // the moon-blade bites the CAPS LORD a little harder
   }
   for (const bl of G.bullets) if (bl.own === 'e' && (bl.kind !== 'glyph' || G.capsOn) && dist(bl.x, bl.y, b.x, b.y) < (bl.kind === 'glyph' ? 0.65 : 0.45)) { bl.dead = true; sparks(bl.x, bl.y, 3); SFX.ping(); }
   for (const br of G.barrels) if (br.alive && dist(br.x, br.y, b.x, b.y) < 0.6) barrelBoom(br, 0.05);
