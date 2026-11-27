@@ -46,7 +46,8 @@ function playerUpdate(rdt) {
   let ix = (IN.r ? 1 : 0) - (IN.l ? 1 : 0), iy = (IN.d ? 1 : 0) - (IN.u ? 1 : 0);
   if (IN.mvx || IN.mvy) { ix = IN.mvx; iy = IN.mvy; }   // the touch stick is analog
   let il = Math.hypot(ix, iy); if (il > 1) { ix /= il; iy /= il; il = 1; }
-  if (il > 0 && G.time - (P.dashEnd || -9) < 0.35) { const t = tt(P.x + ix / il * 0.45, P.y + iy / il * 0.45); if (t === T.PIT || t === T.SHRED) { ix = iy = 0; il = 0; } }   // just landed at an edge: the held key does not walk her in
+  if (P.edgeHold && (il < 0.1 || (ix * P.edgeHold[0] + iy * P.edgeHold[1]) / (il || 1) < 0.9)) P.edgeHold = null;   // let go or turned: the guard ends
+  if (il > 0 && (G.time - (P.dashEnd || -9) < 0.35 || P.edgeHold)) { const t = tt(P.x + ix / il * 0.45, P.y + iy / il * 0.45); if (t === T.PIT || t === T.SHRED) { ix = iy = 0; il = 0; } }   // just landed at an edge: the held key does not walk her in
   if (IN.rollP && P.rollCd <= 0 && !P.dash && !P.bite) {
     P.roll = 0.24; P.rollCd = G.shocks.length ? 0.34 : 0.5;   // a ring is out: the roll is back as soon as its i-frames end
     const a = il > 0.1 ? Math.atan2(iy, ix) : P.ang; P.rdx = Math.cos(a); P.rdy = Math.sin(a); P.inv = Math.max(P.inv, G.shocks.length ? 0.42 : 0.27); SFX.roll(); dust(P.x, P.y, 5);   // i-frames outlast the 0.34 s cooldown while a ring is out: chained rolls leave no gap
@@ -117,7 +118,7 @@ function strikeWorth() {
   const a = blinkA(), L = blinkLen(a), ex = P.x + Math.cos(a) * L, ey = P.y + Math.sin(a) * L;
   return G.enemies.some(e => foeLive(e) && (e.kind === 'boss' ? bossNear(e, ex, ey, 1.5) : segDist(e.x, e.y, P.x, P.y, ex, ey) < e.r + 1.1 && los(P.x, P.y, e.x, e.y))) || G.barrels.some(b => b.alive && segDist(b.x, b.y, P.x, P.y, ex, ey) < 0.9 && los(P.x, P.y, b.x, b.y));
 }
-const QUAKE_R = 3.9, QUAKE_TAP = 2.6, quakeR = () => G.time - IN.shAt < 0.2 ? QUAKE_TAP : QUAKE_R, quakeWorth = (r = QUAKE_R) => G.enemies.some(e => foeLive(e) && (e.kind === 'boss' ? bossNear(e, P.x, P.y, r) : dist(e.x, e.y, P.x, P.y) < r + e.r - 0.1));   // a tap (< 0.2 s) quakes small, a hold full
+const QUAKE_R = 3.9, QUAKE_TAP = 2.6, quakeR = () => G.time - IN.shAt < 0.2 - 1e-6 ? QUAKE_TAP : QUAKE_R, quakeWorth = (r = QUAKE_R) => G.enemies.some(e => foeLive(e) && (e.kind === 'boss' ? bossNear(e, P.x, P.y, r) : dist(e.x, e.y, P.x, P.y) < r + e.r - 0.1));   // a tap (< 0.2 s) quakes small, a hold full
 function goUpper() {
   P.upper = true; P.pop = 1; G.ups++; if (!G.tutUp) { G.tutUp = true; store.set('tutUp', true); } startWave(P.x, P.y, 1); SFX.shiftOn(); musMix(true, G.ts, false, false);
   const sc = G.L.P.c.Sh;
@@ -222,7 +223,7 @@ function blinkLen(a) {
   const [tx, ty, ex] = blinkTo(); let L = clamp(Math.hypot(tx - P.x, ty - P.y) + 0.8 + ex, 2.5, 7);
   if (IN.touch) { const r = PAD.sh ? PAD.reach : PAD.relReach; if (r) L = Math.max(L, Math.min(7, r)); }   // on a phone the ⇧ drag's length stretches the blink past the locked foe
   for (const b of G.barrels) { if (!b.alive) continue; const dk = (b.x - P.x) * Math.cos(a) + (b.y - P.y) * Math.sin(a); if (dk > 0 && dk < L && segDist(b.x, b.y, P.x, P.y, P.x + Math.cos(a) * L, P.y + Math.sin(a) * L) < 0.9) L = Math.max(L, Math.min(10, dk + 2.9)); }
-  const ca = Math.cos(a), sa = Math.sin(a), hz = l => { const t = tt(P.x + ca * l, P.y + sa * l); return t === T.SHRED || t === T.PIT; }, bad = l => hz(l) || hz(l + 0.6), wall = l => { const gv = G.vault; G.vault = true; const w = solid(P.x + ca * l, P.y + sa * l); G.vault = gv; return w; };   // never land in a grinder or a chasm, nor skid into one
+  const ca = Math.cos(a), sa = Math.sin(a), hz = l => { const t = tt(P.x + ca * l, P.y + sa * l); return t === T.SHRED || t === T.PIT; }, bad = l => { for (let k = -0.1; k <= 0.61; k += 0.1) if (hz(l + k)) return true; return false; }, wall = l => { const gv = G.vault; G.vault = true; const w = solid(P.x + ca * l, P.y + sa * l); G.vault = gv; return w; };   // never land in a grinder or a chasm, nor skid into one
   if (bad(L)) { let l2 = L; while (bad(l2) && l2 < L + 2.6) l2 += 0.2; const gv = G.vault; G.vault = true; const ry = Math.min(...[-1, 0, 1].map(o => rayLen(P.x - sa * o * (P.r + 0.05), P.y + ca * o * (P.r + 0.05), a, l2 + 0.8))); G.vault = gv;
     if (!bad(l2) && !wall(l2) && !wall(l2 + 0.2 + P.r + 0.1) && ry >= l2 + 0.6) L = l2 + 0.2; else { l2 = L; while (bad(l2) && l2 > 0.3) l2 -= 0.2; L = bad(l2) ? 0.1 : l2; } }   // over it if she can get there, else short of it
   return L;
@@ -255,7 +256,8 @@ function dashUpdate(rdt) {
   G.stopHeld = null;
   const head = hit && hit.nx * D.dx + hit.ny * D.dy < -0.7;   // a wall it only grazes, it slides along
   if ((k >= 1 || head) && tt(P.x, P.y) === T.TABLE) { for (let i = 0; i < 12 && solid(P.x, P.y); i++) { P.x += D.dx * 0.25; P.y += D.dy * 0.25; } if (solid(P.x, P.y)) pushOut(P); }   // landed on a table: carry on to the floor beyond
-  if (k >= 1 || head) { for (const br of G.barrels) if (br.alive && br.fuse >= 0 && dist(br.x, br.y, P.x, P.y) < 2.9) P.ride = br;   /* a wall stopped her inside a keg's blast: she rides it out */ P.dash = null; P.dashEnd = G.time; P.vx *= 0.25; P.vy *= 0.25; for (const k of [0.4, 0.6, 0.8, 1.0]) { const t = tt(P.x + D.dx * k, P.y + D.dy * k); if (t === T.PIT || t === T.SHRED) { P.vx = P.vy = 0; break; } } if (P.lowerAfter) { P.lowerAfter = false; G.linger = 0; IN.fresh = false; G.clrDown = true; if (P.upper) goLower(false); } if (head) { sparks(P.x, P.y, 6); shake(0.1); if (D.done < 1.2 && !D.hit.size) { P.meter = Math.min(100, P.meter + 9); burst(P.x, P.y - 1, 'TINK', 0.5, WHT, WHT, { tc: [0.1, 0.1, 0.1] }); SFX.clang(); } } throughBoss(D.dx, D.dy); P.inv = Math.max(P.inv, 0.3); if (D.stops.n) hitstop(Math.min(0.18, 0.09 + 0.03 * (D.stops.n - 1))); }
+  if (k >= 1 || head) { for (let i = 0; i < 16; i++) { const t = tt(P.x, P.y); if (t !== T.PIT && t !== T.SHRED) break; P.x -= D.dx * 0.1; P.y -= D.dy * 0.1; }   // never left standing on a chasm or a grinder
+    for (const br of G.barrels) if (br.alive && br.fuse >= 0 && dist(br.x, br.y, P.x, P.y) < 2.9) P.ride = br;   /* a wall stopped her inside a keg's blast: she rides it out */ P.dash = null; P.dashEnd = G.time; P.vx *= 0.25; P.vy *= 0.25; { const mx = IN.mvx || ((IN.r ? 1 : 0) - (IN.l ? 1 : 0)), my = IN.mvy || ((IN.d ? 1 : 0) - (IN.u ? 1 : 0)), ml = Math.hypot(mx, my); P.edgeHold = ml > 0.1 ? [mx / ml, my / ml] : null; } for (const k of [0.4, 0.6, 0.8, 1.0]) { const t = tt(P.x + D.dx * k, P.y + D.dy * k); if (t === T.PIT || t === T.SHRED) { P.vx = P.vy = 0; break; } } if (P.lowerAfter) { P.lowerAfter = false; G.linger = 0; IN.fresh = false; G.clrDown = true; if (P.upper) goLower(false); } if (head) { sparks(P.x, P.y, 6); shake(0.1); if (D.done < 1.2 && !D.hit.size) { P.meter = Math.min(100, P.meter + 9); burst(P.x, P.y - 1, 'TINK', 0.5, WHT, WHT, { tc: [0.1, 0.1, 0.1] }); SFX.clang(); } } throughBoss(D.dx, D.dy); P.inv = Math.max(P.inv, 0.3); if (D.stops.n) hitstop(Math.min(0.18, 0.09 + 0.03 * (D.stops.n - 1))); }
 }
 // --- b
 function bShotgun() {

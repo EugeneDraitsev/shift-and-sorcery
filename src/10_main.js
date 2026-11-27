@@ -276,7 +276,7 @@ function gameUpdate(rdt) {
   waveUpdate(rdt);
   P.lit = playerLit();
   playerUpdate(rdt);
-  if (G.sqPend.length) { const held = IN.shift ? G.time - IN.shAt >= 0.2 : (IN.relAt || 0) - IN.shAt >= 0.2; if (held || !IN.shift) { if (held) for (const q of G.sqPend) { G.score += q.v; popup(q.x, q.y - 0.7, '+' + q.v); } G.sqPend.length = 0; } }   // the held ⇧ pays the squish bonus it was owed
+  if (G.sqPend.length) { const held = IN.shift ? G.time - IN.shAt >= 0.2 - 1e-6 : (IN.relAt || 0) - IN.shAt >= 0.2 - 1e-6; if (held || !IN.shift) { if (held) for (const q of G.sqPend) { G.score += q.v; popup(q.x, q.y - 0.7, '+' + q.v); } G.sqPend.length = 0; } }   // the held ⇧ pays the squish bonus it was owed
   G.flowT -= rdt; const ftx = Math.floor(P.x), fty = Math.floor(P.y);
   if (G.flowDirty || G.flowT <= 0 || ftx !== G.ftx || fty !== G.fty) { flowBuild(P.x, P.y); G.flowDirty = false; G.flowT = 0.5; G.ftx = ftx; G.fty = fty; }
   enemiesUpdate(wdt); bulletsUpdate(wdt); doorsUpdate(wdt); barrelsUpdate(wdt); shocksUpdate(wdt); delayedUpdate(wdt); partsUpdate(wdt); runesUpdate(rdt); worldTimers(wdt);
