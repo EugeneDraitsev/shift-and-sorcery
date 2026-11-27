@@ -1,8 +1,8 @@
 // ===== player: a / b / c and their UPPERCASE forms =====
 const CH = {
-  a: { name: 'ASSASSIN', col: hex('#ff5ad8'), speed: 7.4, upSpeed: 8.6, drain: 17, upSize: 3.0, r: 0.34 },
-  b: { name: 'BARBARIAN', col: hex('#ffb347'), speed: 6.1, upSpeed: 5.7, drain: 13, upSize: 4.0, r: 0.38 },
-  c: { name: 'CONJURER', col: hex('#5fd7ff'), speed: 6.9, upSpeed: 6.4, drain: 15, upSize: 3.2, r: 0.34 }
+  a: { name: 'ASSASSIN', col: hex('#dc5572'), trim: hex('#8ec2ad'), speed: 7.4, upSpeed: 8.6, drain: 17, upSize: 3.0, r: 0.34 },
+  b: { name: 'BARBARIAN', col: hex('#e5a344'), trim: hex('#c44638'), speed: 6.1, upSpeed: 5.7, drain: 13, upSize: 4.0, r: 0.38 },
+  c: { name: 'CONJURER', col: hex('#7cd2b5'), trim: hex('#9282c8'), speed: 6.9, upSpeed: 6.4, drain: 15, upSize: 3.2, r: 0.34 }
 };
 const SHOUT = { a: ['AAAH', 'AHA!', 'ARGH'], b: ['BWOAH', 'BRAAH', 'BOOM'], c: ['CHAAA', 'COME!', 'CAST!'] };
 const CONV_SPEED = 5.0;
@@ -72,8 +72,8 @@ const upMin = () => G.char === 'c' ? bookMin() : 18;   // the Conjurer opens her
 function goUpper() {
   P.upper = true; P.pop = 1; G.ups++; if (!G.tutUp) { G.tutUp = true; store.set('tutUp', true); } startWave(P.x, P.y, 1); SFX.shiftOn(); musMix(true, G.ts, false, false);
   const sc = G.L.P.c.Sh;
-  flash(0.3, sc); punch(-0.09); shake(0.25); aberr(7); hitstop(0.045);
-  ring(P.x, P.y, 3.2, 0.3, [sc[0], sc[1], sc[2], 1], 0.4); ripple(P.x, P.y, 0.05);
+  flash(0.3, sc); punch(-0.09); shake(0.28); aberr(9); hitstop(0.045);
+  ring(P.x, P.y, 3.4, 0.32, [sc[0], sc[1], sc[2], 1], 0.42); ripple(P.x, P.y, 0.055); sparks(P.x, P.y, 10, mix3(sc, YEL, 0.5), 11);
   for (const e of G.enemies) {
     if (e.dead || e.kind === 'boss') continue;
     const d = dist(P.x, P.y, e.x, e.y); if (d > 2.9 || d < 0.01) continue;
@@ -81,7 +81,7 @@ function goUpper() {
     if (e.kind !== 'heavy' && e.kind !== 'ghost') stun(e, 0.8);
   }
   for (const b of G.bullets) if (b.own === 'e' && dist(P.x, P.y, b.x, b.y) < 3.2) { b.dead = true; sparks(b.x, b.y, 3); }
-  figBurst(P.x, P.y - 2.3, pick(SHOUT[G.char]), 0.21, [1, 1, 1], CH[G.char].col, 0.75);
+  figBurst(P.x, P.y - 2.3, pick(SHOUT[G.char]), 0.21, [0.96, 0.92, 0.78], CH[G.char].col, 0.75);
   if (G.L.flare) flare();
 }
 function goLower(out) {
@@ -91,7 +91,7 @@ function goLower(out) {
   if (out) burst(P.x, P.y - 1.1, 'OUT OF CAPS!', 0.55, WHT, WHT, { tc: [0.1, 0.1, 0.1] });
 }
 function flare() {
-  flash(0.55, [1, 1, 0.85]); dyn(P.x, P.y, 12, [1, 1, 0.9], 3, 0.6);
+  flash(0.55, [0.98, 0.92, 0.72]); dyn(P.x, P.y, 12, [0.96, 0.88, 0.64], 3, 0.6);
   for (const e of G.enemies) {
     if (e.dead || e.kind === 'ghost' || e.kind === 'boss') continue;
     const d = dist(P.x, P.y, e.x, e.y); if (d > 9 || !los(e.x, e.y, P.x, P.y)) continue;
@@ -128,7 +128,7 @@ function attack() {
 function aSlash() {
   if (P.cd > 0) return; P.cd = 0.23; P.swing = 1; P.swingDir *= -1;
   const a = P.ang, R_ = 1.5, ch = CH.a;
-  slashFx(P.x, P.y, a, R_, ch.col, P.swingDir); SFX.slash(); kickCam(a, 0.12); P.vx += Math.cos(a) * 2.5; P.vy += Math.sin(a) * 2.5;
+  slashFx(P.x, P.y, a, R_, ch.col, P.swingDir); SFX.slash(); kickCam(a, 0.14); P.vx += Math.cos(a) * 2.5; P.vy += Math.sin(a) * 2.5;
   for (const e of G.enemies) {
     if (e.dead) continue; const dx = e.x - P.x, dy = e.y - P.y, d = Math.hypot(dx, dy);
     if (e.kind === 'boss') { if (bossNear(e, P.x + Math.cos(a) * 1.1, P.y + Math.sin(a) * 1.1, 0.9)) hitEnemy(e, 1, 'slash', Math.cos(a), Math.sin(a)); continue; }
@@ -147,14 +147,14 @@ function aSlash() {
 function reflect(b, a) {
   const sp = Math.max(16, Math.hypot(b.vx, b.vy) * 1.4);
   b.own = 'p'; b.vx = Math.cos(a) * sp; b.vy = Math.sin(a) * sp; b.cause = 'reflect'; b.dmg = 1; b.t = 0; b.life = 1.2;
-  sparks(b.x, b.y, 6); SFX.ping(); burst(b.x, b.y, 'PING!', 0.55, WHT, WHT, { tc: [0.15, 0.15, 0.15] }); hitstop(0.03);
+  sparks(b.x, b.y, 8, YEL); SFX.ping(); burst(b.x, b.y, 'PING!', 0.55, WHT, YEL); hitstop(0.035);
 }
 function aDash() {
   if (P.cd > 0 || P.dash || P.meter < 6) return;
   P.meter -= 9; P.cd = 0.12;
   const a = P.ang, L = clamp(Math.hypot(IN.wx - P.x, IN.wy - P.y) + 0.8, 2.5, 7);
   P.dash = { t: 0, dur: 0.11, dx: Math.cos(a), dy: Math.sin(a), L, done: 0, hit: new Set() };
-  P.inv = Math.max(P.inv, 0.25); SFX.dash(); shake(0.12); kickCam(a, 0.3);
+  P.inv = Math.max(P.inv, 0.25); SFX.dash(); shake(0.14); kickCam(a, 0.32);
 }
 function dashUpdate(rdt) {
   const D = P.dash; D.t += rdt; const k = Math.min(1, D.t / D.dur), want = D.L * k, step = want - D.done; D.done = want;
@@ -165,20 +165,20 @@ function dashUpdate(rdt) {
     if (e.kind === 'boss') { if (bossNear(e, P.x, P.y, 0.8)) { D.hit.add(e); hitEnemy(e, 2, 'dash', D.dx, D.dy); } continue; }
     if (segDist(e.x, e.y, x0, y0, P.x, P.y) < e.r + 0.55) { D.hit.add(e); if (hitEnemy(e, 2, 'dash', D.dx, D.dy, { power: 9 })) P.meter = Math.min(100, P.meter + 8); }
   }
-  for (const b of G.bullets) if (b.own === 'e' && segDist(b.x, b.y, x0, y0, P.x, P.y) < 0.5) { b.dead = true; sparks(b.x, b.y, 3); }
+  for (const b of G.bullets) if (b.own === 'e' && segDist(b.x, b.y, x0, y0, P.x, P.y) < 0.5) { b.dead = true; sparks(b.x, b.y, 4); }
   for (const br of G.barrels) if (br.alive && segDist(br.x, br.y, x0, y0, P.x, P.y) < 0.6) barrelBoom(br, 0.1);
   if (tt(P.x + D.dx * 0.5, P.y + D.dy * 0.5) === T.GLASS) breakGlass(P.x + D.dx * 0.5, P.y + D.dy * 0.5);
-  after(P.x, P.y, sAct('A'), CH.a.upSize, 0, CH.a.col, 0.3);
-  beam(x0, y0, P.x, P.y, 0.9, [1, 1, 1, 1], [...CH.a.col, 0.8], 0.18, 0.6);
-  if (k >= 1 || hit) { P.dash = null; P.vx *= 0.25; P.vy *= 0.25; if (hit) { sparks(P.x, P.y, 6); shake(0.1); } }
+  after(P.x, P.y, sAct('A'), CH.a.upSize, 0, CH.a.col, 0.32);
+  beam(x0, y0, P.x, P.y, 0.9, [0.98, 0.94, 0.82, 1], [...CH.a.col, 0.85], 0.2, 0.6);
+  if (k >= 1 || hit) { P.dash = null; P.vx *= 0.25; P.vy *= 0.25; if (hit) { sparks(P.x, P.y, 8); shake(0.12); } }
 }
 // --- b
 function bShotgun() {
   if (P.cd > 0) return; P.cd = 0.55; const a = P.ang;
   const mx = P.x + Math.cos(a) * 0.6, my = P.y + Math.sin(a) * 0.6;
-  for (let i = 0; i < 5; i++) { const s = a + (i - 2) * 0.13 + rnd(-0.05, 0.05), v = rnd(17, 21); bullet({ x: mx, y: my, vx: Math.cos(s) * v, vy: Math.sin(s) * v, own: 'p', life: rnd(0.38, 0.46), r: 0.18, kind: 'pellet', dmg: 1, cause: 'shot', slot: sAct('¥') }); }
+  for (let i = 0; i < 5; i++) { const s = a + (i - 2) * 0.13 + rnd(-0.05, 0.05), v = rnd(17, 21); bullet({ x: mx, y: my, vx: Math.cos(s) * v, vy: Math.sin(s) * v, own: 'p', life: rnd(0.38, 0.46), r: 0.18, kind: 'pellet', dmg: 1, cause: 'shot', slot: HER.AXE }); }
   P.vx -= Math.cos(a) * 3; P.vy -= Math.sin(a) * 3;
-  SFX.hurl(); kickCam(a, 0.25); shake(0.15); noise(P.x, P.y, 8); slashFx(P.x, P.y, a, 1.3, CH.b.col, P.swingDir *= -1, 0.14);
+  SFX.hurl(); kickCam(a, 0.28); shake(0.18); noise(P.x, P.y, 8); slashFx(P.x, P.y, a, 1.35, CH.b.col, P.swingDir *= -1, 0.15);
 }
 function bPound() {
   if (P.cd > 0 || P.meter < 15) return; P.cd = 0.8; P.meter -= 20; const R_ = 3.4;
@@ -194,9 +194,9 @@ function bPound() {
   for (const b of G.bullets) if (b.own === 'e' && dist(b.x, b.y, P.x, P.y) < R_) b.dead = true;
   glassRadius(P.x, P.y, R_); crumbleRadius(P.x, P.y, R_ * 0.8);
   for (const d of G.doors) if (!d.broken && dist(d.hx, d.hy, P.x, P.y) < R_) d.w += rnd(-12, 12);
-  ring(P.x, P.y, R_, 0.4, [...CH.b.col, 1], 0.45); ring(P.x, P.y, R_ * 0.6, 0.25, [1, 1, 1, 1], 0.3);
-  burst(P.x, P.y - 0.6, 'KRA-THOOM!', 1.25, CYN, WHT); debris(P.x, P.y, ['.', ',', "'", '`'], 18, G.L.P.c.FB, 8);
-  SFX.pound(); shake(0.75); hitstop(0.07); punch(0.12); aberr(10); ripple(P.x, P.y, 0.06); noise(P.x, P.y, 16);
+  ring(P.x, P.y, R_, 0.42, [...CH.b.col, 1], 0.48); ring(P.x, P.y, R_ * 0.6, 0.25, WHT, 0.32);
+  burst(P.x, P.y - 0.6, 'KRA-THOOM!', 1.25, YEL, WHT); debris(P.x, P.y, ['.', ',', "'", '`'], 18, G.L.P.c.FB, 8);
+  SFX.pound(); shake(0.8); hitstop(0.075); punch(0.14); aberr(12); ripple(P.x, P.y, 0.065); G.inv = Math.max(G.inv, 0.28); noise(P.x, P.y, 16);
 }
 function bCrush() {
   const sp = Math.hypot(P.vx, P.vy);
@@ -256,7 +256,7 @@ function cInhale(dt) {
     }
   }
   for (const p of G.parts) if ((p.k === 'deb' || p.k === 'shell') && inCone(p.x, p.y, 5)) { const dx = mx - p.x, dy = my - p.y, d = Math.hypot(dx, dy) || 1; p.vx += dx / d * 25 * dt; p.vy += dy / d * 25 * dt; p.z = Math.max(p.z, 0.05); p.vz = Math.max(p.vz, 0.5); if (d < 0.6) p.t = p.life; }
-  if (chance(dt * 40)) { const s = a + rnd(-0.65, 0.65), r = rnd(3, 7); part({ x: P.x + Math.cos(s) * r, y: P.y + Math.sin(s) * r, vx: -Math.cos(s) * 14, vy: -Math.sin(s) * 14, sz: rnd(0.2, 0.35), slot: sMono(pick(['-', '~', '=', '.'])), c: CH.c.col, life: r / 14, k: 'ink', drag: 0, rot: s, glow: 0.4 }); }
+  if (chance(dt * 40)) { const s = a + rnd(-0.65, 0.65), r = rnd(3, 7); part({ x: P.x + Math.cos(s) * r, y: P.y + Math.sin(s) * r, vx: -Math.cos(s) * 14, vy: -Math.sin(s) * 14, sz: rnd(0.22, 0.36), slot: sRune(rndi(0, 23)), c: CH.c.col, life: r / 14, k: 'ink', drag: 0, rot: s, glow: 0.45 }); }
 }
 function cBite() {
   if (P.cd > 0 || P.bite) return; P.cd = 0.35; P.meter -= 5;
@@ -275,10 +275,10 @@ function biteUpdate(rdt) {
 }
 function cSpit() {
   const n = Math.min(26, P.mouth + 5), a = P.ang;
-  for (let i = 0; i < n; i++) { const s = a + rnd(-0.38, 0.38), v = rnd(20, 30); bullet({ x: P.x + Math.cos(a) * 0.7, y: P.y + Math.sin(a) * 0.7, vx: Math.cos(s) * v, vy: Math.sin(s) * v, own: 'p', life: 0.6, r: 0.16, kind: 'spit', dmg: 1, cause: 'spit', pierce: true, slot: sAct(pick(['a', 'e', 'o', 's', 'x', '!', '#', '?'])) }); }
+  for (let i = 0; i < n; i++) { const s = a + rnd(-0.38, 0.38), v = rnd(20, 30); bullet({ x: P.x + Math.cos(a) * 0.7, y: P.y + Math.sin(a) * 0.7, vx: Math.cos(s) * v, vy: Math.sin(s) * v, own: 'p', life: 0.6, r: 0.16, kind: 'spit', dmg: 1, cause: 'spit', pierce: true, slot: sAct(pick(['a', 'e', 'o', 's', 'x', 'A', 'E', 'O'])) }); }
   P.vx -= Math.cos(a) * 6; P.vy -= Math.sin(a) * 6;
   burst(P.x + Math.cos(a) * 1.2, P.y + Math.sin(a) * 1.2, P.mouth > 6 ? 'PTOOOEY!' : 'PTOO!', 0.75 + Math.min(0.6, P.mouth * 0.03), YEL, WHT);
-  SFX.spit(); shake(0.3 + Math.min(0.3, P.mouth * 0.02)); kickCam(a + PI, 0.3); aberr(5); P.mouth = 0;
+  SFX.spit(); shake(0.3 + Math.min(0.3, P.mouth * 0.02)); kickCam(a + PI, 0.3); aberr(6); P.mouth = 0;
 }
 function killPlayer(cause) {
   if (!P.alive || G.god || G.state !== 'play' || G.endT > 0 || (G.boss && (G.boss.state === 'dying' || G.boss.dead))) return;
@@ -293,35 +293,46 @@ function killPlayer(cause) {
   const ch = CH[G.char];
   if (cause !== 'pit') {
     gore(P.x, P.y, rnd(-1, 1), rnd(-1, 1), 26, ch.col, 1.3);
-    debris(P.x, P.y, [G.char, G.char.toUpperCase(), '.', "'", ','], 10, ch.col, 7, { ol: 1 });
+    debris(P.x, P.y, [G.char, G.char.toUpperCase(), '✦', ','], 10, ch.col, 7, { ol: 1 });
   } else { P.fall = 1; SFX.fall(); }
-  figBurst(P.x, P.y - 2, pick(['DELETED', 'R.I.P.', 'TYPO']), 0.2, [1, 0.4, 0.4], [0.6, 0, 0.1], 1.4);
-  SFX.death(); flash(0.45, [1, 0.15, 0.2]); shake(0.85); hitstop(0.1); aberr(14); ripple(P.x, P.y, 0.07);
+  figBurst(P.x, P.y - 2, pick(['DELETED', 'R.I.P.', 'TYPO']), 0.2, [0.92, 0.34, 0.28], [0.55, 0.12, 0.14], 1.4);
+  SFX.death(); flash(0.45, [0.85, 0.18, 0.16]); shake(0.85); hitstop(0.1); aberr(14); ripple(P.x, P.y, 0.07);
   P.upper = false; startWave(P.x, P.y, 0);
 }
 function playerDraw() {
-  const ch = CH[G.char], dk = [0, 0, 0];
+  const ch = CH[G.char], dk = [0.02, 0.02, 0.02];
   if (!P.alive && !(P.fall > 0)) return;
   const fallS = P.alive ? 1 : P.fall;
   const letter = P.upper ? G.char.toUpperCase() : G.char, slot = sAct(letter);
-  const size = lerp(2.3, ch.upSize, P.up) * (1 + P.pop * 0.25) * fallS;
+  const size = lerp(2.15, ch.upSize, P.up) * (1 + P.pop * 0.25) * fallS;
   const bob = Math.abs(Math.sin(P.stepT * 2.2)), sp = Math.hypot(P.vx, P.vy);
-  if (P.alive) spr(0, P.x + 0.1, P.y + size * 0.2, size * 0.62, size * 0.3, 0, SLOT.SOFT, dk, 0.6, dk, 0, 0);
+  if (P.alive) spr(0, P.x + 0.1, P.y + size * 0.24, size * 0.68, size * 0.34, 0, SLOT.SOFT, dk, 0.72, dk, 0, 0);
   const sx = 1 + bob * 0.06 * Math.min(1, sp / 3), sy = 1 - bob * 0.08 * Math.min(1, sp / 3);
-  let rot = G.char === 'c' ? P.ang * 0 + clamp(P.vx * 0.03, -0.25, 0.25) : clamp(P.vx * 0.035, -0.3, 0.3) + (G.char === 'a' ? P.swing * P.swingDir * 0.5 : 0);
+  let rot = clamp(P.vx * 0.032, -0.28, 0.28) + (G.char === 'a' ? P.swing * P.swingDir * 0.45 : 0);
   if (P.roll > 0) rot += (1 - P.roll / 0.24) * TAU * (P.rdx >= 0 ? 1 : -1);
   if (!P.alive) rot += P.deadT * 8;
   const blink = P.inv > 0 && P.roll <= 0 && !P.dash && Math.floor(G.time * 20) % 2 === 0 ? 0.45 : 1;
-  if (P.upper && P.alive) { // rune aura
-    const sc = G.L.P.c.Sh, n = 8, R_ = 0.95 + P.up * 0.5;
-    for (let i = 0; i < n; i++) { const an = G.time * 2.2 + i / n * TAU; spr(1, P.x + Math.cos(an) * R_, P.y + Math.sin(an) * R_ * 0.85, 0.55, 0.55, 0, sRune(i * 3 + Math.floor(G.time * 2)), mix3(sc, [1, 1, 1], 0.3), 0.85, dk, 0.6, 1.2); }
+  // Illuminated manuscript medallion / sunburst mandorla behind the letter!
+  if (P.alive) {
+    const sc = G.L.P.c.Sh;
+    if (P.up > 0.08) {
+      const msz = size * (0.95 + P.up * 0.26);
+      spr(1, P.x, P.y, msz, msz, G.time * 1.15, HER.CREST_HI, mix3(ch.trim, sc, 0.45), P.up * 0.78 * blink, dk, P.up * 0.9 * blink, 0.75 * P.up);
+    }
+    const csz = size * lerp(0.78, 0.66, P.up);
+    spr(1, P.x, P.y + 0.02, csz * sx, csz * sy, rot * 0.4, HER.CREST_LO, mix3(ch.col, [0.12, 0.14, 0.12], 0.56), 0.94 * blink, dk, 0.98 * blink, 0.24);
   }
-  gspr(1, slot, P.x, P.y, size, rot, ch.col, blink, dk, blink, 0.65 + P.up * 0.6, P.flash, sx, sy);
+  if (P.upper && P.alive) { // orbiting Elder Futhark runes
+    const sc = G.L.P.c.Sh, n = 8, R_ = 1.05 + P.up * 0.55;
+    for (let i = 0; i < n; i++) { const an = G.time * 2.2 + i / n * TAU; spr(1, P.x + Math.cos(an) * R_, P.y + Math.sin(an) * R_ * 0.85, 0.56, 0.56, 0, sRune(i * 3 + Math.floor(G.time * 2)), mix3(sc, [0.95, 0.9, 0.72], 0.35), 0.9, dk, 0.8, 0.95); }
+  }
+  // The Illuminated Drop-Cap Hero Letter (Blankenburg blackletter!)
+  gspr(1, slot, P.x, P.y, size, rot, mix3(ch.col, [0.98, 0.94, 0.82], P.up * 0.18), blink, dk, blink, 0.55 + P.up * 0.65, P.flash, sx, sy);
   if (!P.alive) return;
-  const a = P.ang, wr = 0.62 + P.up * 0.45, wx = P.x + Math.cos(a) * wr, wy = P.y + Math.sin(a) * wr;
-  if (G.char === 'a' && !P.upper) gspr(1, sAct('/'), wx, wy, 0.85, a + PI / 2 + P.swing * P.swingDir * 1.2, [0.85, 0.9, 1], 1, dk, 1, 0.5);
-  else if (G.char === 'b' && !P.upper && P.cd < 0.25) gspr(1, sAct('¥'), wx, wy, 0.9, a + PI / 2, [0.85, 0.8, 0.72], 1, dk, 1, 0.3);
-  else if (G.char === 'c' && !(P.upper && G.capsOn) && !P.boom) gspr(1, sAct(')'), wx, wy, 0.95, a, ch.col, 1, dk, 1, 0.8);
-  else if (G.char === 'c' && P.upper && G.capsOn) { gspr(1, sAct('<'), P.x + Math.cos(a) * 1.15, P.y + Math.sin(a) * 1.15, 1.1, a + PI, ch.col, 0.9, dk, 0.8, 1); if (P.mouth > 0) text(2, '' + P.mouth, P.x, P.y - 1.6, 0.6, 0, 'act', YEL, 1, dk, 1, { glow: 0.6 }); }
-  if (P.boom) { const b = P.boom; gspr(1, sAct(')'), b.x, b.y, 1.4, b.spin, ch.col, 1, dk, 1, 1.1); after(b.x, b.y, sAct(')'), 1.2, b.spin - 0.6, ch.col, 0.12); }
+  const a = P.ang, wr = 0.72 + P.up * 0.48, wx = P.x + Math.cos(a) * wr, wy = P.y + Math.sin(a) * wr;
+  if (G.char === 'a' && !P.upper) spr(1, wx, wy, 1.05, 1.05, a + PI / 2 + P.swing * P.swingDir * 1.25, HER.DAGGER, [0.84, 0.88, 0.84], 1, dk, 1, 0.4);
+  else if (G.char === 'b' && !P.upper && P.cd < 0.25) spr(1, wx, wy, 1.15, 1.15, a + PI / 2, HER.AXE, [0.88, 0.78, 0.6], 1, dk, 1, 0.3);
+  else if (G.char === 'c' && !(P.upper && G.capsOn) && !P.boom) spr(1, wx, wy, 1.08, 1.08, a, HER.MOON, ch.col, 1, dk, 1, 0.75);
+  else if (G.char === 'c' && P.upper && G.capsOn) { spr(1, P.x + Math.cos(a) * 1.18, P.y + Math.sin(a) * 1.18, 1.25, 1.25, a, HER.MAW, ch.col, 0.95, dk, 0.95, 0.9); if (P.mouth > 0) text(2, '' + P.mouth, P.x, P.y - 1.65, 0.64, 0, 'act', YEL, 1, dk, 1, { glow: 0.55 }); }
+  if (P.boom) { const b = P.boom; spr(1, b.x, b.y, 1.25, 1.25, b.spin, HER.MOON, ch.col, 1, dk, 1, 1.0); after(b.x, b.y, HER.MOON, 1.12, b.spin - 0.6, ch.col, 0.14); }
 }

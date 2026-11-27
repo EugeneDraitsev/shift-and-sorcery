@@ -116,4 +116,4 @@ mechanics tests (they expect the paths of the sandbox they were written in); `to
 and every chapter in a headless Chrome and checks the right track is looping; `window.__SH` exposes debug hooks (`play`,
 `god`, `sim`, `spell`, `lock`, `aimFoe`, `capital`, `state`…).
 
-Fonts: JetBrains Mono and Noto Sans Runic, SIL Open Font License 1.1, embedded.
+Fonts: JetBrains Mono, Noto Sans Runic, Blankenburg, and EB Garamond, SIL Open Font License 1.1, embedded.

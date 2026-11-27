@@ -1,10 +1,10 @@
 // ===== spelling: the Conjurer's spellbook. Hold ⇧, type a spell's word, let go. =====
 const ELEMDEF = {
-  fire: { col: [1, 0.5, 0.12], col2: [1, 0.92, 0.45] },
-  ice: { col: [0.45, 0.85, 1], col2: [0.92, 1, 1] },
-  storm: { col: [0.55, 0.65, 1], col2: [1, 1, 1] },
-  stone: { col: [0.72, 0.62, 0.46], col2: [0.95, 0.86, 0.66] },
-  arcane: { col: [0.85, 0.42, 1], col2: [1, 0.82, 1] }
+  fire: { col: [0.92, 0.44, 0.18], col2: [0.98, 0.84, 0.44] },
+  ice: { col: [0.56, 0.84, 0.78], col2: [0.92, 0.96, 0.90] },
+  storm: { col: [0.58, 0.68, 0.94], col2: [0.96, 0.94, 0.86] },
+  stone: { col: [0.76, 0.64, 0.44], col2: [0.94, 0.85, 0.66] },
+  arcane: { col: [0.76, 0.50, 0.88], col2: [0.94, 0.84, 0.96] }
 };
 // The whole book. A spell is learnt in its chapter (ch is the 0-based chapter index) and stays learnt after it.
 // Only these words can be typed: a letter that leads to no spell is refused, so there is no such thing as a typo.
@@ -194,12 +194,12 @@ function dotRing(x, y, r, col, a, ch = '·', gap = 0.75) {
 function spellPreview() {
   const I = G.inc; if (!I || !P.alive || !I.typed) return;
   const cand = bookFor(I.typed); if (cand.length !== 1) return;
-  const S = cand[0], done = S.w === I.typed, D = ELEMDEF[S.el], dk = [0, 0, 0];
-  const a = done ? 0.6 + 0.35 * Math.sin(G.time * 10) : 0.35, col = done ? D.col2 : D.col, n = SPELL_N;
-  const aimLine = (x, y) => glyphLine(0, P.x, P.y, x, y, D.col, a * 0.8, 0.4, 'dot', 0, 0.6);
-  const mark = e => { const s = e.kind === 'boss' ? 4 : e.size; spr(2, e.x, e.y - s * 0.62, 0.8, 0.8, G.time * 3, sAct('*'), col, a + 0.2, dk, 0.8, 1.4); };
-  if (S.fx === 'inferno') { dotRing(P.x, P.y, INFERNO_R(n), col, a, '^'); dotRing(P.x, P.y, 1.7, col, a * 0.6, '^'); }
-  else if (S.fx === 'frost') { for (const e of G.enemies) if (!e.dead && !e.gone && !(e.kind === 'ghost' && !e.vis) && dist(e.x, e.y, P.x, P.y) <= FROST_R) mark(e); dotRing(P.x, P.y, 2.2, col, a, '*'); }
+  const S = cand[0], done = S.w === I.typed, D = ELEMDEF[S.el], dk = [0.02, 0.02, 0.02];
+  const a = done ? 0.6 + 0.35 * Math.sin(G.time * 10) : 0.38, col = done ? D.col2 : D.col, n = SPELL_N;
+  const aimLine = (x, y) => glyphLine(0, P.x, P.y, x, y, D.col, a * 0.8, 0.42, 'dot', 0, 0.6);
+  const mark = e => { const s = e.kind === 'boss' ? 4 : e.size; spr(2, e.x, e.y - s * 0.56, 0.72, 0.72, G.time * 3, HER.ROSETTE, col, a + 0.22, dk, 0.9, 1.15); };
+  if (S.fx === 'inferno') { dotRing(P.x, P.y, INFERNO_R(n), col, a, '✦'); dotRing(P.x, P.y, 1.7, col, a * 0.6, '✦'); }
+  else if (S.fx === 'frost') { for (const e of G.enemies) if (!e.dead && !e.gone && !(e.kind === 'ghost' && !e.vis) && dist(e.x, e.y, P.x, P.y) <= FROST_R) mark(e); dotRing(P.x, P.y, 2.2, col, a, '✦'); }
   else if (S.fx === 'stop') { dotRing(P.x, P.y, 2.2, col, a, ':'); for (const e of G.enemies) if (!e.dead && !e.gone && !(e.kind === 'ghost' && !e.vis) && dist(e.x, e.y, P.x, P.y) < 16) mark(e); }
   else if (S.fx === 'bolt') {
     const ch = boltChain(IN.wx, IN.wy, 1 + n); let px = P.x, py = P.y;
@@ -207,41 +207,41 @@ function spellPreview() {
     for (const e of ch) { glyphLine(0, px, py, e.x, e.y, D.col2, a, 0.45, 'dot', 0, 1); mark(e); px = e.x; py = e.y; }
     dotRing(IN.wx, IN.wy, 9, D.col, a * 0.35, '·', 1.6);
   }
-  else if (S.fx === 'blink') { const sp = blinkSpot(); if (sp) { aimLine(sp[0], sp[1]); gspr(1, sAct('C'), sp[0], sp[1], CH.c.upSize, 0, CH.c.col, a * 0.8, dk, a * 0.5, 0.8); } }
+  else if (S.fx === 'blink') { const sp = blinkSpot(); if (sp) { aimLine(sp[0], sp[1]); gspr(1, sAct('C'), sp[0], sp[1], CH.c.upSize, 0, CH.c.col, a * 0.85, dk, a * 0.6, 0.8); } }
   else if (S.fx === 'wall') {
     const sp = freeSpot(IN.wx, IN.wy) || [IN.wx, IN.wy], cx = Math.floor(sp[0]), cy = Math.floor(sp[1]); aimLine(cx + 0.5, cy + 0.5);
-    for (let dy = -2; dy <= 2; dy++) for (let dx = -2; dx <= 2; dx++) if (Math.max(Math.abs(dx), Math.abs(dy)) === 2) spr(0, cx + dx + 0.5, cy + dy + 0.5, 0.9, 0.9, 0, sAct('#'), col, a, dk, a * 0.6, 0.8);
+    for (let dy = -2; dy <= 2; dy++) for (let dx = -2; dx <= 2; dx++) if (Math.max(Math.abs(dx), Math.abs(dy)) === 2) spr(0, cx + dx + 0.5, cy + dy + 0.5, 0.86, 0.86, 0, HER.ROSETTE, col, a, dk, a * 0.75, 0.8);
   }
-  else if (S.fx === 'meteor') { const sp = freeSpot(IN.wx, IN.wy) || [IN.wx, IN.wy]; aimLine(sp[0], sp[1]); dotRing(sp[0], sp[1], METEOR_R(n), col, a, '!'); for (const e of foesNear(sp[0], sp[1], METEOR_R(n))) mark(e); }
-  else if (S.fx === 'vortex') { const sp = freeSpot(IN.wx, IN.wy) || [IN.wx, IN.wy]; aimLine(sp[0], sp[1]); dotRing(sp[0], sp[1], VORTEX_R(n), col, a, '@'); dotRing(sp[0], sp[1], 10, D.col, a * 0.3, '·', 1.6); }
+  else if (S.fx === 'meteor') { const sp = freeSpot(IN.wx, IN.wy) || [IN.wx, IN.wy]; aimLine(sp[0], sp[1]); dotRing(sp[0], sp[1], METEOR_R(n), col, a, '✦'); for (const e of foesNear(sp[0], sp[1], METEOR_R(n))) mark(e); }
+  else if (S.fx === 'vortex') { const sp = freeSpot(IN.wx, IN.wy) || [IN.wx, IN.wy]; aimLine(sp[0], sp[1]); dotRing(sp[0], sp[1], VORTEX_R(n), col, a, '✦'); dotRing(sp[0], sp[1], 10, D.col, a * 0.3, '·', 1.6); }
 }
 function runesDraw() {
-  const dk = [0, 0, 0];
+  const dk = [0.02, 0.02, 0.02];
   // spells in flight
   for (const o of G.spells) {
     const k = clamp(o.t / o.life, 0, 1);
     if (o.k === 'meteor') {
       const z = (1 - k) * (1 - k) * 16, mx = o.x + z * 0.45, my = o.y - z * 0.95, s = 2.4 + z * 0.22;
-      spr(0, o.x, o.y, o.r * 2 * (0.3 + 0.7 * k), o.r * 1.6 * (0.3 + 0.7 * k), 0, SLOT.SOFT, dk, 0.75 * k, dk, 0, 0);
-      const n = Math.round(o.r * 9); for (let i = 0; i < n; i++) { const a = i / n * TAU + G.time * 2; spr(0, o.x + Math.cos(a) * o.r * (1.15 - 0.15 * k), o.y + Math.sin(a) * o.r * (1.15 - 0.15 * k), 0.55, 0.55, a, sAct(i & 1 ? '!' : '·'), [1, 0.45, 0.1], 0.5 + 0.5 * k, dk, 0.5, 1); }
-      for (let i = 0; i < 6; i++) { const q = i / 6; spr(2, mx + z * 0.07 * i + rnd(-0.2, 0.2), my - z * 0.15 * i + rnd(-0.2, 0.2), s * (1 - q * 0.7), s * (1 - q * 0.7), G.time * 9 + i, sAct(i ? pick(['*', '#', '%', '^']) : '@'), mix3([1, 0.95, 0.6], [1, 0.3, 0.05], q), 1 - q * 0.8, dk, 0.9 - q * 0.8, 1.6); }
+      spr(0, o.x, o.y, o.r * 2 * (0.3 + 0.7 * k), o.r * 1.6 * (0.3 + 0.7 * k), 0, SLOT.SOFT, dk, 0.78 * k, dk, 0, 0);
+      const n = Math.round(o.r * 7); for (let i = 0; i < n; i++) { const a = i / n * TAU + G.time * 2; spr(0, o.x + Math.cos(a) * o.r * (1.15 - 0.15 * k), o.y + Math.sin(a) * o.r * (1.15 - 0.15 * k), 0.56, 0.56, a, i & 1 ? HER.SUNBURST : sRune(i), [0.94, 0.46, 0.18], 0.5 + 0.5 * k, dk, 0.7, 0.95); }
+      for (let i = 0; i < 6; i++) { const q = i / 6; spr(2, mx + z * 0.07 * i + rnd(-0.2, 0.2), my - z * 0.15 * i + rnd(-0.2, 0.2), s * (1 - q * 0.65), s * (1 - q * 0.65), G.time * 9 + i, i ? HER.FLAME : HER.SUNBURST, mix3([0.98, 0.93, 0.66], [0.88, 0.3, 0.12], q), 1 - q * 0.8, dk, 0.9 - q * 0.8, 1.4); }
     } else if (o.k === 'vortex') {
       const D = ELEMDEF.arcane, R0 = 7 * (1 - k * 0.75);
-      spr(0, o.x, o.y, 3 + k * 3.5, 3 + k * 3.5, 0, SLOT.SOFT, dk, 0.9, dk, 0, 0);
-      for (let i = 0; i < 54; i++) { const q = i / 54, a = q * 19 + G.time * (7 + k * 12), r = 0.4 + q * R0; spr(1, o.x + Math.cos(a) * r, o.y + Math.sin(a) * r * 0.86, 0.5 + 0.4 * (1 - q), 0.5 + 0.4 * (1 - q), a, sRune(i), mix3(D.col2, D.col, q), 0.95 - q * 0.6, dk, 0.5, 1.4); }
+      spr(0, o.x, o.y, 3 + k * 3.5, 3 + k * 3.5, 0, SLOT.SOFT, dk, 0.92, dk, 0, 0);
+      for (let i = 0; i < 48; i++) { const q = i / 48, a = q * 19 + G.time * (7 + k * 12), r = 0.4 + q * R0; spr(1, o.x + Math.cos(a) * r, o.y + Math.sin(a) * r * 0.86, 0.52 + 0.42 * (1 - q), 0.52 + 0.42 * (1 - q), a, i % 5 === 0 ? HER.ROSETTE : sRune(i), mix3(D.col2, D.col, q), 0.95 - q * 0.6, dk, 0.65, 1.25); }
     }
   }
   // the spellbook is open: runes circle the Conjurer, the chosen spell shows where it lands
   const I = G.inc;
   if (I && P.alive) {
     const S = bookWord(I.typed), col = S ? ELEMDEF[S.el].col2 : CH[G.char].col;
-    for (let i = 0; i < 10; i++) { const a = G.time * 2.5 + i / 10 * TAU; spr(2, P.x + Math.cos(a) * 1.9, P.y + Math.sin(a) * 1.9, 0.5, 0.5, 0, sRune(i * 2 + Math.floor(G.time * 4)), col, 0.9, dk, 0.6, 1.2); }
+    for (let i = 0; i < 10; i++) { const a = G.time * 2.5 + i / 10 * TAU; spr(2, P.x + Math.cos(a) * 1.95, P.y + Math.sin(a) * 1.95, 0.54, 0.54, 0, i % 5 === 0 ? HER.ROSETTE : sRune(i * 2 + Math.floor(G.time * 4)), col, 0.92, dk, 0.75, 1.1); }
     spellPreview();
   }
   let nb = 0;
   for (const [i, b] of WD.burn) {
-    if (nb++ > 260) break; const x = i % WD.w + 0.5, y = Math.floor(i / WD.w) + 0.5, a = Math.min(1, b.t * 1.5);
-    const ch = ['^', '*', '"', '^'][Math.floor(G.time * 11 + i) & 3];
-    spr(1, x + Math.sin(G.time * 7 + i) * 0.12, y - 0.1, 0.75, 0.75, 0, sAct(ch), mix3([1, 0.9, 0.4], [1, 0.35, 0.08], (i * 0.37) % 1), a, dk, 0.4 * a, 1.3);
+    if (nb++ > 240) break; const x = i % WD.w + 0.5, y = Math.floor(i / WD.w) + 0.5, a = Math.min(1, b.t * 1.5);
+    const fl = Math.sin(G.time * 10 + i);
+    spr(1, x + fl * 0.1, y - 0.12, 0.78 + fl * 0.08, 0.85, fl * 0.15, HER.FLAME, mix3([0.96, 0.8, 0.34], [0.86, 0.3, 0.12], (i * 0.37) % 1), a, dk, 0.65 * a, 1.15);
   }
 }

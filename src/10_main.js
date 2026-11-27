@@ -101,16 +101,18 @@ $('eIssues').onclick = () => toIssues();
 // --- screens
 const SCREENS = ['boot', 'title', 'select', 'issues', 'intro', 'dead', 'results', 'pause', 'ending'];
 function show(id) {
-  for (const s of SCREENS) $(s).classList.toggle('on', s === id); $('hud').classList.toggle('on', ['play', 'dead', 'paused'].includes(G.state));
+  for (const s of SCREENS) $(s).classList.toggle('on', s === id);
+  const inPlay = ['play', 'dead', 'paused'].includes(G.state);
+  $('hud').classList.toggle('on', inPlay);
+  $('ui').classList.toggle('playing', inPlay);
   if (!id && document.activeElement && document.activeElement !== document.body) document.activeElement.blur();   // a menu button must not keep the keyboard during play
 }
 function toTitle() {   // the main menu, over a drifting view of chapter I
   G.state = 'title'; G.paused = false; G.inc = null; loadLevel(0);
-  if (!$('logo').textContent) $('logo').textContent = [...figLines('SHIFT &'), '', ...figLines('SORCERY')].join('\n');
   show('title'); volSync(); if (AU.on && (!MUS.on || MUS.cfg !== MENU_MUSIC)) musPlay(MENU_MUSIC);
 }
 function startGame() { auInit(); musPlay(MENU_MUSIC); SFX.ui(); toSelect(); }
-function toSelect() { G.state = 'select'; musPreload(LEVELS[Math.max(0, LEVELS.findIndex((_, k) => !G.done[k]))].music); if (!$('selFig').textContent) $('selFig').textContent = figLines('PICK YOUR LETTER', '█', '░').join('\n'); show('select'); document.querySelectorAll('.char').forEach(el => el.classList.toggle('sel', el.dataset.c === G.char)); }
+function toSelect() { G.state = 'select'; musPreload(LEVELS[Math.max(0, LEVELS.findIndex((_, k) => !G.done[k]))].music); show('select'); document.querySelectorAll('.char').forEach(el => el.classList.toggle('sel', el.dataset.c === G.char)); }
 function choose(c) { G.char = c; store.set('char', c); auInit(); SFX.shiftOn(); playNext(); }
 function toIssues() {
   G.state = 'issues'; G.paused = false;
@@ -264,32 +266,36 @@ function worldToUV(x, y) {
 // --- HUD
 const HUD = {};
 function hset(k, v, fn) { if (HUD[k] !== v) { HUD[k] = v; fn(v); } }
-const ELCOL = { fire: '#ff9a3a', ice: '#7fe0ff', storm: '#b4c0ff', stone: '#d8c49a', arcane: '#e08cff' };
+const ELCOL = { fire: '#e4853a', ice: '#7ec4b0', storm: '#9aa8dc', stone: '#d4be8c', arcane: '#be92d8' };
 function hudUpdate(rdt) {
   if (!['play', 'dead', 'paused'].includes(G.state)) return;
   hset('score', Math.round(G.score), v => $('hScore').textContent = fmtInt(v));
-  hset('combo', G.combo >= 2 && G.comboT > 0 ? G.combo : 0, v => { $('hCombo').textContent = v ? `x${v}` : ''; });
+  hset('combo', G.combo >= 2 && G.comboT > 0 ? G.combo : 0, v => { $('hCombo').textContent = v ? `×${v} CHAIN` : ''; });
   const ch = CH[G.char], hexc = '#' + ch.col.map(x => Math.round(x * 255).toString(16).padStart(2, '0')).join('');
-  hset('mana', clamp(Math.round(P.meter / 5), 0, 20) + (P.upper ? 'U' : 'l'), () => {
-    const n = clamp(Math.round(P.meter / 5), 0, 20), el = $('hMana');
-    el.innerHTML = `<span class="bar">[${'█'.repeat(n)}${'░'.repeat(20 - n)}]</span>`; el.classList.toggle('up', P.upper);
+  hset('mana', Math.round(P.meter) + (P.upper ? 'U' : 'l'), () => {
+    const pct = clamp(Math.round(P.meter), 0, 100), el = $('hMana');
+    el.innerHTML = `<span class="mlab">${P.upper ? 'MAJUSCULE' : 'mana'}</span><span class="mbar"><i style="width:${pct}%"></i></span>`;
+    el.classList.toggle('up', P.upper);
   });
-  hset('letter', G.char + (P.upper ? '1' : '0'), () => { const el = $('hLetter'); el.textContent = P.upper ? G.char.toUpperCase() : G.char; el.style.color = hexc; el.style.transform = P.upper ? 'scale(1.2)' : ''; });
+  hset('letter', G.char + (P.upper ? '1' : '0'), () => {
+    const el = $('hLetter'); el.textContent = P.upper ? G.char.toUpperCase() : G.char;
+    el.style.color = hexc; el.classList.toggle('up', P.upper);
+  });
   G.titleT -= rdt; hset('title', G.titleT > 0 && G.state === 'play', v => $('hTitle').classList.toggle('on', v));
   // the open spellbook: what you typed, every spell you know (the ones still possible lit), the breath left
   const I = G.inc, badL = I && G.time - I.bad < 0.4 ? I.badL : '';
   hset('spell', I ? [I.typed, Math.ceil((1 - I.t / I.max) * 16), badL, bookNow().map(s => P.meter >= s.cost ? 1 : 0).join('')].join('|') : null, v => {
     const el = $('hSpell'); el.classList.toggle('on', v !== null); if (v === null) return;
     const typed = I.typed, S = bookWord(typed), cand = bookFor(typed), n = clamp(Math.ceil((1 - I.t / I.max) * 16), 0, 16);
-    const wcol = S ? ELCOL[S.el] : cand.length === 1 && typed ? ELCOL[cand[0].el] : '#ffffff';
+    const wcol = S ? ELCOL[S.el] : cand.length === 1 && typed ? ELCOL[cand[0].el] : '#e8dec4';
     let h = `<div class="w${S ? ' pow' : ''}" style="color:${wcol}">${escH(typed)}${badL ? `<span class="no">${escH(badL)}</span>` : ''}<span class="caret">_</span></div><div class="bk">`;
     for (const s of bookNow()) {
       const on = s.w.startsWith(typed), cls = !on ? ' off' : S === s ? ' done' : '', poor = P.meter < s.cost ? ' poor' : '';
       h += `<span class="nm${cls}" style="${on ? 'color:' + ELCOL[s.el] : ''}">${on && typed ? `<b>${typed}</b>` + s.w.slice(typed.length) : s.w}</span><span class="tg${cls}">${escH(s.tag)}</span><span class="c${cls}${poor}">${s.cost}</span>`;
     }
-    h += `</div><div class="br">${'▬'.repeat(n)}</div>`;
-    h += S ? (P.meter < S.cost ? '<div class="say bad">not enough mana</div>' : '<div class="say go">let go of ⇧ to cast</div>')
-      : badL ? `<div class="say bad">no spell starts with ${escH(typed + badL)}</div>` : `<div class="say">${typed ? 'keep typing' : 'type a spell'} · Backspace undoes · Esc closes</div>`;
+    h += `</div><div class="br"><i style="width:${Math.round(n / 16 * 100)}%"></i></div>`;
+    h += S ? (P.meter < S.cost ? '<div class="say bad">not enough mana</div>' : '<div class="say go">release ⇧ to cast</div>')
+      : badL ? `<div class="say bad">no incantation starts with ${escH(typed + badL)}</div>` : `<div class="say">${typed ? 'keep inscribing' : 'inscribe a spell'} · Backspace undoes · Esc closes</div>`;
     el.innerHTML = h;
   });
   // walking with the Conjurer: the spells she knows, lit when she can pay for them
@@ -299,17 +305,20 @@ function hudUpdate(rdt) {
   });
   const live = G.enemies.filter(e => !e.dead && e.kind !== 'boss');
   hset('left', G.L.boss || G.cleared ? '' : live.map(e => e.g).sort().join(''), v => {
-    $('hLeft').innerHTML = [...v].slice(0, 28).map(g => { const D = Object.values(EDEF).find(d => d.g === g); const c = D ? '#' + D.col.map(x => Math.round(x * 255).toString(16).padStart(2, '0')).join('') : '#fff'; return `<span style="color:${c}">${escH(g)}</span>`; }).join('');
+    $('hLeft').innerHTML = [...v].slice(0, 28).map(g => { const D = Object.values(EDEF).find(d => d.g === g); const c = D ? '#' + D.col.map(x => Math.round(x * 255).toString(16).padStart(2, '0')).join('') : '#e8dec4'; return `<span style="color:${c}">${escH(g)}</span>`; }).join('');
   });
   const b = G.boss;
-  hset('boss', b && !b.gone ? Math.round(Math.max(0, b.hp) / b.maxhp * 24) : -1, v => { const el = $('hBoss'); el.style.display = v >= 0 ? 'block' : 'none'; if (v >= 0) el.textContent = `[${'█'.repeat(v)}${'░'.repeat(24 - v)}]`; });
-  hset('caps', G.L.boss && G.capsOn ? 1 : 0, v => { const el = $('hCaps'); el.style.display = v ? 'block' : 'none'; el.textContent = 'CAPS LOCK — hold ⇧ to hit it'; el.style.color = '#5aff8a'; });
+  hset('boss', b && !b.gone ? Math.round(Math.max(0, b.hp) / b.maxhp * 100) : -1, v => {
+    const el = $('hBoss'); el.style.display = v >= 0 ? 'flex' : 'none';
+    if (v >= 0) el.innerHTML = `<span class="blab">THE CAPS LORD</span><span class="bbar"><i style="width:${v}%"></i></span>`;
+  });
+  hset('caps', G.L.boss && G.capsOn ? 1 : 0, v => { const el = $('hCaps'); el.style.display = v ? 'block' : 'none'; el.textContent = 'CAPS LOCK ACTIVE — hold ⇧ to whisper & strike'; el.style.color = '#74c876'; });
   G.msgT = (G.msgT || 0) - rdt;
   hset('msg', G.msgT > 0 ? G.msg : '', v => { const el = $('hMsg'); if (v) { el.textContent = v; const c = G.msgCol || YEL; el.style.color = `rgb(${c[0] * 255},${c[1] * 255},${c[2] * 255})`; } el.classList.toggle('on', !!v); });
   let hint = '';   // the whole tutorial: two prompts, gone for good after the first word
   if (G.state === 'play' && P.alive && !G.inc) {
     const done = G.char === 'c' ? G.tutCast : G.tutUp;
-    if (!done) hint = G.lvl === 0 && G.kills === 0 && G.lt < 10 ? 'WASD + click' : G.char === 'c' ? 'hold SHIFT · type FIRE · let go' : 'hold SHIFT';
+    if (!done) hint = G.lvl === 0 && G.kills === 0 && G.lt < 10 ? 'WASD + click' : G.char === 'c' ? 'hold SHIFT · type FIRE · release' : 'hold SHIFT';
   }
   hset('hint', hint, v => $('hHint').textContent = v);
 }
@@ -330,28 +339,32 @@ function aimFoe() {
 function cursorDraw() {
   if (G.state !== 'play' || !P.alive) { AIM.live = false; return; }
   const ch = CH[G.char], up = P.upper, sp = 0.42 + (P.cd > 0 ? 0.18 : 0) + P.up * 0.1, dt = G.fdt || 1 / 60;
-  const cc = mix3(ch.col, [1, 1, 1], 0.55 + 0.25 * Math.sin(G.time * 7)), dk = [0, 0, 0];
+  const cc = mix3(ch.col, [0.96, 0.92, 0.8], 0.45 + 0.2 * Math.sin(G.time * 7)), dk = [0.02, 0.02, 0.02];
   const foe = aimFoe(); let lx, ly, rx, ry, s, sx = 1, rot;
   if (foe) {
-    const boss = foe.kind === 'boss', fy = boss ? foe.y - foe.z * 0.55 : foe.y, hw = boss ? foe.w / 2 + 0.6 : foe.size * 0.36 + 0.34;
+    const boss = foe.kind === 'boss', fy = boss ? foe.y - foe.z * 0.55 : foe.y, hw = boss ? foe.w / 2 + 0.6 : foe.size * 0.38 + 0.34;
     const breathe = 0.07 * Math.sin(G.time * 9);
-    lx = foe.x - hw - breathe; rx = foe.x + hw + breathe; ly = ry = fy; s = boss ? foe.h : foe.size * 0.98; sx = Math.min(1, 2.4 / s); rot = 0;
-  } else { rot = G.time * (up ? 3 : 1.2); lx = IN.wx - Math.cos(rot) * sp; ly = IN.wy - Math.sin(rot) * sp; rx = IN.wx + Math.cos(rot) * sp; ry = IN.wy + Math.sin(rot) * sp; s = 1.15; }
+    lx = foe.x - hw - breathe; rx = foe.x + hw + breathe; ly = ry = fy; s = boss ? foe.h : foe.size * 0.94; sx = Math.min(1, 2.3 / s); rot = 0;
+  } else { rot = G.time * (up ? 2.8 : 1.1); lx = IN.wx - Math.cos(rot) * sp; ly = IN.wy - Math.sin(rot) * sp; rx = IN.wx + Math.cos(rot) * sp; ry = IN.wy + Math.sin(rot) * sp; s = 1.1; }
   if (!AIM.live) Object.assign(AIM, { lx, ly, rx, ry, s, sx, rot, live: true });
   const k = foe ? 26 : 18;
   AIM.lx = smooth(AIM.lx, lx, k, dt); AIM.ly = smooth(AIM.ly, ly, k, dt); AIM.rx = smooth(AIM.rx, rx, k, dt); AIM.ry = smooth(AIM.ry, ry, k, dt);
   AIM.s = smooth(AIM.s, s, k, dt); AIM.sx = smooth(AIM.sx, sx, k, dt); AIM.rot += angN(rot - AIM.rot) * (1 - Math.exp(-k * dt));
-  const glow = foe ? 0.45 : 1.3, bc = foe ? mix3(ch.col, [1, 1, 1], 0.3 + 0.15 * Math.sin(G.time * 9)) : cc;   // big brackets glow less, or the bloom melts them
+  const glow = foe ? 0.4 : 1.05, bc = foe ? mix3(ch.col, [0.96, 0.92, 0.78], 0.35 + 0.15 * Math.sin(G.time * 9)) : cc;
   gspr(2, sAct(up ? '{' : '['), AIM.lx, AIM.ly, AIM.s, AIM.rot, bc, 1, dk, 1, glow, 0, AIM.sx, 1);
   gspr(2, sAct(up ? '}' : ']'), AIM.rx, AIM.ry, AIM.s, AIM.rot, bc, 1, dk, 1, glow, 0, AIM.sx, 1);
-  spr(2, IN.wx, IN.wy, 0.6, 0.6, 0, sAct(up ? '+' : '·'), [1, 1, 1], 1, dk, 1, 0.6);
-  if (up && !G.inc) for (let i = 0; i < 4; i++) { const an = G.time * 2 + i * PI / 2; spr(2, IN.wx + Math.cos(an) * 1.1, IN.wy + Math.sin(an) * 1.1, 0.4, 0.4, 0, sRune(i * 5 + Math.floor(G.time * 3)), G.L.P.c.Sh, 0.7, [0, 0, 0], 0.5, 1); }
+  if (foe && foe.kind !== 'boss') {
+    const D = EDEF[foe.kind];
+    gspr(2, sAct(foe.g), foe.x, foe.y - foe.size * 0.48, 0.72, 0, D.col, 0.95, dk, 1, 0.45);
+  }
+  spr(2, IN.wx, IN.wy, 0.42, 0.42, G.time * 1.5, up ? HER.ROSETTE : sAct('✦'), [0.96, 0.92, 0.78], 1, dk, 1, 0.55);
+  if (up && !G.inc) for (let i = 0; i < 4; i++) { const an = G.time * 2 + i * PI / 2; spr(2, IN.wx + Math.cos(an) * 1.1, IN.wy + Math.sin(an) * 1.1, 0.42, 0.42, 0, sRune(i * 5 + Math.floor(G.time * 3)), G.L.P.c.Sh, 0.75, dk, 0.7, 0.85); }
 }
 function exitArrowDraw() {
   if (!G.cleared || G.L.boss || !P.alive || G.state !== 'play' || !G.info.exits.length) return;
   let best = null, bd = 1e9; for (const x of G.info.exits) { const d = dist(x.x, x.y, P.x, P.y); if (d < bd) { bd = d; best = x; } }
-  if (bd < 1.5) return; const a = Math.atan2(best.y - P.y, best.x - P.x), k = 1.5 + Math.sin(G.time * 8) * 0.2;
-  spr(2, P.x + Math.cos(a) * k, P.y + Math.sin(a) * k, 1, 1, a, sAct('>'), G.L.P.c.Acc, 1, [0, 0, 0], 1, 1); spr(2, P.x + Math.cos(a) * (k + 0.4), P.y + Math.sin(a) * (k + 0.4), 1, 1, a, sAct('>'), G.L.P.c.Acc, 0.6, [0, 0, 0], 0.6, 1);
+  if (bd < 1.5) return; const a = Math.atan2(best.y - P.y, best.x - P.x), k = 1.65 + Math.sin(G.time * 7) * 0.2;
+  spr(2, P.x + Math.cos(a) * k, P.y + Math.sin(a) * k, 1.05, 1.05, a, HER.KEY, G.L.P.c.Acc, 1, [0.02, 0.02, 0.02], 1, 0.9);
 }
 function render() {
   SBn[0] = SBn[1] = SBn[2] = 0; FBn[0] = FBn[1] = 0;
@@ -367,7 +380,7 @@ function render() {
   glFrame({
     cx: c.vx, cy: c.vy, zoom: c.zoom, rot: c.rot, time: G.time, beat: MUS.beat, exit: G.cleared && !G.L.boss ? 1 : 0,
     wave: [WAVE.x, WAVE.y, WAVE.r, WAVE.state, WAVE.prev], amb: G.L.amb, pal: G.L.P, sky: G.sky, air: G.L.air || 0.026,
-    post: { ab: 0.5 + G.ab, flash: G.flash, flashCol: G.flashCol, inv: G.inv, speed: G.speed, fx: f[0], fy: f[1], desat: G.desat, vig: G.vig, bloom: 1.05, thr: 0.42, scan: 0.12 }
+    post: { ab: 0.18 + G.ab, flash: G.flash, flashCol: G.flashCol, inv: G.inv, speed: G.speed, fx: f[0], fy: f[1], desat: G.desat, vig: G.vig, bloom: 0.82, thr: 0.48, scan: 0.08 }
   });
 }
 let last = performance.now(), errs = 0;
@@ -384,7 +397,7 @@ function loop(now) {
     G.speed = smooth(G.speed, G.state === 'play' && P.alive ? (P.dash || P.bite ? 0.9 : P.upper ? 0.5 : 0) : 0, 8, rdt);
     const inc = !!G.inc && G.state === 'play';
     G.desat = smooth(G.desat, !P.alive && G.state !== 'title' ? 0.6 : inc ? 0.5 : 0, inc ? 14 : 4, rdt); G.vig = smooth(G.vig, inc ? 1.75 : 1.15, 10, rdt);
-    { const a = G.L.amb, la = (a[0] + a[1] + a[2]) / 3, up = P.up || 0, lc = G.L.P.c.LampC, sh = G.L.P.c.Sh, k = 0.13 + 0.5 * la; for (let i = 0; i < 3; i++) G.sky[i] = lerp(k * (0.6 + 0.4 * lc[i]), sh[i] * 0.45, up * 0.6); }
+    { const a = G.L.amb, la = (a[0] + a[1] + a[2]) / 3, up = P.up || 0, lc = G.L.P.c.LampC, sh = G.L.P.c.Sh, k = 0.14 + 0.48 * la; for (let i = 0; i < 3; i++) G.sky[i] = lerp(k * (0.55 + 0.45 * lc[i]), sh[i] * 0.42, up * 0.6); }
     musMix(P.upper && P.alive && G.state === 'play', G.ts, G.state === 'paused' || inc, !P.alive && ['play', 'dead'].includes(G.state));
     hudUpdate(rdt);
     G.fdt = rdt; render();
@@ -395,9 +408,9 @@ async function boot() {
   let ok = false;
   try { ok = glInit(); } catch (e) { console.error(e); }
   if (!ok) { $('bootSub').textContent = 'WebGL2 is required — try a recent Chrome, Firefox or Safari.'; return; }
-  $('bootSub').textContent = 'sharpening quills';
-  try { await Promise.race([Promise.all(['600 78px "JetBrains Mono"', '800 78px "JetBrains Mono"', '76px "Noto Sans Runic"'].map(f => document.fonts.load(f, f.includes('Runic') ? 'ᚠᚢᚦ' : 'Aa'))), new Promise(r => setTimeout(r, 3000))]); } catch (e) { }
-  $('bootSub').textContent = 'carving runes'; await new Promise(r => setTimeout(r, 30));
+  $('bootSub').textContent = 'illuminating manuscripts';
+  try { await Promise.race([Promise.all(['600 66px "JetBrains Mono"', '800 68px "JetBrains Mono"', '66px "Noto Sans Runic"', '400 72px "Blankenburg"', '700 68px "EB Garamond"', 'italic 400 32px "EB Garamond"'].map(f => document.fonts.load(f, f.includes('Runic') ? 'ᚠᚢᚦ' : 'AaBbCc'))), new Promise(r => setTimeout(r, 3000))]); } catch (e) { }
+  $('bootSub').textContent = 'carving heraldry'; await new Promise(r => setTimeout(r, 30));
   buildAtlas();
   toTitle();
   requestAnimationFrame(t => { last = t; loop(t); });
