@@ -381,6 +381,7 @@ float vn(vec2 p){vec2 i=floor(p),f=fract(p);f=f*f*(3.0-2.0*f);
  return mix(mix(h21(i),h21(i+vec2(1,0)),f.x),mix(h21(i+vec2(0,1)),h21(i+vec2(1,1)),f.x),f.y);}
 void main(){
  vec4 t=texture(uFont,vUV);float f=t.r,ol=t.g*vO.a,g=t.b;
+ ol*=step(0.015,min(min(vLC.x,vLC.y),min(1.0-vLC.x,1.0-vLC.y)));
  vec2 seed=floor(vWP*1.7)*0.41;
  float m1=vn(vLC*4.2+seed);
  float m2=vn(vLC*9.2+seed*2.1+vec2(7.1,3.4));

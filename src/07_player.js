@@ -140,7 +140,7 @@ function quakeAt() { const sh = G.shoutFx && G.shoutFx.t < G.shoutFx.life && G.f
 // near the top edge (under the HUD strip) the shout goes below the hero
 function shoutLow() { const tpp = (G.cam.zoom || 60) * innerHeight / Math.max(1, R.H), camTop = G.cam.y - R.H / 2 / (G.cam.zoom || 60), hudT = (IN.touch ? (innerHeight > innerWidth ? 150 : 90) : 70) / tpp; return P.y - 3.7 < camTop + hudT; }
 function goLower(out) {
-  P.upper = false; P.upCd = out ? 0.9 : G.char === 'c' && !G.capsOn ? Math.max(P.upCd, 0) : 0.2; P.pop = 0.6; if (!(G.castT > 0)) startWave(P.x, P.y, 0); if (P.quiet) P.quiet = 0; else SFX.shiftOff(); punch(0.04);
+  P.upper = false; P.upCd = out ? 0.9 : G.char === 'c' && !G.capsOn ? Math.max(P.upCd, 0) : 0.2; P.pop = 0.6; startWave(P.x, P.y, 0); if (G.castT > 0) { WAVE.r = 999; WAVE.prev = 0; }   /* right after a cast the world turns back to lowercase at once, without a second ripple */ if (P.quiet) P.quiet = 0; else SFX.shiftOff(); punch(0.04);
   if (G.char === 'c' && P.mouth > 0) cSpit();   // the CAPS LORD's fight only: spit back what the maw swallowed
   if (P.dash) { const D = P.dash; P.dash = null; throughBoss(D.dx, D.dy); P.inv = Math.max(P.inv, 0.3); }
   if (out) burst(P.x, P.y - 1.1, 'OUT OF CAPS!', 0.55, WHT, WHT, { tc: [0.1, 0.1, 0.1] });
@@ -389,7 +389,7 @@ function playerDraw() {
       spr(1, P.x + Math.cos(an) * R_, P.y + Math.sin(an) * R_ * 0.85, 0.56, 0.56, 0, i % 4 === 0 ? sAct('✦') : sRune(i * 3 + Math.floor(G.time * 2)), mix3(sc, [0.95, 0.9, 0.72], 0.35), 0.92 * blink, dk, 0.85 * blink, 0.95);
     }
   }
-  gspr(P.dash || G.time - (P.dashEnd || -9) < 0.15 ? 2 : 1, slot, P.x, P.y, size, rot, mix3(ch.col, [0.98, 0.94, 0.82], P.up * 0.18), blink, mix3(ch.trim, dk, 0.6), blink, 0.8 + P.up * 0.5, P.flash, sx, sy);   // the illuminated drop-cap: a blackletter hero
+  { const lay = P.dash || G.time - (P.dashEnd || -9) < 0.15 ? 2 : 1; gspr(lay, slot, P.x, P.y, size * 1.08, rot, ch.trim, 0, ch.trim, 0.35 * blink, 0); gspr(lay, slot, P.x, P.y, size, rot, mix3(ch.col, [0.98, 0.94, 0.82], P.up * 0.18), blink, mix3(ch.trim, dk, 0.88), blink, 0.55 + P.up * 0.65, P.flash, sx, sy); }   /* a thin trim halo under a dark-edged letter */   // the illuminated drop-cap: a blackletter hero
   if (!P.alive) return;
   const a = P.ang, wr = 0.72 + P.up * 0.48, wx = P.x + Math.cos(a) * wr, wy = P.y + Math.sin(a) * wr;
   if (G.char === 'a' && !P.upper) gspr(1, sAct('†'), wx, wy, 1.05, a + PI / 2 + P.swing * P.swingDir * 1.25, [0.88, 0.9, 0.86], 1, dk, 1, 0.45);
