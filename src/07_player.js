@@ -241,7 +241,7 @@ function bShotgun() {
   SFX.hurl(); kickCam(a, 0.25); shake(0.15); noise(P.x, P.y, 8); slashFx(P.x, P.y, a, 1.3, CH.b.col, P.swingDir *= -1, 0.14);
 }
 function bPound(release) {
-  if ((P.cd > 0 && !release) || P.meter < 20) { if (release || P.cd <= 0) noMana(); return false; } P.cd = 0.8; P.meter -= 20; IN.struck = !release; newStrike('pound'); const R_ = QUAKE_R;
+  if ((P.cd > 0 && !release) || P.meter < 20) { if (release || P.cd <= 0) noMana(); return false; } P.cd = 0.8; P.meter -= 20; IN.struck = !release; newStrike('pound'); G.reveal = { x: P.x, y: P.y, t: G.time + 1.5 }; const R_ = QUAKE_R;
   for (const e of G.enemies) {
     if (e.dead) continue;
     if (e.kind === 'boss') { if (bossNear(e, P.x, P.y, R_)) hitEnemy(e, 3, 'pound', 0, 0); continue; }
@@ -299,7 +299,7 @@ function boomUpdate(dt) {
     if (!hitIt) continue; const last = b.hit.get(e); if (last !== undefined && b.t - last < 0.3) continue;
     b.hit.set(e, b.t); hitEnemy(e, e.kind === 'boss' ? 2 : 1, 'boom', b.vx / vl, b.vy / vl, { power: 7 });   // the moon-blade bites the CAPS LORD a little harder; it cuts arrows, not his letters
   }
-  for (const bl of G.bullets) if (bl.own === 'e' && bl.kind !== 'glyph' && dist(bl.x, bl.y, b.x, b.y) < 0.45) { bl.dead = true; sparks(bl.x, bl.y, 3); SFX.ping(); }
+  for (const bl of G.bullets) if (bl.own === 'e' && (bl.kind !== 'glyph' || G.capsOn) && dist(bl.x, bl.y, b.x, b.y) < 0.45) { bl.dead = true; sparks(bl.x, bl.y, 3); SFX.ping(); }
   for (const br of G.barrels) if (br.alive && dist(br.x, br.y, b.x, b.y) < 0.6) barrelBoom(br, 0.05);
 }
 function cInhale(dt) {

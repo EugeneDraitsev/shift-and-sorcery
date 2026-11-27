@@ -1,7 +1,7 @@
 // ===== chapters (maps live in MAPS from 03_maps.js) =====
 const M_ = (bpm, root, sc, prog, kick, snare, hat, bass, arp, o = {}) => Object.assign({ bpm, root, sc, prog, kick, snare, hat, bass, arp, ao: 12, lp: 2400, wave: 'triangle' }, o);
 const LEVELS = [
-  { name: 'the lowercase hamlet', num: 'I', mech: 'DOORS', style: 0, void: 0, gkK: { a: 0.9, b: 1.04, c: 1.08 }, gk: 0.62, amb: [0.3, 0.26, 0.22], runes: true,
+  { name: 'the lowercase hamlet', num: 'I', mech: 'DOORS', style: 0, void: 0, gkK: { a: 0.9, b: 1.04, c: 1.09 }, gk: 0.62, amb: [0.3, 0.26, 0.22], runes: true,
     pal: { paper: '#0c0907', ink: '#040302', fa: '#d6a86e', fb: '#8a6440', wall: '#2a1d14', wallInk: '#b08a62', acc: '#ffcf5a', acc2: '#a8743e', sh: '#ff4fd8', va: '#1d4f26', vb: '#4f9a3a', lamp: '#ffb05a', door: '#9a6432' },
     narr: 'Once upon a lowercase time, the Symbol Horde marched out of the CAPS LORD\'s tower and took the hamlet. Tonight one small letter has had enough.',
     teach: 'burst through a door: it knocks goblins flat',
@@ -36,7 +36,7 @@ const LEVELS = [
     narr: 'In the Temple of Hours, high above the clouds, time only moves when you do. The wolves have learned to wait.',
     teach: 'stand still and time stops · move, strike or cast and it flows',
     music: M_(96, 52, 'hira', [0, 1, 3, 2], 'x.......x.......', '............x...', '..x...x...x...x.', '-...............', '0..2..1..3..2...', { lp: 1900 }) },
-  { name: 'THE CRUMBLING MINES', num: 'VIII', mech: 'CHASMS', style: 7, void: 5, comboWin: 3.5, gkK: { a: 1.31, b: 1.73, c: 1.2 }, gk: 1.08, parK: { c: 1.15 }, amb: [0.22, 0.2, 0.18], runes: true,
+  { name: 'THE CRUMBLING MINES', num: 'VIII', mech: 'CHASMS', style: 7, void: 5, comboWin: 3.5, gkK: { a: 1.33, b: 1.73, c: 1.21 }, gk: 1.08, parK: { c: 1.15 }, amb: [0.22, 0.2, 0.18], runes: true,
     pal: { paper: '#090705', ink: '#020201', fa: '#b09872', fb: '#6a5a44', wall: '#1e1710', wallInk: '#86704e', acc: '#5fe3d0', acc2: '#6a5038', sh: '#ff8a3a', va: '#3a2e22', vb: '#0e0b08', lamp: '#ffc070', door: '#6a5038' },
     narr: 'The ogres dug too deep and too greedy. Now the mine floor is giving up, one cracked stone at a time.',
     teach: 'cracks give way under you · an ogre takes 3 hits, or one chasm',

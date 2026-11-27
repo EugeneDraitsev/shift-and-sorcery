@@ -197,7 +197,7 @@ AI.heavy = (e, dt) => {
   if (d < 1.75 && e.cd <= 0 && P.alive) { e.wind = 0.6; tele(e.x, e.y, 2.0, 0.6); }
 };
 AI.ghost = (e, dt) => {
-  e.vis = tileSh(e.x, e.y) === 1;
+  e.vis = tileSh(e.x, e.y) === 1 || !!(G.reveal && G.time < G.reveal.t && dist(e.x, e.y, G.reveal.x, G.reveal.y) < QUAKE_R * 2);   // CAPITAL shows them; so does a quake, for a breath
   const d = dist(e.x, e.y, P.x, P.y);
   if (P.alive && d < (e.vis ? 14 : 9)) {
     const sp = e.spd * (e.vis ? 1.15 : 0.72), dx = (P.x - e.x) / (d || 1), dy = (P.y - e.y) / (d || 1);
@@ -465,7 +465,7 @@ function delayedUpdate(dt) { if (!G.delayed.length) return; const run = []; for 
 // --- boss: CAPS LOCK
 function bossInit(x, y) {
   const b = spawnEnemy('boss', x, y);
-  Object.assign(b, { hp: 64, maxhp: 64, w: 4.4, h: 3.8, z: 9, state: 'intro', t: 0, capsT: 4, atkT: 2.4, phase: 1, atk: null, r: 1.5, landed: false });
+  Object.assign(b, { hp: 64, maxhp: 64, w: 4.4, h: 3.8, z: 9, state: 'intro', t: 0, capsT: 2.5, atkT: 2.4, phase: 1, atk: null, r: 1.5, landed: false });
   G.boss = b; G.capsOn = false; return b;
 }
 // touching the CAPS LORD kills: his body is the ellipse you see, not the box around it
@@ -499,7 +499,7 @@ function bossUpdate(b, dt) {
       const ax = P.x - b.x, ay = (P.y - b.y) || 0.01, l = Math.max(Math.abs(ax) / (b.w / 2 + P.r + 0.4), Math.abs(ay) / Math.max(b.h / 2 + P.r + 0.4, 3.6)) || 1, nx = b.x + ax / l, ny = b.y + ay / l;
       if (!solid(nx, ny)) { P.x = nx; P.y = ny; } P.vx = P.vy = 0; P.inv = Math.max(P.inv, 0.5); b.shoveT = G.time;
     }
-    if (b.t > 2.4) { b.state = 'fight'; b.t = 0; if (b.ckCaps) { b.ckCaps = false; G.capsOn = true; b.capsT = 5.5; SFX.caps(true); flash(0.25, [0.2, 1, 0.5]); }   /* from the checkpoint: ALL CAPS, as the banner says */ if (bossBody(b, P.x, P.y, P.r + 0.5) || G.time - (b.shoveT || -9) < 0.25) { const ax = P.x - b.x, ay = (P.y - b.y) || 0.01, l = Math.max(Math.abs(ax) / (b.w / 2 + P.r + 0.6), Math.abs(ay) / Math.max(b.h / 2 + P.r + 0.6, 3.7)) || 1, nx = b.x + ax / l, ny = b.y + ay / l; if (!solid(nx, ny)) { P.x = nx; P.y = ny; } P.vx = P.vy = 0; P.inv = Math.max(P.inv, 0.9); b.reshove = 1; b.flash = 0.3; { const dx = P.x - b.x, dy = P.y - b.y, dl = Math.hypot(dx, dy) || 1; burst(P.x + dx / dl * 1.7, P.y + dy / dl * 1.7, 'MOVE!', 1.3, WHT, RED4, { tc: WHT, now: true }); } } }   // from now on his touch kills: say so
+    if (b.t > 2.4) { b.state = 'fight'; b.t = 0; if (b.ckCaps) { b.ckCaps = false; G.capsOn = true; b.capsT = 5.5; SFX.caps(true); flash(0.25, [0.2, 1, 0.5]); banner('from the checkpoint · ALL CAPS', RED4, 1.6); }   /* from the checkpoint: ALL CAPS, as the banner says */ if (bossBody(b, P.x, P.y, P.r + 0.5) || G.time - (b.shoveT || -9) < 0.25) { const ax = P.x - b.x, ay = (P.y - b.y) || 0.01, l = Math.max(Math.abs(ax) / (b.w / 2 + P.r + 0.6), Math.abs(ay) / Math.max(b.h / 2 + P.r + 0.6, 3.7)) || 1, nx = b.x + ax / l, ny = b.y + ay / l; if (!solid(nx, ny)) { P.x = nx; P.y = ny; } P.vx = P.vy = 0; P.inv = Math.max(P.inv, 0.9); b.reshove = 1; b.flash = 0.3; { const dx = P.x - b.x, dy = P.y - b.y, dl = Math.hypot(dx, dy) || 1; burst(P.x + dx / dl * 1.7, P.y + dy / dl * 1.7, 'MOVE!', 1.3, WHT, RED4, { tc: WHT, now: true }); } } }   // from now on his touch kills: say so
     return;
   }
   if (b.state === 'dying') {
