@@ -263,7 +263,7 @@ function camUpdate(rdt) {
     tx = WD.w + 2 * m < hw * 2 ? WD.w / 2 : clamp(tx, hw - m, WD.w - hw + m);
     if (IN.touch && G.state === 'play' && P.alive) tx = clamp(tx, P.x - 0.46 * hw, P.x + 0.6 * hw);
     ty = WD.h + 2 * m < hh * 2 ? WD.h / 2 : clamp(ty, hh - m, WD.h - hh + m);
-    if (!IN.touch && G.state === 'play' && P.alive && G.boss && !G.boss.dead) { const tpp = (c.zoom || 60) * innerHeight / R.H; ty = Math.min(ty, P.y + hh - 110 / tpp); }
+    if (!IN.touch && G.state === 'play' && P.alive && G.boss && !G.boss.dead) { const tpp = (c.zoom || 60) * innerHeight / R.H; ty = Math.min(ty, P.y + hh - 110 / tpp); ty = Math.max(ty, P.y - hh + Math.max(80 / tpp, P.upper ? 2 : 1.2)); }   // and never cut off at the bottom (a CAPITAL hero is big)
     if (IN.touch && G.state === 'play' && P.alive) {   // phones: the hero stays above the thumbs and below the HUD strip (and the CAPS LORD stays in the picture)
       const tpp = (c.zoom || 60) * innerHeight / R.H, top = (innerHeight > innerWidth ? 120 : 64) / tpp, bot = Math.min(hh * 0.6, innerHeight * 0.27 / tpp);
       let lo = P.y - hh + bot, hi = P.y + hh - top - 1;

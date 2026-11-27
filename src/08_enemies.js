@@ -515,7 +515,7 @@ function bossUpdate(b, dt) {
   }
   if (b.phase === 1 && b.hp <= b.maxhp / 2) { b.phase = 2; later(1.3, () => banner('checkpoint', RED4, 1.4)); G.ck = { lvl: G.lvl }; b.atk = null; b.atkT = 0.9; hitstop(0.2); shake(0.9); punch(0.18); G.inv = 0.38; SFX.pound(); SFX.caps(true); G.capsOn = true; b.capsT = 5.5; ring(b.x, b.y, 9, 0.5, RED4, 0.6); speedLines(b.x, b.y, 30, [1, 0.3, 0.3], 7); figBurst(b.x, bossWordY(b, b.y - 4.2), 'ALL CAPS', 0.26, [1, 0.9, 0.5], [1, 0.2, 0.2], 1.4); for (const bl of G.bullets) if (bl.own === 'e') bl.dead = true; }   // phase 2 lands like a new act
   if (!b.atk) {
-    b.atkT -= dt;
+    b.atkT -= dt * (b.phase === 1 && G.capsOn ? 0.6 : 1);   // phase 1 under CAPS LOCK is the calmer place to learn the rule
     if (b.phase === 2 && P.alive) { const dx = P.x - b.x, dy = P.y - b.y, d = Math.hypot(dx, dy) || 1; b.x = clamp(b.x + dx / d * 1.3 * dt, 3, WD.w - 3); b.y = clamp(b.y + dy / d * 1.3 * dt, 3, WD.h - 3); }
     if (b.atkT <= 0) {
       const alive = G.enemies.filter(e => !e.dead && e.kind !== 'boss').length, r = Math.random();
