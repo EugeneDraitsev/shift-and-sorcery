@@ -264,7 +264,7 @@ function corpseUpdate(e, dt) {
   if (e.pool && e.deadT < 1.6 && lim('pool' + e.id, 100)) stamp(e.x, e.y, 0.22 + e.deadT * 0.3, blood(), 0.22);
 }
 function addKill(e, cause) {
-  G.kills++; if (G.comboT <= 0) { G.chainBase = G.comboFloor || 0; G.resumeT = G.chainBase ? G.time : -9; } G.combo = G.comboT > 0 ? G.combo + 1 : (G.comboFloor || 0) + 1; G.comboFloor = 0; G.comboT = G.L.comboWin || 2.8; G.maxCombo = Math.max(G.maxCombo, G.combo);   // wide chapters (VIII's chasms, IX's hidden wraiths) give the chain longer to breathe
+  G.kills++; if (G.comboT <= 0) { G.chainBase = G.comboFloor || 0; G.resumeT = G.chainBase ? G.time : -9; if (G.chainBase) G.goldT = G.time + 0.45; } G.combo = G.comboT > 0 ? G.combo + 1 : (G.comboFloor || 0) + 1; G.comboFloor = 0; G.comboT = G.L.comboWin || 2.8; G.maxCombo = Math.max(G.maxCombo, G.combo);   // wide chapters (VIII's chasms, IX's hidden wraiths) give the chain longer to breathe
   if (cause === 'shred') { P.meter = 100; burst(P.x, P.y - 1.6, 'MANA FULL', 0.85, [1, 0.6, 0.2, 1], WHT, { life: 1.1 }); }   // feed the grinder, it feeds you
   const bonus = { door: 200, shred: 250, squish: 250, pit: 250, explode: 150, reflect: 300, crush: 100, dash: 100, chomp: 150, spit: 100, teamkill: 300, pound: 100, fire: 120, shatter: 200, zap: 120, arcane: 100, stone: 250 }[cause] || 0;
   const pts = Math.round((EDEF[e.kind].score + bonus) * (1 + (G.combo - 1) * 0.5));
@@ -300,7 +300,7 @@ function killEnemy(e, cause, dx = 0, dy = 0, power = 6) {
   if (!G.L.boss && !G.enemies.some(o => !o.dead && o !== e && o.kind !== 'boss')) { G.slowT = Math.max(G.slowT, 0.9); hitstop(0.12); punch(0.14); flash(0.12, [1, 1, 1]); }   // the last one: freeze-frame and slow-mo
   const special = ['door', 'shred', 'squish', 'pit', 'reflect', 'explode', 'teamkill', 'pound'].includes(cause);
   if (WORDS[cause] && cause !== 'pit' && cause !== 'pound' && cause !== 'explode' && !(G.combo >= 5 && G.combo % 5 === 0) && !(IN.touch && G.fxs.filter(f => f.k === 'burst' && f.t < 0.5).length >= 2) && (chance(0.55) || G.combo >= 3 || special)) burst(e.x, e.y - 0.3, pick(WORDS[cause]), 0.75 + Math.min(0.45, G.combo * 0.05), pick([YEL, RED4, CYN, MAG]), WHT);
-  if (G.combo >= 5 && G.combo % 5 === 0 && G.combo - (G.chainBase || 0) >= 2 && G.time - (G.resumeT || -9) > 0.15 && !G.exitOpen && (G.L.boss || G.enemies.some(o => !o.dead && o !== e && o.kind !== 'boss'))) { G.inv = 0.38; hitstop(0.1); shake(0.45); punch(0.12); speedLines(P.x, P.y, 30, YEL, 5); banner(G.combo + 'x ' + pick(['RAMPAGE!', 'TYPHOON!', 'ALL CAPS!', 'UNSTOPPABLE!', 'MASSACRE!']), YEL, 1.2); }
+  if (G.combo >= 5 && G.combo % 5 === 0 && !(G.boss && G.boss.state !== 'fight') && G.combo - (G.chainBase || 0) >= 2 && G.time - (G.resumeT || -9) > 0.15 && !G.exitOpen && (G.L.boss || G.enemies.some(o => !o.dead && o !== e && o.kind !== 'boss'))) { G.inv = 0.38; hitstop(0.1); shake(0.45); punch(0.12); speedLines(P.x, P.y, 30, YEL, 5); banner(G.combo + 'x ' + pick(['RAMPAGE!', 'TYPHOON!', 'ALL CAPS!', 'UNSTOPPABLE!', 'MASSACRE!']), YEL, 1.2); }
 }
 function hitEnemy(e, dmg, cause, dx, dy, o = {}) {
   if (e.dead) return false;
@@ -484,6 +484,7 @@ function bossHit(b, dmg, cause) {
 function bossDie(b) {
   b.state = 'dying'; b.t = 0; b.atk = null; G.capsOn = false; G.slowT = 1.2; G.shocks = []; G.inc = null; P.inv = Math.max(P.inv, 9);   // the fight is won: nothing may kill you now
   for (const e of G.enemies) if (!e.dead && e !== b) killEnemy(e, 'arcane', 0, 0, 0);
+  G.combo = G.comboT = G.comboFloor = 0;   // the victory sweep is not a chain
   for (const bl of G.bullets) bl.dead = true;
   SFX.boom(); flash(0.6, [1, 1, 1]); shake(1); G.score += 5000; popup(b.x, b.y - 2, '+5000'); G.slowT = 2.0; hitstop(0.25); G.inv = 0.38; figBurst(b.x, b.y - 4.6, 'DELETED', 0.34, [1, 1, 0.8], [1, 0.2, 0.2], 2.6, 3); speedLines(b.x, b.y, 40, [1, 0.9, 0.6], 9);
   if (P.upper) goLower(false);

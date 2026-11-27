@@ -115,7 +115,7 @@ function ring(x, y, r1, th, col, life = 0.4, o = {}) { G.fxs.push({ k: 'ring', x
 // a let-go that does nothing says so, quietly
 function newStrike(kind) { G.strike = { id: (G.strike ? G.strike.id : 0) + 1, t: G.time, kind }; G.zapRef = 0; }
 function standDown() { ring(P.x, P.y, 1.2, 0.1, [0.6, 0.6, 0.7, 1], 0.25, { chars: ['·'] }); SFX.tick(); P.quiet = 1; }
-function popup(x, y, txt, col = [1, 0.85, 0.35]) { const hw = txt.length * 0.13 * Math.max(0.55, minText(12)) / 0.55 + 0.2; y = unstack(x, offHero(x, y, hw, 0.3), hw); x += UNX; G.fxs.push({ k: 'pop', hw, hh: 0.3, x, y, t: 0, life: 0.9, txt, col }); }   // never on top of the hero
+function popup(x, y, txt, col = [1, 0.85, 0.35]) { const hw = txt.length * 0.13 * Math.max(0.55, minText(12)) / 0.55 + 0.2; y = unstack(x, offHero(x, y, hw, 0.3), hw); x += UNX; { const zz = Math.max(G.cam.zoom || 60, G.cam.zbase || 0), half = R.W / 2 / zz, sl = G.cam.x - half + hw, sr = G.cam.x + half - hw; if (sl < sr) x = clamp(x, sl, sr); } G.fxs.push({ k: 'pop', hw, hh: 0.3, x, y, t: 0, life: 0.9, txt, col }); }   // never on top of the hero
 function bubble(e, txt, col = WHT, life = 0.9) { G.fxs.push({ k: 'bub', e, x: e.x, y: e.y, t: 0, life, txt, col }); }
 function slashFx(x, y, ang, r, col, dir, life = 0.17) { G.fxs.push({ k: 'slash', x, y, ang, r, col, dir, t: 0, life }); }
 function beam(x, y, x2, y2, w, c1, c2, life = 0.08, add = 1, style = 'line') { G.fxs.push({ k: 'beam', x, y, x2, y2, w, c1, c2, t: 0, life, add, style, seed: Math.random() }); }
