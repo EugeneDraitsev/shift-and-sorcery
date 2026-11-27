@@ -8,7 +8,7 @@ addEventListener('keydown', e => {
   const c = e.code, tg = e.target;
   if (G.state !== 'play' && tg && (tg.tagName === 'INPUT' || tg.tagName === 'BUTTON') && ['Enter', 'Space', 'Tab', 'ArrowUp', 'ArrowDown', 'ArrowLeft', 'ArrowRight', 'Home', 'End'].includes(c)) return;   // a focused menu control handles its own keys
   if (!AU.on || !MUS.on) wake();
-  IN.down.add(c);
+  IN.down.add(c); if (!SHIFTKEYS.has(c)) IN.shTitle = false;   // another key joined ⇧ (Shift+Tab): not a start
   if (c === 'Tab' && G.state !== 'play') return;   // Tab walks the menus
   if (['Space', 'ArrowUp', 'ArrowDown', 'ArrowLeft', 'ArrowRight', 'Tab', 'Backspace'].includes(c)) e.preventDefault();
   const play = G.state === 'play';
@@ -142,7 +142,7 @@ function toIssues() {
     const el = document.createElement('button'); el.className = 'ch'; el.style.animationDelay = (i * 0.03) + 's';
     const mk = (c, t) => { const x = document.createElement('span'); x.className = c; x.textContent = t; return x; };
     const d = G.done[i];
-    el.append(mk('n', L.num), mk('t', L.name.toLowerCase()), mk('m', L.mech.toLowerCase()), mk('g' + (d ? '' : ' no'), d ? d.g : ''));
+    el.append(mk('n', L.num), mk('t', L.name.toLowerCase()), mk('m', L.mech.toLowerCase()), mk('g' + (d ? '' : ' no'), d ? d.g : '')); if (d) el.lastChild.style.color = GRADECOL[d.g] || '';
     el.onclick = () => { auInit(); SFX.ui(); toIntro(i); };
     g.append(el);
   });
@@ -184,7 +184,7 @@ function levelComplete() {
   const gk = (G.L.gk || 1) * ((G.L.gkK || {})[G.char] || 1) * ({ a: 1.03, b: 0.84, c: 1.2 }[G.char] || 1), grade = ratio >= 2.6 * gk ? 'S' : ratio >= 2.0 * gk ? 'A' : ratio >= 1.2 * gk ? 'B' : ratio >= 0.7 * gk ? 'C' : 'D';   // gk: how many combos a chapter allows
   $('rTitle').textContent = G.L.num + ' · ' + G.L.name.toLowerCase();
   G.resCount = { to: final, t: 0, txt: ` pts  ·  ${G.lt.toFixed(1)} s  ·  ×${G.maxCombo} combo` }; $('rStats').textContent = '0' + G.resCount.txt;   // the score counts up under the grade
-  $('rGrade').textContent = grade; $('rGrade').style.color = { S: '#e8b84e', A: '#9fb86a', B: '#ece3cf', C: '#c8603f', D: '#8a8378' }[grade];
+  $('rGrade').textContent = grade; $('rGrade').style.color = GRADECOL[grade];
   const prev = G.done[G.lvl], best = !prev || final > prev.s; if (best) { G.done[G.lvl] = { g: grade, s: final }; store.set('done', G.done); }
   $('rBest').textContent = best && prev ? 'new best' : prev && !best ? 'best ' + fmtInt(prev.s) + ' · ' + prev.g : '';
   show('results'); SFX.clear(); if (P.upper) goLower(false);
@@ -194,7 +194,7 @@ function nextIssue() { if (G.state !== 'results') return; if (G.lvl < LEVELS.len
 function toEnding() {
   G.state = 'ending'; G.done[G.lvl] = { g: 'S', s: G.score }; store.set('done', G.done); padReset();
   $('eStats').textContent = `Deleted by the ${CH[G.char].name.toLowerCase()} ${G.char.toUpperCase()}${G.lt > 0.5 ? ', the last fight in ' + G.lt.toFixed(1) + 's' : ''}. Deaths along the way: ${G.deaths}.`;
-  $('eGrades').innerHTML = LEVELS.map((L, i) => `<span><i>${escH(L.num)}</i><b>${escH((G.done[i] || {}).g || '·')}</b></span>`).join('');   // the run at a glance
+  $('eGrades').innerHTML = LEVELS.map((L, i) => { const g = (G.done[i] || {}).g; return `<span><i>${escH(L.num)}</i><b style="color:${GRADECOL[g] || 'var(--faint)'}">${escH(g || '·')}</b></span>`; }).join('');   // the run at a glance
   G.endAt = G.time; show('ending'); musPlay(MENU_MUSIC);
 }
 
@@ -312,6 +312,7 @@ function worldToUV(x, y) {
 // --- HUD
 const HUD = {};
 function hset(k, v, fn) { if (HUD[k] !== v) { HUD[k] = v; fn(v); } }
+const GRADECOL = { S: '#e8b84e', A: '#9fb86a', B: '#ece3cf', C: '#c8603f', D: '#8a8378' };   // the codex inks
 const ELCOL = { fire: '#e4853a', ice: '#7ec4b0', storm: '#9aa8dc', stone: '#d4be8c', arcane: '#be92d8' };
 // the banner takes the first slot that clears the CAPS LORD's whole body (his crown is the fight's state), the hero, the thumb buttons and the move thumb;
 // then the same without the move thumb; then the boss and buttons farthest from the hero; then boss and hero; then the boss alone
@@ -367,7 +368,7 @@ function hudUpdate(rdt) {
   const selS = book.length ? selSpell() : null;
   hset('spell', book.map(s => s.w + (P.meter >= s.cost ? 1 : 0) + (s === selS ? '*' : '') + (I && s === selS && !I.poor && !I.done ? I.li : '')).join(',') + (I ? 'o' : '') + innerHeight, v => {
     const el = $('hSpell'); el.classList.toggle('on', !!book.length); el.classList.toggle('open', !!I); if (!book.length) return;
-    if (IN.touch) { const top = $('hScoreBox').getBoundingClientRect().bottom + 8, bot = el.getBoundingClientRect().bottom, two = (bot - top) / book.length - 6 < 30 && book.length > 2; el.classList.toggle('two', two); el.style.setProperty('--row', clamp((bot - top) / (two ? Math.ceil(book.length / 2) : book.length) - 6, 22, 44) + 'px'); }   // thumb-sized spell buttons, as tall as the room under the score allows
+    if (IN.touch) { const top = $('hScoreBox').getBoundingClientRect().bottom + 8, bot = el.getBoundingClientRect().bottom, two = (bot - top) / book.length - 6 < 40 && book.length > 2; el.classList.toggle('two', two); const b2 = el.getBoundingClientRect().bottom; el.style.setProperty('--row', clamp((b2 - top) / (two ? Math.ceil(book.length / 2) : book.length) - 6, 26, 44) + 'px'); }   // two columns sit lower, nearer the thumb: measure again   // thumb-sized spell buttons, as tall as the room under the score allows
     el.innerHTML = (IN.touch ? book.slice().reverse() : book).map(s => {   // on a phone the first word sits nearest the thumb
       const ok = P.meter >= s.cost, sel = s === selS, wr = I && sel && !I.poor && !I.done ? I.li : 0;
       const w = wr ? `${s.w.slice(0, wr)}<u>${s.w.slice(wr)}</u>` : s.w;
@@ -396,6 +397,7 @@ function hudUpdate(rdt) {
   }
   if (G.state === 'play' && P.alive && G.char === 'c' && G.inc && G.inc.done && G.castN < 6) hint = (IN.touch ? 'let go = ' : 'let go ⇧ = ') + G.inc.done.w + (G.tutSel || bookNow().length < 2 ? '' : IN.touch ? '' : ' · wheel: change');   // while the pen is up: what letting go will do
   if (G.capsOn || (G.titleT > 0 && IN.touch) || G.msgT > 0 || (G.boss && !G.boss.dead) || G.fxs.some(f => f.k === 'fig' && f.txt === 'CLEAR')) hint = '';   // one thing at a time
+  hset('clr', G.fxs.some(f => f.k === 'fig' && f.txt === 'CLEAR'), v => $('hSpell').classList.toggle('clr', v));
   hset('hint', hint, v => { $('hHint').textContent = v; $('hSpell').classList.toggle('teach', /change spell|hold a spell/.test(v)); });   // the hint about the list makes the list glow
 }
 

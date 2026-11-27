@@ -288,6 +288,16 @@ body.cardOn #hLeft{opacity:0}
 @media (orientation:portrait) and (max-height:600px){body.touch #hTitle{margin-top:0;top:calc(96px + var(--sat))}}
 #tShift .sub{position:absolute;left:0;right:0;bottom:16%;text-align:center;font-style:normal;font-size:10px;letter-spacing:.14em;opacity:.7;font-weight:800}
 body.touch #hSpell.on.two{display:grid;grid-template-columns:repeat(2,auto);direction:rtl;gap:6px}body.touch #hSpell.two .sp{direction:ltr;min-width:84px}
+/* phone pills: no prices (dimming says it), narrower, two columns hugging ⇧ */
+body.touch #hSpell .sp i{display:none}body.touch #hSpell .sp{min-width:62px;padding:0 10px}body.touch #hSpell.on.two .sp{min-width:62px}
+@media (orientation:landscape){body.touch #hSpell.two{bottom:calc(112px + var(--sab))}}
+@media (orientation:landscape) and (min-height:421px){body.touch #hSpell{bottom:calc(146px + var(--sab))}}
+body.touch #hSpell.far{opacity:.35}#hSpell.clr{opacity:0!important}
+/* the Garamond italic ships at 400: never fake-bold it; the small print goes book-italic too */
+.tsub,.ch .m,.epanel p,#tomb{font-weight:400}
+.char .ds,.foot,#hTitle .m,#hTitle .ns{font-family:'EB Garamond',ShiftK,Georgia,serif;font-style:italic;font-weight:400;font-size:15px;letter-spacing:.03em}
+.ch .g{font-family:var(--goth);font-weight:400;font-synthesis:none}
+@media (orientation:portrait) and (max-height:600px){body.touch #hTitle .m{max-width:none}}
 </style>
 </head>
 <body>

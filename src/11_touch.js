@@ -43,6 +43,7 @@ cv_.addEventListener('pointerdown', e => {
   const x = e.clientX, y = e.clientY, id = e.pointerId, R = padRects();
   if (padHit('tPause', x, y)) { pause(true); return; }
   if (G.titleT > 0.5 && (padHit('tShift', x, y) || padHit('tRoll', x, y))) G.titleT = 0.5;   // a thumb on a button closes the chapter card, like one on a stick
+  if (PAD.sh && padHit('tShift', x, y)) return;   // ⇧ is already held (by a word): a second thumb on it does nothing
   if (!PAD.sh && padHit('tShift', x, y)) { PAD.sh = { id, x0: x, y0: y, x, y, drag: false, max: 0, t: G.time }; padAim(); buzz(12); shiftPress(); return; }
   { const w = spellHit(x, y); if (w) { spellPick(w); if (!PAD.sh) { PAD.sh = { id, x0: x, y0: y, x, y, drag: false, max: 0, t: G.time, word: w }; padAim(); buzz(12); shiftPress(); } return; } }   // each word is its own ⇧: press it, drag to aim, let go to cast (while ⇧ is already held, a word just swaps the spell)
   { const el = $('hSpell'); if (G.inc && el.classList.contains('far')) { const q = el.getBoundingClientRect(); if (x > q.left - 10 && x < q.right + 10 && y > q.top - 10 && y < q.bottom + 10) return; } }   // the list stepped aside: a tap where it was is never a cast

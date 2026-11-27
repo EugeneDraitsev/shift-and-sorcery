@@ -86,7 +86,7 @@ function noMana() { if (lim('nomana', 500)) { burst(P.x, P.y - 1.6, 'NO MANA', 0
 // ⇧ went down: from the keyboard, the touch button or a bot
 function shiftPress() {
   if (IN.shift) return; IN.shift = true; IN.fresh = true; IN.struck = false; IN.shAt = G.time;
-  if (G.state !== 'play') { IN.fresh = false; return onShiftPress(); }
+  if (G.state !== 'play') { IN.fresh = false; if (G.state === 'title' && !IN.touch) { IN.shTitle = true; return; } return onShiftPress(); }
   if (!P.alive || G.capsOn) { IN.fresh = false; return; }
   if (P.upCd > 0 && !P.upper) return;   // shiftTry() runs again when the cooldown is over
   shiftTry(true);
@@ -101,6 +101,7 @@ function shiftTry(pressed) {
 // ⇧ came up: let go = unleash. a blinks through the aim, b slams the ground, c casts the word on the page.
 function shiftRelease() {
   if (!IN.shift) return; IN.shift = false; IN.fresh = false;
+  if (G.state === 'title' && IN.shTitle) { IN.shTitle = false; return onShiftPress(); }   // ⇧ alone starts the game on release
   if (G.state !== 'play' || !P.alive || G.capsOn) return;
   if (G.char === 'c') { if (G.inc) { if (G.inc.re) { incClose(false); standDown(); } else incCast(); } else if (IN.shAt > (G.castAt || -9) || G.time - IN.shAt < 0.25) P.tapQ = G.time; return; }   // the pen a held ⇧ re-opened after a click-cast goes down quietly
   if (!P.upper && P.upCd > 0 && G.time - IN.shAt < 0.25) { P.tapQ = G.time; return; }   // a tap let go during the cooldown: unleashed the moment it ends
