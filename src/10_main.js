@@ -154,7 +154,7 @@ const escH = t => String(t).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;
 function tombHTML() { return 'slain by <b>' + escH(G.killer || 'a typo') + '</b>'; }
 function toDead() { G.state = 'dead'; G.deadAt = G.time; G.msgT = 0; G.inc = null; padReset(); $('tomb').innerHTML = tombHTML(); show('dead'); }
 function openExit() {
-  G.exitOpen = true; figBurst(G.cam.x, G.cam.y - 2.2, 'CLEAR', 0.34, [1, 1, 0.75], [1, 0.6, 0.1], 1.8, 3); SFX.clear(); G.slowT = Math.max(G.slowT, 1.1); flash(0.12, [1, 1, 0.8]); G.inv = 0.4;
+  const hh0 = R.H / 2 / (G.cam.zoom || 60); G.exitOpen = true; figBurst(G.cam.x, G.cam.y + (P.y < G.cam.y ? 1 : -1) * hh0 * 0.42, 'CLEAR', 0.34, [1, 1, 0.75], [1, 0.6, 0.1], 1.8, 3); SFX.clear(); G.slowT = Math.max(G.slowT, 1.1); flash(0.12, [1, 1, 0.8]); G.inv = 0.4;
   punch(0.16); shake(0.5); aberr(8); ripple(P.x, P.y, 0.04); speedLines(P.x, P.y, 26, G.L.P.c.Acc, 5); later(1.0, () => banner('the way out is open', G.L.P.c.Acc.concat(1), 1.8));
   if (G.inc) incClose(false);
   if (P.upper) goLower(false);
@@ -164,7 +164,7 @@ function levelComplete() {
   // par: 10 s plus 2.4 s a foe; every second under par is worth 40, every second over costs 40. Combos are where the points are.
   const par = 10 + G.total * 2.4, tb = Math.round((par - G.lt) * 40), final = Math.max(0, G.score + tb);
   const ratio = final / Math.max(1, G.total * 300);
-  const gk = G.L.gk || 1, grade = ratio >= 2.6 * gk ? 'S' : ratio >= 1.8 * gk ? 'A' : ratio >= 1.2 * gk ? 'B' : ratio >= 0.7 * gk ? 'C' : 'D';   // gk: how many combos a chapter allows
+  const gk = (G.L.gk || 1) * ({ a: 1, b: 0.9, c: 0.7 }[G.char] || 1), grade = ratio >= 2.6 * gk ? 'S' : ratio >= 1.8 * gk ? 'A' : ratio >= 1.2 * gk ? 'B' : ratio >= 0.7 * gk ? 'C' : 'D';   // gk: how many combos a chapter allows
   $('rTitle').textContent = G.L.num + ' · ' + G.L.name.toLowerCase();
   G.resCount = { to: final, t: 0, txt: ` pts  ·  ${G.lt.toFixed(1)} s  ·  ×${G.maxCombo} combo` }; $('rStats').textContent = '0' + G.resCount.txt;   // the score counts up under the grade
   $('rGrade').textContent = grade; $('rGrade').style.color = { S: '#ffcf5a', A: '#7fe07a', B: '#5fd7ff', C: '#c08cff', D: '#ff4a5a' }[grade];
@@ -215,7 +215,7 @@ function gameUpdate(rdt) {
   G.lt += G.inc && !G.inc.dry ? rdt * CHARGE_TS : rdt;   // the clock follows the world: the Conjurer's held pen barely counts
   let ts = 1, ps = 1;
   if (P.alive && P.upper && G.char === 'a' && !G.capsOn) { ts = 0.3; ps = 0.92; }   // CAPS LOCK's forced capitals get no slow-motion
-  else if (P.alive && P.upper && G.char === 'c' && !G.capsOn) { ts = 0.6; ps = 0.92; }
+  else if (P.alive && P.upper && G.char === 'c' && !G.capsOn && !(G.inc && G.inc.dry)) { ts = 0.6; ps = 0.92; }   // a dry pen gets no slow-motion
   if (G.L.timeMech && P.alive && !P.upper) {
     const sp = Math.hypot(P.vx, P.vy) / CH[G.char].speed, act = G.castT > 0 ? 1 : (P.cd > 0 || P.dash || P.roll > 0 || P.bite || (P.boom && P.boom.out)) ? 0.6 : 0;
     ts *= clamp(0.05 + Math.max(sp, act), 0.05, 1);
@@ -255,9 +255,10 @@ function camUpdate(rdt) {
   } else { tx = WD.w / 2 + Math.sin(G.time * 0.11) * WD.w * 0.28; ty = WD.h / 2 + Math.sin(G.time * 0.07 + 1) * WD.h * 0.22; }
   { const hw = R.W / 2 / (c.zoom || 60), hh = R.H / 2 / (c.zoom || 60), m = 2.2;
     tx = WD.w + 2 * m < hw * 2 ? WD.w / 2 : clamp(tx, hw - m, WD.w - hw + m);
+    if (IN.touch && G.state === 'play' && P.alive) tx = clamp(tx, P.x - 0.46 * hw, P.x + 0.6 * hw);
     ty = WD.h + 2 * m < hh * 2 ? WD.h / 2 : clamp(ty, hh - m, WD.h - hh + m);
     if (IN.touch && G.state === 'play' && P.alive) {   // phones: the hero stays above the thumbs and below the HUD strip (and the CAPS LORD stays in the picture)
-      const tpp = (c.zoom || 60) * innerHeight / R.H, top = 64 / tpp, bot = Math.min(hh * 0.6, innerHeight * 0.27 / tpp);
+      const tpp = (c.zoom || 60) * innerHeight / R.H, top = (innerHeight > innerWidth ? 120 : 64) / tpp, bot = Math.min(hh * 0.6, innerHeight * 0.27 / tpp);
       let lo = P.y - hh + bot, hi = P.y + hh - top - 1;
       const B = G.boss; if (B && !B.dead && B.state !== 'dying') { const bhi = B.y - 2.4 + hh - top; if (bhi < lo) lo = Math.max(P.y - hh + 1.4, bhi); hi = Math.max(lo, Math.min(hi, bhi)); }
       ty = clamp(ty, lo, hi);
@@ -268,7 +269,8 @@ function camUpdate(rdt) {
   c.sx = vnoise(G.time * 28) * s * 0.7; c.sy = vnoise(G.time * 28 + 50) * s * 0.7; const sr = vnoise(G.time * 22 + 90) * s * 0.06;
   c.kx = smooth(c.kx, 0, 10, rdt); c.ky = smooth(c.ky, 0, 10, rdt); c.punch = smooth(c.punch, 0, 7, rdt);
   const rows = innerHeight < 520 ? (G.L.boss ? 16 : 14) : 16.5, fit = Math.min(R.H / rows, R.W / 13);   // at least 13 tiles across in portrait
-  const base = fit * (P.upper && G.char === 'b' ? 0.85 : 1) * (live ? 1 : 0.88) * (G.inc ? 0.9 : 1) * (G.slowT > 0 && G.cleared ? 1.15 : 1) * (!P.alive && live ? 1.18 : 1);
+  let fitT = fit; { const B = G.boss; if (IN.touch && B && !B.dead && B.state !== 'dying' && G.state === 'play' && P.alive) { const tpp = (c.zoom || 60) * innerHeight / R.H, need = Math.abs(B.y - P.y) + 2.6 + ((innerHeight > innerWidth ? 120 : 64) + innerHeight * 0.27) / tpp; if (need * fit > R.H) fitT = Math.max(0.72 * fit, R.H / need); } }
+  const base = fitT * (P.upper && G.char === 'b' ? 0.85 : 1) * (live ? 1 : 0.88) * (G.inc ? 0.9 : 1) * (G.slowT > 0 && G.cleared ? 1.15 : 1) * (!P.alive && live ? 1.18 : 1);
   c.zb = smooth(c.zb || base, base, 4, rdt); c.zoom = c.zb * (1 + c.punch);
   c.rotT = smooth(c.rotT, (G.state === 'play' ? clamp(-P.vx * 0.0035, -0.025, 0.025) : 0) + Math.sin(G.time * 0.5) * 0.008, 2.5, rdt);
   c.rot = c.rotT + sr; c.vx = c.x + c.sx + c.kx; c.vy = c.y + c.sy + c.ky;
@@ -301,7 +303,8 @@ function hudUpdate(rdt) {
     el.querySelector('.tk').style.left = upMin() + '%';
   });
   hset('letter', G.char + (P.upper ? '1' : '0'), () => { const el = $('hLetter'); el.textContent = P.upper ? G.char.toUpperCase() : G.char; el.style.color = hexc; el.style.transform = P.upper ? 'scale(1.25) rotate(-4deg)' : ''; });
-  G.titleT -= rdt; hset('title', G.titleT > 0 && G.state === 'play', v => $('hTitle').classList.toggle('on', v));
+  G.titleT -= rdt; hset('title', G.titleT > 0 && G.state === 'play', v => { const el = $('hTitle'); el.classList.toggle('on', v); if (v && IN.touch) { const uv = worldToUV(P.x, P.y); el.style.top = 1 - uv[1] < 0.45 ? '56%' : ''; } });
+  if (IN.touch && G.state === 'play') { const uv = worldToUV(P.x, P.y); hset('spfar', uv[0] > 0.7, v => $('hSpell').classList.toggle('far', v)); }
   // the Conjurer's words: the ones she knows and can pay for are lit; while the pen is up, the armed one is big
   const I = G.inc, book = G.char === 'c' && !G.capsOn && G.state === 'play' && P.alive ? bookNow() : [];
   hset('spell', book.map(s => s.w + (P.meter >= s.cost ? 1 : 0) + (I && I.done === s ? '*' : '') + (I && book[I.k] === s && !I.poor ? I.li : '')).join(',') + (I ? 'o' : ''), v => {
@@ -329,7 +332,7 @@ function hudUpdate(rdt) {
     const done = G.char === 'c' ? G.tutCast : G.tutUp;
     if (!done) hint = G.lvl === 0 && G.kills === 0 && G.lt < 8 ? (IN.touch ? 'left thumb: move · right thumb: strike' : 'WASD · click') : IN.touch ? 'hold ⇧ · drag to aim · let go' : G.char === 'c' ? 'hold ⇧ · let go to cast' : 'hold ⇧ · let go';
   }
-  if (G.capsOn || (G.titleT > 0 && IN.touch)) hint = '';   // one thing at a time
+  if (G.capsOn || (G.titleT > 0 && IN.touch) || G.msgT > 0) hint = '';   // one thing at a time
   hset('hint', hint, v => $('hHint').textContent = v);
 }
 

@@ -186,7 +186,6 @@ function crumble(tx, ty) {
   WD.t[ty * WD.w + tx] = T.PIT; WD.s[ty * WD.w + tx] = 0; refreshMap(); G.flowDirty = true;
   for (let i = 0; i < 8; i++) part({ x: tx + rnd(0, 1), y: ty + rnd(0, 1), z: 0.3, vx: rnd(-1.5, 1.5), vy: rnd(-1.5, 1.5), vz: rnd(0.5, 2), sz: rnd(0.25, 0.45), slot: sMono(pick([',', '.', "'", ':', '▒'])), c: G.L.P.c.FB, life: rnd(0.6, 1.2), k: 'fall', vr: rnd(-6, 6) });
   SFX.crumble(); shake(0.12);
-  if (!G.tutLeap && P.alive && dist(P.x, P.y, tx + 0.5, ty + 0.5) < 6) { G.tutLeap = true; banner(IN.touch ? '» a roll leaps a gap' : 'space · a roll leaps a gap', [1, 0.8, 0.5, 1], 2.2); }
   return true;
 }
 function crumbleRadius(x, y, r) { let n = 0; for (let ty = Math.floor(y - r); ty <= y + r; ty++) for (let tx = Math.floor(x - r); tx <= x + r; tx++) if (Math.hypot(tx + 0.5 - x, ty + 0.5 - y) < r && crumble(tx, ty)) n++; return n; }

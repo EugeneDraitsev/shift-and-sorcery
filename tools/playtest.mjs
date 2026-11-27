@@ -180,7 +180,7 @@ window.BOT = (() => {
       let plan = null;
       if (near(5) >= 3 && best('FIRE', 25)) plan = 'FIRE';
       else if (near(9) >= 3 && best('ICE', 35)) plan = 'ICE';
-      else if ((tgt.kind === 'gunner' || tgt.kind === 'watch' || tgt.kind === 'ghost' || tgt === boss || near(7) >= 2) && best('ZAP', 15)) plan = 'ZAP';
+      else if ((tgt.kind === 'gunner' || tgt.kind === 'watch' || tgt.kind === 'ghost' || tgt.kind === 'shield' || tgt === boss || near(7) >= 2) && best('ZAP', 18)) plan = 'ZAP';
       if (plan && B.castCd <= 0) {
         B.castCd = 1.2;
         if (newApi()) { B.plan = plan; shift(true); }

@@ -31,7 +31,7 @@ function playerUpdate(rdt) {
   P.upCd -= rdt;
   if (IN.fresh && IN.shift && !G.capsOn) shiftTry();   // ⇧ was pressed during the cooldown: transform the moment it ends
   if (want && !P.upper && P.upCd <= 0 && (P.meter >= upMin() || free) && (!mage || G.capsOn)) goUpper();
-  else if (P.upper && (!want || (P.meter <= 0 && !free && !mage))) { goLower(P.meter <= 0 && !free && !mage); G.linger = 0; }
+  else if (P.upper && !P.dash && (!want || (P.meter <= 0 && !free && !mage))) { goLower(P.meter <= 0 && !free && !mage); G.linger = 0; }
   if (G.linger > 0 && !G.inc) G.linger -= rdt;
   if (G.inc) chargeTick(rdt);
   if (P.upper) { if (free) P.meter += 4 * rdt; else if (!mage) P.meter -= ch.drain * rdt; } else P.meter += (G.capsOn ? 7 : 3.2) * rdt;
@@ -98,22 +98,22 @@ function shiftRelease() {
   if (G.char === 'c') { if (G.inc) incCast(); return; }
   if (!P.upper || IN.struck) return;   // already struck while holding (a click): letting go just lets go
   // only when there is someone to strike: ⇧ held just to pass a ward, turn a belt or see a wraith lets go quietly
-  if (G.char === 'a') { if (strikeWorth() && aDash(true)) G.linger = Math.max(G.linger, 0.2); }
-  else if (G.char === 'b') { if (quakeWorth()) bPound(true); }
+  if (G.char === 'a') { if (strikeWorth() && aDash(true)) G.linger = Math.max(G.linger, 0.2); else standDown(); }
+  else if (G.char === 'b') { if (quakeWorth()) bPound(true); else standDown(); }
 }
 const foeLive = e => !e.dead && !e.gone && !(e.kind === 'ghost' && !e.vis) && !(e.kind === 'boss' && e.state !== 'fight');
 function strikeWorth() {
   const a = Math.atan2(IN.wy - P.y, IN.wx - P.x), L = clamp(Math.hypot(IN.wx - P.x, IN.wy - P.y) + 0.8, 2.5, 7), ex = P.x + Math.cos(a) * L, ey = P.y + Math.sin(a) * L;
-  return G.enemies.some(e => foeLive(e) && (e.kind === 'boss' ? bossNear(e, ex, ey, 1.5) : segDist(e.x, e.y, P.x, P.y, ex, ey) < e.r + 1.1 && los(P.x, P.y, e.x, e.y))) || G.barrels.some(b => b.alive && segDist(b.x, b.y, P.x, P.y, ex, ey) < 0.9);
+  return G.enemies.some(e => foeLive(e) && (e.kind === 'boss' ? bossNear(e, ex, ey, 1.5) : segDist(e.x, e.y, P.x, P.y, ex, ey) < e.r + 1.1 && los(P.x, P.y, e.x, e.y))) || G.barrels.some(b => b.alive && segDist(b.x, b.y, P.x, P.y, ex, ey) < 0.9 && los(P.x, P.y, b.x, b.y));
 }
-const quakeWorth = () => G.enemies.some(e => foeLive(e) && (e.kind === 'boss' ? bossNear(e, P.x, P.y, 4.4) : dist(e.x, e.y, P.x, P.y) < 4.6 + e.r));
+const QUAKE_R = 3.9, quakeWorth = () => G.enemies.some(e => foeLive(e) && (e.kind === 'boss' ? bossNear(e, P.x, P.y, QUAKE_R) : dist(e.x, e.y, P.x, P.y) < QUAKE_R + e.r - 0.1));
 function goUpper() {
   P.upper = true; P.pop = 1; G.ups++; if (!G.tutUp) { G.tutUp = true; store.set('tutUp', true); } startWave(P.x, P.y, 1); SFX.shiftOn(); musMix(true, G.ts, false, false);
   const sc = G.L.P.c.Sh;
   flash(0.12, sc); punch(-0.09); shake(0.25); aberr(7); if (G.char !== 'c') hitstop(0.045);   // the pen's timing starts at once
   ring(P.x, P.y, 3.2, 0.3, [sc[0], sc[1], sc[2], 1], 0.4); ripple(P.x, P.y, 0.03);
   if (G.char !== 'c') shoveNova();   // the Conjurer's nova goes off when she casts, not when she lifts the pen
-  if (G.time - (G.shoutT || -9) > 1.5) { G.shoutT = G.time; figBurst(P.x, P.y - 2.3, pick(SHOUT[G.char]), 0.21, [1, 1, 1], CH[G.char].col, 0.75); }
+  if (G.char !== 'c' && G.time - (G.shoutT || -9) > 1.5) { G.shoutT = G.time; figBurst(P.x, P.y - 2.3, pick(SHOUT[G.char]), 0.21, [1, 1, 1], CH[G.char].col, 0.75); }
   speedLines(P.x, P.y, 16, mix3(sc, [1, 1, 1], 0.4), 3); impact(P.x, P.y, sAct(G.char.toUpperCase()), CH[G.char].upSize * 0.7, CH[G.char].col);
   if (G.L.flare) flare();
 }
@@ -130,7 +130,7 @@ function shoveNova() {
 function goLower(out) {
   P.upper = false; P.upCd = out ? 0.9 : 0.2; P.pop = 0.6; startWave(P.x, P.y, 0); SFX.shiftOff(); punch(0.04);
   if (G.char === 'c' && P.mouth > 0) cSpit();   // the CAPS LORD's fight only: spit back what the maw swallowed
-  if (P.dash) P.dash = null;
+  if (P.dash) { const D = P.dash; P.dash = null; throughBoss(D.dx, D.dy); P.inv = Math.max(P.inv, 0.3); }
   if (out) burst(P.x, P.y - 1.1, 'OUT OF CAPS!', 0.55, WHT, WHT, { tc: [0.1, 0.1, 0.1] });
 }
 function flare() {
@@ -151,7 +151,7 @@ function playerHazards(dt) {
   if (t === T.CRACK) {
     const i = Math.floor(y) * WD.w + Math.floor(x);
     WD.s[i] += dt / ((G.char === 'b' && P.upper) ? 0.65 : 0.8);
-    if (WD.s[i] >= 1) { crumble(x, y); } else if (lim('crk', 50)) { refreshMap(); if (chance(0.3 + WD.s[i])) debris(x, y, [',', '.'], 1 + (WD.s[i] > 0.5 ? 2 : 0), G.L.P.c.FB, 1 + WD.s[i] * 2); if (WD.s[i] > 0.55 && lim('creak', 260)) { SFX.crumble(); shake(0.06); bubble(P, '!', [1, 0.6, 0.3, 1], 0.35); } }   // it groans before it goes
+    if (WD.s[i] >= 1) { crumble(x, y); } else if (lim('crk', 50)) { refreshMap(); if (chance(0.3 + WD.s[i])) debris(x, y, [',', '.'], 1 + (WD.s[i] > 0.5 ? 2 : 0), G.L.P.c.FB, 1 + WD.s[i] * 2); if (WD.s[i] > 0.4 && lim('creak', 260)) { SFX.crumble(); shake(0.06); bubble(P, '!', [1, 0.6, 0.3, 1], 0.35); if (!G.tutLeap) { G.tutLeap = true; banner(IN.touch ? 'it gives way · » a roll leaps a gap' : 'it gives way · space: a roll leaps a gap', [1, 0.8, 0.5, 1], 2.4); } } }   // it groans before it goes
   }
   if (t === T.EXIT && G.cleared && G.state === 'play') levelComplete();
 }
@@ -200,7 +200,7 @@ function reflect(b, a) {
 }
 function aDash(release) {
   if ((P.cd > 0 && !release) || P.dash || P.meter < 6) return false;
-  P.meter -= 9; P.cd = 0.12; IN.struck = !release;
+  P.meter -= 12; P.cd = 0.12; IN.struck = !release;
   const a = Math.atan2(IN.wy - P.y, IN.wx - P.x), L = clamp(Math.hypot(IN.wx - P.x, IN.wy - P.y) + 0.8, 2.5, 7); P.ang = a;
   P.dash = { t: 0, dur: 0.11, dx: Math.cos(a), dy: Math.sin(a), L, done: 0, hit: new Set() };
   P.inv = Math.max(P.inv, 0.25); SFX.dash(); shake(0.15); kickCam(a, 0.35); punch(0.04); speedLines(P.x, P.y, 10, CH.a.col, 2.5, a + PI, 0.5);
@@ -210,30 +210,32 @@ function dashUpdate(rdt) {
   const D = P.dash; D.t += rdt; const k = Math.min(1, D.t / D.dur), want = D.L * k, step = want - D.done; D.done = want;
   const x0 = P.x, y0 = P.y; P.vx = D.dx * 30; P.vy = D.dy * 30;
   G.vault = true; const hit = moveE(P, D.dx * step, D.dy * step); G.vault = false;   // tables are vaulted, walls are not
+  if (!D.stops) D.stops = { n: 0, t: 0 }; G.stopHeld = D.stops;
   for (const e of G.enemies) {
     if (e.dead || D.hit.has(e)) continue;
     if (e.kind === 'boss') { if (bossNear(e, P.x, P.y, 0.8)) { D.hit.add(e); hitEnemy(e, 2, 'dash', D.dx, D.dy); } continue; }
-    if (segDist(e.x, e.y, x0, y0, P.x, P.y) < e.r + 0.55) { D.hit.add(e); if (hitEnemy(e, 2, 'dash', D.dx, D.dy, { power: 9 })) P.meter = Math.min(100, P.meter + 8); }
+    if (segDist(e.x, e.y, x0, y0, P.x, P.y) < e.r + 0.55) { D.hit.add(e); if (hitEnemy(e, 2, 'dash', D.dx, D.dy, { power: 9 })) P.meter = Math.min(100, P.meter + 3); }
   }
   for (const b of G.bullets) if (b.own === 'e' && segDist(b.x, b.y, x0, y0, P.x, P.y) < 0.5) { b.dead = true; sparks(b.x, b.y, 3); }
   for (const br of G.barrels) if (br.alive && segDist(br.x, br.y, x0, y0, P.x, P.y) < 0.6) barrelBoom(br, 0.1);
   if (tt(P.x + D.dx * 0.5, P.y + D.dy * 0.5) === T.GLASS) breakGlass(P.x + D.dx * 0.5, P.y + D.dy * 0.5);
   after(P.x, P.y, sAct('A'), CH.a.upSize, 0, CH.a.col, 0.16);
   beam(x0, y0, P.x, P.y, 0.5, [1, 1, 1, 1], [...CH.a.col, 0.8], 0.18, 0.6);
+  G.stopHeld = null;
   const head = hit && hit.nx * D.dx + hit.ny * D.dy < -0.7;   // a wall it only grazes, it slides along
   if ((k >= 1 || head) && tt(P.x, P.y) === T.TABLE) { for (let i = 0; i < 12 && solid(P.x, P.y); i++) { P.x += D.dx * 0.25; P.y += D.dy * 0.25; } if (solid(P.x, P.y)) pushOut(P); }   // landed on a table: carry on to the floor beyond
-  if (k >= 1 || head) { P.dash = null; P.vx *= 0.25; P.vy *= 0.25; if (head) { sparks(P.x, P.y, 6); shake(0.1); if (D.done < 1.2 && !D.hit.size) { P.meter = Math.min(100, P.meter + 9); burst(P.x, P.y - 1, 'TINK', 0.5, WHT, WHT, { tc: [0.1, 0.1, 0.1] }); SFX.clang(); } } throughBoss(D.dx, D.dy); P.inv = Math.max(P.inv, 0.3); }
+  if (k >= 1 || head) { P.dash = null; P.vx *= 0.25; P.vy *= 0.25; if (head) { sparks(P.x, P.y, 6); shake(0.1); if (D.done < 1.2 && !D.hit.size) { P.meter = Math.min(100, P.meter + 9); burst(P.x, P.y - 1, 'TINK', 0.5, WHT, WHT, { tc: [0.1, 0.1, 0.1] }); SFX.clang(); } } throughBoss(D.dx, D.dy); P.inv = Math.max(P.inv, 0.3); if (D.stops.n) hitstop(Math.min(0.18, 0.09 + 0.03 * (D.stops.n - 1))); }
 }
 // --- b
 function bShotgun() {
   if (P.cd > 0) return; P.cd = 0.55; const a = P.ang;
-  const mx = P.x + Math.cos(a) * 0.6, my = P.y + Math.sin(a) * 0.6;
-  const vol = G.vol = (G.vol || 0) + 1; for (let i = 0; i < 5; i++) { const s = a + (i - 2) * 0.16 + rnd(-0.05, 0.05), v = rnd(17, 21); bullet({ x: mx, y: my, vx: Math.cos(s) * v, vy: Math.sin(s) * v, own: 'p', life: rnd(0.38, 0.46), r: 0.18, kind: 'pellet', dmg: 1, cause: 'shot', slot: sAct('¥'), vol }); }
+  const mx = P.x + Math.cos(a) * 0.9, my = P.y + Math.sin(a) * 0.9;
+  const vol = G.vol = (G.vol || 0) + 1; for (let i = 0; i < 5; i++) { const s = a + (i - 2) * 0.21 + rnd(-0.05, 0.05), v = rnd(17, 21); bullet({ x: mx, y: my, vx: Math.cos(s) * v, vy: Math.sin(s) * v, own: 'p', life: rnd(0.38, 0.46), r: 0.18, kind: 'pellet', dmg: 1, cause: 'shot', slot: sAct('¥'), vol }); }
   P.vx -= Math.cos(a) * 3; P.vy -= Math.sin(a) * 3;
   SFX.hurl(); kickCam(a, 0.25); shake(0.15); noise(P.x, P.y, 8); slashFx(P.x, P.y, a, 1.3, CH.b.col, P.swingDir *= -1, 0.14);
 }
 function bPound(release) {
-  if ((P.cd > 0 && !release) || P.meter < 20) { if (release || P.cd <= 0) noMana(); return false; } P.cd = 0.8; P.meter -= 20; IN.struck = !release; const R_ = 3.4;
+  if ((P.cd > 0 && !release) || P.meter < 20) { if (release || P.cd <= 0) noMana(); return false; } P.cd = 0.8; P.meter -= 20; IN.struck = !release; const R_ = QUAKE_R;
   for (const e of G.enemies) {
     if (e.dead) continue;
     if (e.kind === 'boss') { if (bossNear(e, P.x, P.y, R_)) hitEnemy(e, 3, 'pound', 0, 0); continue; }
@@ -249,7 +251,7 @@ function bPound(release) {
   ring(P.x, P.y, R_, 0.4, [...CH.b.col, 1], 0.45); ring(P.x, P.y, R_ * 0.6, 0.25, [1, 1, 1, 1], 0.3);
   burst(P.x, P.y - 0.6, 'KRA-THOOM!', 1.25, CYN, WHT); debris(P.x, P.y, ['.', ',', "'", '`'], 18, G.L.P.c.FB, 8);
   SFX.pound(); shake(0.8); hitstop(0.08); punch(0.14); aberr(12); ripple(P.x, P.y, 0.035); noise(P.x, P.y, 16); flash(0.08, [1, 0.8, 0.5]);
-  speedLines(P.x, P.y, 22, CH.b.col, 4.2); stamp(P.x, P.y, 2.2, [0.06, 0.05, 0.05], 0.55); dyn(P.x, P.y, 9, CH.b.col, 1.4, 0.4);
+  speedLines(P.x, P.y, 22, CH.b.col, 4.2); stamp(P.x, P.y, 2.2, [0.06, 0.05, 0.05], 0.55); dyn(P.x, P.y, 9, CH.b.col, 0.9, 0.4);
   return true;
 }
 function bCrush() {
@@ -264,7 +266,7 @@ function bCrush() {
 function cThrow() {
   if (P.boom) { if (P.boom.out) { P.boom.out = false; P.boom.t = Math.max(P.boom.t, 0.3); SFX.ui(); } return; }
   if (P.cd > 0) return; P.cd = 0.12; const a = P.ang;
-  P.boom = { x: P.x + Math.cos(a) * 0.5, y: P.y + Math.sin(a) * 0.5, vx: Math.cos(a) * 18, vy: Math.sin(a) * 18, out: true, t: 0, spin: 0, r: 0.32, hit: new Map() };
+  P.boom = { x: P.x + Math.cos(a) * 0.5, y: P.y + Math.sin(a) * 0.5, vx: Math.cos(a) * 21, vy: Math.sin(a) * 21, out: true, t: 0, spin: 0, r: 0.32, hit: new Map() };
   SFX.throw(); kickCam(a, 0.1);
 }
 function boomUpdate(dt) {
@@ -277,7 +279,7 @@ function boomUpdate(dt) {
       if (t === T.GLASS) breakGlass(b.x, b.y);
       else if (solid(b.x, b.y)) { b.x = ox; b.y = oy; b.out = false; sparks(b.x, b.y, 5); SFX.clang(); break; }
     }
-    if (b.t > 0.5 || sp < 6) b.out = false;
+    if (b.t > 0.4 || sp < 6) b.out = false;
   } else {
     const dx = P.x - b.x, dy = P.y - b.y, d = Math.hypot(dx, dy) || 1, sp = Math.min(30, 16 + b.t * 16);
     b.vx = smooth(b.vx, dx / d * sp, 9, dt); b.vy = smooth(b.vy, dy / d * sp, 9, dt); b.x += b.vx * dt; b.y += b.vy * dt;
@@ -340,7 +342,7 @@ function killPlayer(cause) {
   if (!hazard && (P.inv > 0 || P.dash || P.bite)) return;
   if (!hazard && G.char === 'b' && P.upper && !['explode', 'shock', 'boss', 'slam'].includes(cause)) return;   // berserk shrugs off arrows and blades, not blasts
   P.alive = false; P.deadT = 0; G.deaths++; G.slowT = 0.7;
-  const named = { explode: G.blastBy || 'an explosion', pit: 'the abyss', shred: 'molten lava', shock: 'a shockwave', boss: 'the CAPS LORD', shot: G.L.boss ? 'a flying letter' : G.L.blind ? 'a crossbow bolt' : 'an arrow' };
+  const named = { explode: G.blastBy || 'an explosion', pit: 'the abyss', shred: 'molten lava', shock: 'a shockwave', boss: 'the CAPS LORD', shot: G.L.blind ? 'a crossbow bolt' : 'an arrow', glyph: 'a flying letter' };
   let who = named[cause];
   if (!who) { let best = null, bd = 4; for (const e of G.enemies) { if (e.dead || e.kind === 'boss') continue; const d = dist(e.x, e.y, P.x, P.y); if (d < bd) { bd = d; best = e; } } const nm = best ? EDEF[best.kind].name : 'a typo'; who = best ? (/^[aeiou]/.test(nm) ? 'an ' : 'a ') + nm : nm; }
   G.killer = who;
