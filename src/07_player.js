@@ -128,7 +128,7 @@ function shoveNova() {
   for (const b of G.bullets) if (b.own === 'e' && dist(P.x, P.y, b.x, b.y) < 3.2) { b.dead = true; sparks(b.x, b.y, 3); }
 }
 // a quake's score goes on the other side of the Barbarian from his shout (below him near the top edge)
-function quakeY() { const sh = G.shoutFx && G.shoutFx.t < G.shoutFx.life && G.fxs.includes(G.shoutFx) ? G.shoutFx : null; return (sh ? sh.y < P.y : shoutLow()) ? P.y + 2.4 : P.y - 2.4; }
+function quakeAt() { const sh = G.shoutFx && G.shoutFx.t < G.shoutFx.life && G.fxs.includes(G.shoutFx) ? G.shoutFx : null, x = P.x - Math.cos(P.ang) * 1.5; if (!sh || sh.y < P.y) return [x, P.y + 2.4]; return shoutLow() ? [P.x + (Math.cos(P.ang) > 0 ? -3.4 : 3.4), P.y] : [x, P.y - 2.4]; }   // KRA-THOOM takes the top
 // near the top edge (under the HUD strip) the shout goes below the hero
 function shoutLow() { const tpp = (G.cam.zoom || 60) * innerHeight / Math.max(1, R.H), camTop = G.cam.y - R.H / 2 / (G.cam.zoom || 60), hudT = (IN.touch ? (innerHeight > innerWidth ? 150 : 90) : 70) / tpp; return P.y - 3.7 < camTop + hudT; }
 function goLower(out) {

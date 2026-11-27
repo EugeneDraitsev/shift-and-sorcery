@@ -268,7 +268,7 @@ function addKill(e, cause) {
   if (cause === 'shred') { P.meter = 100; burst(P.x, P.y - 1.6, 'MANA FULL', 0.85, [1, 0.6, 0.2, 1], WHT, { life: 1.1 }); }   // feed the grinder, it feeds you
   const bonus = { door: 200, shred: 250, squish: 250, pit: 250, explode: 150, reflect: 300, crush: 100, dash: 100, chomp: 150, spit: 100, teamkill: 300, pound: 100, fire: 120, shatter: 200, zap: 120, arcane: 100, stone: 250 }[cause] || 0;
   const pts = Math.round((EDEF[e.kind].score + bonus) * (1 + (G.combo - 1) * 0.5));
-  G.score += pts; { const sid = G.strike && G.time - G.strike.t < 0.9 ? G.strike.id : -1, m = G.fxs.find(f => f.k === 'pop' && f.sum && ((sid >= 0 && f.sid === sid && f.t < 0.7) || (f.t < 0.15 && dist(f.x, f.y, e.x, e.y) < 7))); if (m) { m.sum += pts; m.n++; m.txt = '+' + m.sum + ' ×' + m.n; m.t = Math.min(m.t, 0.05); m.life = Math.max(m.life, m.t + 0.9); m.mt = G.time; if (G.strike && G.strike.id === m.sid && (G.strike.kind === 'blink' || G.strike.kind === 'pound')) { if (G.strike.kind === 'blink') { const a = P.ang + PI / 2, sd = Math.sin(a) > 0 ? -1 : 1; m.x = P.x + Math.cos(a) * 1.9 * sd; m.y = offHero(m.x, P.y + Math.sin(a) * 1.9 * sd - 0.5, m.hw || 1, 0.3); } else { m.x = P.x - Math.cos(P.ang) * 1.5; m.y = quakeY(); } m.y = unstack(m.x, m.y, m.hw || 1, m); } } else { const atHero = G.strike && G.strike.kind === 'pound' && sid === G.strike.id; popup(atHero ? P.x - Math.cos(P.ang) * 1.5 : e.x, atHero ? quakeY() : e.y - 0.7, '+' + pts); const f = G.fxs[G.fxs.length - 1]; f.sum = pts; f.n = 1; f.sid = sid; } }   // one popup per strike
+  G.score += pts; { const sid = G.strike && G.time - G.strike.t < 0.9 ? G.strike.id : -1, m = G.fxs.find(f => f.k === 'pop' && f.sum && ((sid >= 0 && f.sid === sid && f.t < 0.7) || (f.t < 0.15 && dist(f.x, f.y, e.x, e.y) < 7))); if (m) { m.sum += pts; m.n++; m.txt = '+' + m.sum + ' ×' + m.n; m.t = Math.min(m.t, 0.05); m.life = Math.max(m.life, m.t + 0.9); m.mt = G.time; if (G.strike && G.strike.id === m.sid && (G.strike.kind === 'blink' || G.strike.kind === 'pound')) { if (G.strike.kind === 'blink') { const a = P.ang + PI / 2, sd = Math.sin(a) > 0 ? -1 : 1; m.x = P.x + Math.cos(a) * 1.9 * sd; m.y = offHero(m.x, P.y + Math.sin(a) * 1.9 * sd - 0.5, m.hw || 1, 0.3); } else { [m.x, m.y] = quakeAt(); } m.y = unstack(m.x, m.y, m.hw || 1, m); m.x += UNX; } } else { const atHero = G.strike && G.strike.kind === 'pound' && sid === G.strike.id; const qa = atHero ? quakeAt() : null; popup(atHero ? qa[0] : e.x, atHero ? qa[1] : e.y - 0.7, '+' + pts); const f = G.fxs[G.fxs.length - 1]; f.sum = pts; f.n = 1; f.sid = sid; } }   // one popup per strike
   const spell = cause === 'fire' || cause === 'zap' || cause === 'arcane' || cause === 'stone' || cause === 'shatter' || cause === 'ice';
   P.meter = Math.min(100, P.meter + (cause === 'zap' ? (() => { const r = Math.max(0, Math.min(5 + Math.min(3, G.combo), 10 - (G.zapRef || 0))); G.zapRef = (G.zapRef || 0) + r; return r; })() : spell ? 10 + Math.min(8, G.combo * 2) : cause === 'crush' ? 6 : 12 + Math.min(10, G.combo * 2)));   // steel refills the mana best; trampling and words less
   if (G.combo >= 2) SFX.combo(G.combo);
@@ -486,12 +486,17 @@ function bossDie(b) {
   SFX.boom(); flash(0.6, [1, 1, 1]); shake(1); G.score += 5000; popup(b.x, b.y - 2, '+5000'); G.slowT = 2.0; hitstop(0.25); G.inv = 0.38; figBurst(b.x, b.y - 4.6, 'DELETED', 0.34, [1, 1, 0.8], [1, 0.2, 0.2], 2.6, 3); speedLines(b.x, b.y, 40, [1, 0.9, 0.6], 9);
   if (P.upper) goLower(false);
 }
+function bossWordY(b, up) { const zz = G.cam.zoom || 60, tpp = zz * innerHeight / Math.max(1, R.H), camTop = G.cam.y - R.H / 2 / zz; return up - 1 < camTop + (IN.touch ? 90 : 120) / tpp || (P.alive && P.y < b.y - b.h / 2) ? b.y + b.h / 2 + 2.2 : up; }
 function bossUpdate(b, dt) {
   b.t += dt; b.flash = Math.max(0, b.flash - dt * 4);
   if (b.state === 'intro') {
     b.z = Math.max(0, 9 - b.t * 9);
-    if (b.z <= 0 && !b.landed) { b.landed = true; shake(0.85); SFX.pound(); ring(b.x, b.y, 6, 0.5, RED4, 0.6); figBurst(b.x, IN.touch ? b.y + 3.4 : b.y - 3.6, 'CAPS LORD', IN.touch && innerHeight > innerWidth ? 0.16 : 0.22, [1, 0.9, 0.5], [1, 0.2, 0.2], 1.6); hitstop(0.08); debris(b.x, b.y, ['A', 'B', 'C', 'Q', 'W', 'E'], 10, G.L.P.c.Ink, 8); }
-    if (b.t > 2.4) { b.state = 'fight'; b.t = 0; }
+    if (b.z <= 0 && !b.landed) { b.landed = true; shake(0.85); SFX.pound(); ring(b.x, b.y, 6, 0.5, RED4, 0.6); figBurst(b.x, IN.touch ? b.y + 3.4 : bossWordY(b, b.y - 3.6), 'CAPS LORD', IN.touch && innerHeight > innerWidth ? 0.16 : 0.22, [1, 0.9, 0.5], [1, 0.2, 0.2], 1.6); hitstop(0.08); debris(b.x, b.y, ['A', 'B', 'C', 'Q', 'W', 'E'], 10, G.L.P.c.Ink, 8); }
+    if (b.landed && P.alive && bossBody(b, P.x, P.y, P.r + 0.1)) {   // landed, he is solid: you are shoved out, never killed by walking into him before the fight
+      const ax = P.x - b.x, ay = (P.y - b.y) || 0.01, l = Math.hypot(ax / (b.w / 2 + P.r + 0.3), ay / (b.h / 2 + P.r + 0.3)) || 1, nx = b.x + ax / l, ny = b.y + ay / l;
+      if (!solid(nx, ny)) { P.x = nx; P.y = ny; } P.vx = P.vy = 0; P.inv = Math.max(P.inv, 0.5);
+    }
+    if (b.t > 2.4) { b.state = 'fight'; b.t = 0; if (bossBody(b, P.x, P.y, P.r + 0.3)) P.inv = Math.max(P.inv, 0.6); }
     return;
   }
   if (b.state === 'dying') {
@@ -505,7 +510,7 @@ function bossUpdate(b, dt) {
     G.capsOn = !G.capsOn; b.capsT = G.capsOn ? (b.phase === 2 ? 5.5 : 6.5) : (b.phase === 2 ? 5 : 7);
     SFX.caps(G.capsOn); if (!G.capsOn) banner('caps lock: off', YEL); flash(0.25, G.capsOn ? [0.2, 1, 0.5] : [1, 1, 1]); shake(0.3);   // ON is said by the caps line under the bar
   }
-  if (b.phase === 1 && b.hp <= b.maxhp / 2) { b.phase = 2; later(1.3, () => banner('checkpoint', RED4, 1.4)); G.ck = { lvl: G.lvl }; b.atk = null; b.atkT = 0.9; hitstop(0.2); shake(0.9); punch(0.18); G.inv = 0.38; SFX.pound(); SFX.caps(true); ring(b.x, b.y, 9, 0.5, RED4, 0.6); speedLines(b.x, b.y, 30, [1, 0.3, 0.3], 7); figBurst(b.x, b.y - 4.2 - 1 < G.cam.y - R.H / 2 / (G.cam.zoom || 60) + (IN.touch ? 90 : 120) / ((G.cam.zoom || 60) * innerHeight / Math.max(1, R.H)) ? b.y + b.h / 2 + 2.2 : b.y - 4.2, 'ALL CAPS', 0.26, [1, 0.9, 0.5], [1, 0.2, 0.2], 1.4); for (const bl of G.bullets) if (bl.own === 'e') bl.dead = true; }   // phase 2 lands like a new act
+  if (b.phase === 1 && b.hp <= b.maxhp / 2) { b.phase = 2; later(1.3, () => banner('checkpoint', RED4, 1.4)); G.ck = { lvl: G.lvl }; b.atk = null; b.atkT = 0.9; hitstop(0.2); shake(0.9); punch(0.18); G.inv = 0.38; SFX.pound(); SFX.caps(true); ring(b.x, b.y, 9, 0.5, RED4, 0.6); speedLines(b.x, b.y, 30, [1, 0.3, 0.3], 7); figBurst(b.x, bossWordY(b, b.y - 4.2), 'ALL CAPS', 0.26, [1, 0.9, 0.5], [1, 0.2, 0.2], 1.4); for (const bl of G.bullets) if (bl.own === 'e') bl.dead = true; }   // phase 2 lands like a new act
   if (!b.atk) {
     b.atkT -= dt;
     if (b.phase === 2 && P.alive) { const dx = P.x - b.x, dy = P.y - b.y, d = Math.hypot(dx, dy) || 1; b.x = clamp(b.x + dx / d * 1.3 * dt, 3, WD.w - 3); b.y = clamp(b.y + dy / d * 1.3 * dt, 3, WD.h - 3); }

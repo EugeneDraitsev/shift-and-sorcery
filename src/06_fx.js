@@ -86,12 +86,19 @@ const YEL = [1, 0.82, 0.3, 1], WHT = [1, 1, 1, 1], RED4 = [1, 0.25, 0.3, 1], CYN
 const heroR = () => P.upper && G.char === 'b' ? 1.7 : 0.9;
 function offHero(x, y, hw, hh) { if (!P.alive) return y; const r = heroR(); if (Math.abs(x - P.x) < hw + r && Math.abs(y - P.y) < hh + r) y = P.y - r - hh - 0.25; return y; }
 const bigOf = f => f && f.k === 'pop' ? Math.min(1.6, 1 + 0.15 * ((f.n || 1) - 1)) : 1;
+let UNX = 0;   // the sideways step unstack() took, for the caller to add to x
 function unstack(x, y, hw = 1.1, self = null) {
-  const sb = bigOf(self), r = heroR();
-  const clash = yy => G.fxs.some(f => f !== self && ((((f.k === 'burst' && f.t < 0.5) || (f.k === 'pop' && f.t < f.life)) && Math.abs(f.x - x) < (f.hw || 1.1) * bigOf(f) + hw * sb && Math.abs((f.k === 'pop' && !f.nd ? f.y - f.t / f.life * 1.2 : f.y) - yy) < 0.35 * (bigOf(f) + sb)) || (f.k === 'fig' && f.t < f.life - 0.15 && Math.abs(f.x - x) < ([...f.txt].length * 6 - 1) * f.cell * 0.4 + hw && Math.abs(f.y - yy) < f.cell * 3.6 + 0.35)));   // big words count too
-  const onHero = yy => P.alive && Math.abs(x - P.x) < hw + r && Math.abs(yy - P.y) < 0.3 + r;
+  const sb = bigOf(self), r = heroR(); UNX = 0;
+  const hits = (xx, yy, f) => f !== self && ((((f.k === 'burst' && f.t < 0.5) || (f.k === 'pop' && f.t < f.life)) && Math.abs(f.x - xx) < (f.hw || 1.1) * bigOf(f) + hw * sb && Math.abs((f.k === 'pop' && !f.nd ? f.y - f.t / f.life * 1.2 : f.y) - yy) < 0.35 * (bigOf(f) + sb)) || (f.k === 'fig' && f.t < f.life - 0.15 && Math.abs(f.x - xx) < ([...f.txt].length * 6 - 1) * f.cell * 0.4 + hw && Math.abs(f.y - yy) < f.cell * 3.6 + 0.35));   // big words count too
+  const clash = yy => G.fxs.some(f => hits(x, yy, f)), onHero = (xx, yy) => P.alive && Math.abs(xx - P.x) < hw + r && Math.abs(yy - P.y) < 0.3 + r;
   const y0 = y; for (let k = 0; k < 4 && clash(y); k++) y -= 0.8;
-  if (clash(y)) { let yd = y0; for (let k = 0; k < 4 && (clash(yd) || onHero(yd)); k++) yd += 0.8; if (!clash(yd) && !onHero(yd)) y = yd; }   // no room above: try below
+  if (clash(y)) { let yd = y0; for (let k = 0; k < 4 && (clash(yd) || onHero(x, yd)); k++) yd += 0.8; if (!clash(yd) && !onHero(x, yd)) y = yd; }   // no room above: try below
+  if (clash(y)) {   // the column is full: step sideways, else the oldest words there make way for the newest
+    y = y0; const d = hw * sb + 1.2;
+    for (const s of [-1, 1]) if (!UNX && !onHero(x + s * d, y0) && !G.fxs.some(f => hits(x + s * d, y0, f))) UNX = s * d;
+    if (!UNX) for (const f of G.fxs) if ((f.k === 'burst' || f.k === 'pop') && hits(x, y0, f)) f.life = Math.min(f.life, f.t + 0.1);
+    x += UNX;
+  }
   const tpp = (G.cam.zoom || 60) * innerHeight / Math.max(1, R.H), camTop = G.cam.y - R.H / 2 / (G.cam.zoom || 60);
   const top = IN.touch ? camTop + (innerHeight > innerWidth ? 150 : 90) / tpp : G.msgT > 0 ? camTop + 110 / tpp : -1e9;
   if (y < top) { y = top; for (let k = 0; k < 5 && clash(y); k++) y += 0.8; const r = heroR(); if (P.alive && Math.abs(x - P.x) < hw + r && Math.abs(y - P.y) < 0.5 + r) { y = P.y + r + 0.75; for (let k = 0; k < 5 && clash(y); k++) y += 0.8; } }   // pinned under the HUD strip (or the banner), later ones stack downward; never onto the hero
@@ -99,7 +106,7 @@ function unstack(x, y, hw = 1.1, self = null) {
 }
 function burst(x, y, txt, size = 1, c1 = YEL, c2 = WHT, o = {}) {
   const hw = (txt.length + 2) * 0.22 * Math.max(size * 0.72, minText(14)) + 0.3, hh = 0.45 * size;
-  y = unstack(x, offHero(x, y, hw, hh), hw); const tc = o.tc && lumOf(o.tc) > 0.3 ? o.tc : c1;
+  y = unstack(x, offHero(x, y, hw, hh), hw); x += UNX; const tc = o.tc && lumOf(o.tc) > 0.3 ? o.tc : c1;
   G.fxs.push({ k: 'burst', hw, hh, x: x + rnd(-0.25, 0.25), y: y + rnd(-0.12, 0.12), t: 0, life: o.life || 0.85, txt, size, rot: rnd(-0.12, 0.12), c1: tc, c2, seed: Math.random(), dy: o.dy === undefined ? 0.7 : o.dy, deco: o.star !== false });
 }
 function figBurst(x, y, txt, cell = 0.26, cA = YEL, cB = RED4, life = 1.1, depth = 2) { G.fxs.push({ k: 'fig', x, y, txt, cell, cA, cB, t: 0, life, depth }); }
@@ -107,7 +114,7 @@ function ring(x, y, r1, th, col, life = 0.4, o = {}) { G.fxs.push({ k: 'ring', x
 // a let-go that does nothing says so, quietly
 function newStrike(kind) { G.strike = { id: (G.strike ? G.strike.id : 0) + 1, t: G.time, kind }; G.zapRef = 0; }
 function standDown() { ring(P.x, P.y, 1.2, 0.1, [0.6, 0.6, 0.7, 1], 0.25, { chars: ['·'] }); SFX.tick(); P.quiet = 1; }
-function popup(x, y, txt, col = [1, 0.85, 0.35]) { const hw = txt.length * 0.13 * Math.max(0.55, minText(12)) / 0.55 + 0.2; y = unstack(x, offHero(x, y, hw, 0.3), hw); G.fxs.push({ k: 'pop', hw, hh: 0.3, x, y, t: 0, life: 0.9, txt, col }); }   // never on top of the hero
+function popup(x, y, txt, col = [1, 0.85, 0.35]) { const hw = txt.length * 0.13 * Math.max(0.55, minText(12)) / 0.55 + 0.2; y = unstack(x, offHero(x, y, hw, 0.3), hw); x += UNX; G.fxs.push({ k: 'pop', hw, hh: 0.3, x, y, t: 0, life: 0.9, txt, col }); }   // never on top of the hero
 function bubble(e, txt, col = WHT, life = 0.9) { G.fxs.push({ k: 'bub', e, x: e.x, y: e.y, t: 0, life, txt, col }); }
 function slashFx(x, y, ang, r, col, dir, life = 0.17) { G.fxs.push({ k: 'slash', x, y, ang, r, col, dir, t: 0, life }); }
 function beam(x, y, x2, y2, w, c1, c2, life = 0.08, add = 1, style = 'line') { G.fxs.push({ k: 'beam', x, y, x2, y2, w, c1, c2, t: 0, life, add, style, seed: Math.random() }); }
