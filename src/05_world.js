@@ -50,7 +50,7 @@ function refreshMap() {
 const tt = (x, y) => { x = Math.floor(x); y = Math.floor(y); return (x < 0 || y < 0 || x >= WD.w || y >= WD.h) ? T.VOID : WD.t[y * WD.w + x]; };
 function setT(x, y, t) { x = Math.floor(x); y = Math.floor(y); if (x < 0 || y < 0 || x >= WD.w || y >= WD.h) return; WD.t[y * WD.w + x] = t; refreshMap(); G.flowDirty = true; }
 function tileSh(x, y) { const d = Math.hypot(Math.floor(x) + 0.5 - WAVE.x, Math.floor(y) + 0.5 - WAVE.y); return d < WAVE.r ? WAVE.state : WAVE.prev; }
-function startWave(x, y, state) { WAVE.prev = WAVE.r < 999 ? WAVE.state : WAVE.prev; if (WAVE.r >= 999) WAVE.prev = WAVE.state; WAVE.x = x; WAVE.y = y; WAVE.r = 0; WAVE.state = state; WAVE.boost = 1; }
+function startWave(x, y, state) { if (WAVE.r >= 999) WAVE.prev = WAVE.state;   /* a wave cut short keeps the far tiles' state: they never flip at once (no strobe sight) */ WAVE.x = x; WAVE.y = y; WAVE.r = 0; WAVE.state = state; WAVE.boost = 1; }
 function waveUpdate(dt) { if (WAVE.r < 999) { WAVE.r += WAVE.speed * (WAVE.boost || 1) * dt; if (WAVE.r > 150) { WAVE.r = 999; WAVE.prev = WAVE.state; } } }
 function solidT(t, x, y) {
   if (t === T.TABLE) return !G.vault;   // the Assassin's blink vaults furniture

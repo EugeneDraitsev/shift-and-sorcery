@@ -28,7 +28,8 @@ function incCan() { return G.char === 'c' && G.state === 'play' && P.alive && !G
 function incOpen() {
   if (G.inc || !incCan()) return false;
   const s = selSpell(), dry = P.meter < s.cost;   // no mana for the picked word: she still goes CAPITAL (wards, wraiths), but nothing is written
-  G.inc = { t: 0, k: bookNow().indexOf(s), li: dry ? 0 : 1, lt: 0, done: null, poor: dry ? s : null, max: dry ? 99 : CHARGE_MAX, wt: -1, dry, re: IN.shift && (G.castAt || -9) > IN.shAt };
+  if (dry && G.L.mech === 'WRAITHS' && P.meter < 18) { if (lim('drysight', 400)) noMana(); return false; }   // among wraiths an empty pen is no free sight: CAPITAL needs what a needs
+  G.inc = { t: 0, k: bookNow().indexOf(s), li: dry ? 0 : 1, lt: 0, done: null, poor: dry ? s : null, max: dry ? 99 : CHARGE_MAX, wt: -1, dry, re: IN.shift && (G.castAt || -9) > IN.shAt, aimless: G.time - (G.aimClose || -9) < 0.4 ? (G.aimCarry || 0) : 0 };   // a pen re-opened at once keeps its aimless clock: no free slow-motion by pulsing
   if (G.inc.re) { G.inc.idle = 're'; G.inc.max = 99; } else G.linger = 0;   // a fresh pen never replays the last cast's slow-motion   // a pen a held ⇧ re-opened after a cast: letting go of it is quiet (a click casts, as with a and b)   // the first letter is on the page at once
   SFX.inhale(); punch(-0.05); aberr(5); P.pop = 0.6;
   if (!dry) { SFX.type(1); chargeLetter(s, 1); } else { SFX.tick(); noMana(); }
@@ -84,8 +85,8 @@ function spellHit(x, y, exact) {
 const chargeSpell = () => { if (!G.inc) return null; const s = selSpell(); return s && P.meter >= s.cost ? s : null; };
 const chargeWriting = () => { const I = G.inc; if (!I) return ''; const s = selSpell(); return s && !I.poor ? s.w.slice(0, I.li) : ''; };
 function incClose(cast) {
-  G.inc = null;
-  if (P.upper && !G.capsOn) { G.linger = cast ? (G.L.mech === 'WRAITHS' ? 1.5 : AFTERCAST) : 0; G.sight = !cast && G.L.mech === 'WRAITHS' ? 0.6 : 0; }   // after a spell she stays CAPITAL (and slowed) while it lands; a pen put down among wraiths keeps her CAPITAL sight a moment, without the slow-motion
+  const was = G.inc; G.aimCarry = was ? was.aimless || 0 : 0; G.aimClose = G.time; G.inc = null;
+  if (P.upper && !G.capsOn) { G.linger = cast ? (G.L.mech === 'WRAITHS' ? 1.5 : AFTERCAST) : 0; G.sight = !cast && G.L.mech === 'WRAITHS' && was && !was.dry ? 0.6 : 0; }   // after a spell she stays CAPITAL (and slowed) while it lands; a pen put down among wraiths keeps her CAPITAL sight a moment, without the slow-motion
 }
 function incCancel() { if (!G.inc) return; const paid = !!G.inc.done && G.inc.t > 0.6; incClose(false); SFX.fizzle(); if (paid) P.meter = Math.max(0, P.meter - 5); P.upCd = 0.6; }   // putting the pen down costs a little once a word is written
 function fizzle(txt) { const atAim = txt === 'no target'; burst(atAim ? IN.wx : P.x, atAim ? IN.wy - 1 : P.y - 1.8, txt, atAim ? 0.8 : 0.55, atAim ? [1, 0.45, 0.4, 1] : [0.7, 0.7, 0.8, 1], WHT, { dy: 0.4 }); if (atAim) G.fxs[G.fxs.length - 1].t = 0.1; SFX.fizzle(); }

@@ -233,7 +233,7 @@ function playerLit() {
 function gameUpdate(rdt) {
   if (G.hitstop > 0) { G.hitstop -= rdt; P.upCd -= rdt; P.cd -= rdt; G.hsF = G.hsF || IN.fireP; G.hsR = G.hsR || IN.rollP; return; }   // the ⇧ cooldown keeps running through a freeze, and a click or roll pressed in it is kept for the first frame after
   if (G.hsF) { IN.fireP = true; G.hsF = false; } if (G.hsR) { IN.rollP = true; G.hsR = false; }
-  G.lt += G.inc && !G.inc.dry && !G.inc.idle ? rdt * 0.15 : rdt;   // the clock follows the world: the Conjurer's held pen barely counts
+  G.lt += G.inc && !G.inc.dry && !G.inc.idle && !(G.inc.aimless > 0) ? rdt * 0.15 : rdt;   // the clock follows the world: the Conjurer's held pen barely counts
   let ts = 1, ps = 1;
   if (P.alive && P.upper && G.char === 'a' && !G.capsOn) { ts = 0.3; ps = 0.92; }   // CAPS LOCK's forced capitals get no slow-motion
   else if (P.alive && P.upper && G.char === 'c' && !G.capsOn && (G.linger > 0 || (G.inc && !G.inc.dry && !G.inc.idle))) { ts = 0.6; ps = 0.92; }   // slow-motion only while a word is in hand or landing: a dry, idle or cancelled pen gets none

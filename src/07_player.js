@@ -96,7 +96,7 @@ function shiftTry(pressed) {
   if (!P.alive || G.capsOn || G.state !== 'play') { IN.fresh = false; return; }
   if (P.upCd > 0 && (!P.upper || G.char === 'c')) return;
   IN.fresh = false;
-  if (G.char === 'c') { if (!P.upper) goUpper(); incOpen(); }
+  if (G.char === 'c') { if (G.L.mech === 'WRAITHS' && P.meter < 18 && P.meter < selSpell().cost) { if (pressed) noMana(); return; } if (!P.upper) goUpper(); incOpen(); }   // among wraiths an empty pen is no free sight
   else if (!P.upper) { if (P.meter < upMin() && G.freeCaps <= 0) { if (pressed) noMana(); return; } goUpper(); }
 }
 // ⇧ came up: let go = unleash. a blinks through the aim, b slams the ground, c casts the word on the page.
@@ -215,11 +215,11 @@ function reflect(b, a) {
 // how far a blink toward angle a goes: the aim (2.5-7 tiles), and beyond the blast of any live keg on the line
 function blinkLen(a) {
   let L = clamp(Math.hypot(IN.wx - P.x, IN.wy - P.y) + 0.8, 2.5, 7);
-  for (const b of G.barrels) { if (!b.alive) continue; const dk = (b.x - P.x) * Math.cos(a) + (b.y - P.y) * Math.sin(a); if (dk > 0 && dk < L && segDist(b.x, b.y, P.x, P.y, P.x + Math.cos(a) * L, P.y + Math.sin(a) * L) < 0.9) L = Math.max(L, Math.min(9.5, dk + 2.9)); }
+  for (const b of G.barrels) { if (!b.alive) continue; const dk = (b.x - P.x) * Math.cos(a) + (b.y - P.y) * Math.sin(a); if (dk > 0 && dk < L && segDist(b.x, b.y, P.x, P.y, P.x + Math.cos(a) * L, P.y + Math.sin(a) * L) < 0.9) L = Math.max(L, Math.min(10, dk + 2.9)); }
   return L;
 }
 // nobody threatens her: no foe within 6, no archer or lantern in sight within 12, no arrow within 5 (CAPITAL then costs a third)
-const alone = () => !G.L.boss && !G.enemies.some(e => foeLive(e) && (dist(e.x, e.y, P.x, P.y) < 6 || ((e.kind === 'gunner' || e.kind === 'watch') && dist(e.x, e.y, P.x, P.y) < 12 && los(e.x, e.y, P.x, P.y)))) && !G.bullets.some(o => o.own === 'e' && !o.dead && dist(o.x, o.y, P.x, P.y) < 5);
+const alone = () => !G.L.boss && !G.enemies.some(e => (e.kind === 'ghost' && !e.dead && !e.gone && dist(e.x, e.y, P.x, P.y) < 6) || foeLive(e) && (dist(e.x, e.y, P.x, P.y) < 6 || ((e.kind === 'gunner' || e.kind === 'watch') && dist(e.x, e.y, P.x, P.y) < 12 && los(e.x, e.y, P.x, P.y)))) && !G.bullets.some(o => o.own === 'e' && !o.dead && dist(o.x, o.y, P.x, P.y) < 5);
 function aDash(release) {
   if ((P.cd > 0 && !release) || P.dash || P.meter < 12) { if (P.meter < 12 && !P.dash) noMana(); return false; }
   P.meter -= 12; P.cd = 0.12; IN.struck = !release; newStrike('blink'); P.blinkGap = G.time - (P.blinkAt || -9); P.blinkAt = G.time;
@@ -257,7 +257,7 @@ function bShotgun() {
   SFX.hurl(); kickCam(a, 0.28); shake(0.18); noise(P.x, P.y, 8); slashFx(P.x, P.y, a, 1.35, CH.b.col, P.swingDir *= -1, 0.15);
 }
 function bPound(release) {
-  if ((P.cd > 0 && !release) || P.meter < 20) { if (release || P.cd <= 0) noMana(); return false; } P.cd = 0.8; P.meter -= 20; IN.struck = !release; newStrike('pound'); G.reveal = { x: P.x, y: P.y, t: G.time + 1.5 }; const R_ = QUAKE_R;
+  if ((P.cd > 0 && !release) || P.meter < 20) { if (release || P.cd <= 0) noMana(); return false; } P.cd = 0.8; P.meter -= 20; IN.struck = !release; newStrike('pound'); G.strike.tap = !!release && G.time - IN.shAt < 0.2; G.reveal = { x: P.x, y: P.y, t: G.time + 1.5 }; const R_ = QUAKE_R;
   for (const e of G.enemies) {
     if (e.dead) continue;
     if (e.kind === 'boss') { if (bossNear(e, P.x, P.y, R_)) hitEnemy(e, 3, 'pound', 0, 0); continue; }
