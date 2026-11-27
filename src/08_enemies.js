@@ -264,7 +264,7 @@ function corpseUpdate(e, dt) {
   if (e.pool && e.deadT < 1.6 && lim('pool' + e.id, 100)) stamp(e.x, e.y, 0.22 + e.deadT * 0.3, blood(), 0.22);
 }
 function addKill(e, cause) {
-  G.kills++; if (G.comboT <= 0) G.chainBase = G.comboFloor || 0; G.combo = G.comboT > 0 ? G.combo + 1 : (G.comboFloor || 0) + 1; G.comboFloor = 0; G.comboT = 2.8; G.maxCombo = Math.max(G.maxCombo, G.combo);
+  G.kills++; if (G.comboT <= 0) G.chainBase = G.comboFloor || 0; G.combo = G.comboT > 0 ? G.combo + 1 : (G.comboFloor || 0) + 1; G.comboFloor = 0; G.comboT = G.L.comboWin || 2.8;   // wide chapters (VIII's chasms, IX's hidden wraiths) give the chain longer to breathe G.maxCombo = Math.max(G.maxCombo, G.combo);
   if (cause === 'shred') { P.meter = 100; burst(P.x, P.y - 1.6, 'MANA FULL', 0.85, [1, 0.6, 0.2, 1], WHT, { life: 1.1 }); }   // feed the grinder, it feeds you
   const bonus = { door: 200, shred: 250, squish: 250, pit: 250, explode: 150, reflect: 300, crush: 100, dash: 100, chomp: 150, spit: 100, teamkill: 300, pound: 100, fire: 120, shatter: 200, zap: 120, arcane: 100, stone: 250 }[cause] || 0;
   const pts = Math.round((EDEF[e.kind].score + bonus) * (1 + (G.combo - 1) * 0.5));

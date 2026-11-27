@@ -44,7 +44,7 @@ function playerUpdate(rdt) {
   if (IN.mvx || IN.mvy) { ix = IN.mvx; iy = IN.mvy; }   // the touch stick is analog
   let il = Math.hypot(ix, iy); if (il > 1) { ix /= il; iy /= il; il = 1; }
   if (IN.rollP && P.rollCd <= 0 && !P.dash && !P.bite) {
-    P.roll = 0.24; P.rollCd = 0.5; const a = il > 0.1 ? Math.atan2(iy, ix) : P.ang; P.rdx = Math.cos(a); P.rdy = Math.sin(a); P.inv = Math.max(P.inv, 0.27); SFX.roll(); dust(P.x, P.y, 5);
+    P.roll = 0.24; P.rollCd = 0.5; const a = il > 0.1 ? Math.atan2(iy, ix) : P.ang; P.rdx = Math.cos(a); P.rdy = Math.sin(a); P.inv = Math.max(P.inv, G.shocks.length ? 0.34 : 0.27); SFX.roll(); dust(P.x, P.y, 5);
     after(P.x, P.y, sAct(P.upper ? G.char.toUpperCase() : G.char), lerp(2.3, ch.upSize, P.up), 0, ch.col, 0.22);
   }
   P.r = (G.char === 'b' && P.upper) ? 0.62 : ch.r;
