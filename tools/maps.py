@@ -142,7 +142,7 @@ L.append(m)
 # 8 — TECTONIC SHIFT: crumbling floor + pits + heavies
 m = M(54, 26); m.box(0, 0, 53, 25)
 m.fill(1, 11, 52, 14, '_')
-m.fill(9, 11, 10, 14, ','); m.fill(26, 11, 27, 14, ','); m.fill(43, 11, 44, 14, ','); m.fill(35, 11, 36, 14, '.')
+m.fill(9, 11, 10, 14, ','); m.fill(26, 11, 28, 14, ','); m.fill(42, 11, 44, 14, ','); m.fill(35, 11, 36, 14, '.')   # the two far crack bridges are 3 wide: berserk B is big
 for r in [(15, 4, 20, 7), (33, 3, 38, 6), (9, 18, 13, 21), (30, 18, 36, 21), (45, 17, 49, 20), (20, 20, 24, 23)]:
     m.fill(*r, ',')
 for x in range(6, 50, 8):
