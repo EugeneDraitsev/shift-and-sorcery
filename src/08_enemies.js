@@ -494,10 +494,10 @@ function bossUpdate(b, dt) {
     b.z = Math.max(0, 9 - b.t * 9);
     if (b.z <= 0 && !b.landed) { b.landed = true; shake(0.85); SFX.pound(); ring(b.x, b.y, 6, 0.5, RED4, 0.6); figBurst(b.x, IN.touch ? b.y + 3.4 : bossWordY(b, b.y - 3.6), 'CAPS LORD', IN.touch && innerHeight > innerWidth ? 0.16 : 0.22, [1, 0.9, 0.5], [1, 0.2, 0.2], 1.6); hitstop(0.08); debris(b.x, b.y, ['A', 'B', 'C', 'Q', 'W', 'E'], 10, G.L.P.c.Ink, 8); }
     if (b.landed && P.alive && bossBody(b, P.x, P.y, P.r + 0.1)) {   // landed, he is solid: you are shoved out, never killed by walking into him before the fight
-      const ax = P.x - b.x, ay = (P.y - b.y) || 0.01, l = Math.hypot(ax / (b.w / 2 + P.r + 0.3), ay / (b.h / 2 + P.r + 0.3)) || 1, nx = b.x + ax / l, ny = b.y + ay / l;
+      const ax = P.x - b.x, ay = (P.y - b.y) || 0.01, l = Math.hypot(ax / (b.w / 2 + P.r + 0.4), ay / Math.max(b.h / 2 + P.r + 0.4, 3.2)) || 1, nx = b.x + ax / l, ny = b.y + ay / l;
       if (!solid(nx, ny)) { P.x = nx; P.y = ny; } P.vx = P.vy = 0; P.inv = Math.max(P.inv, 0.5);
     }
-    if (b.t > 2.4) { b.state = 'fight'; b.t = 0; if (bossBody(b, P.x, P.y, P.r + 0.3)) { P.inv = Math.max(P.inv, 0.6); b.flash = 0.3; burst(P.x, P.y - 1.2, 'MOVE!', 0.8, RED4, WHT); } }   // from now on his touch kills: say so
+    if (b.t > 2.4) { b.state = 'fight'; b.t = 0; if (bossBody(b, P.x, P.y, P.r + 0.3)) { const ax = P.x - b.x, ay = (P.y - b.y) || 0.01, l = Math.hypot(ax / (b.w / 2 + P.r + 0.6), ay / Math.max(b.h / 2 + P.r + 0.6, 3.3)) || 1, nx = b.x + ax / l, ny = b.y + ay / l; if (!solid(nx, ny)) { P.x = nx; P.y = ny; } P.vx = P.vy = 0; P.inv = Math.max(P.inv, 0.6); b.flash = 0.3; burst(P.x, P.y + Math.sign(P.y - b.y || 1) * 1.8, 'MOVE!', 1.3, WHT, RED4, { tc: WHT }); } }   // from now on his touch kills: say so
     return;
   }
   if (b.state === 'dying') {
