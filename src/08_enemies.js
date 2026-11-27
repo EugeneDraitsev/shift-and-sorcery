@@ -483,8 +483,7 @@ function bossHit(b, dmg, cause) {
 }
 function bossDie(b) {
   b.state = 'dying'; b.t = 0; b.atk = null; G.capsOn = false; G.slowT = 1.2; G.shocks = []; G.inc = null; P.inv = Math.max(P.inv, 9);   // the fight is won: nothing may kill you now
-  for (const e of G.enemies) if (!e.dead && e !== b) killEnemy(e, 'arcane', 0, 0, 0);
-  G.combo = G.comboT = G.comboFloor = 0;   // the victory sweep is not a chain
+  { const mc = G.maxCombo; G.combo = G.comboT = G.comboFloor = 0; for (const e of G.enemies) if (!e.dead && e !== b) killEnemy(e, 'arcane', 0, 0, 0); G.combo = G.comboT = G.comboFloor = 0; G.maxCombo = mc; }   // the victory sweep is not a chain
   for (const bl of G.bullets) bl.dead = true;
   SFX.boom(); flash(0.6, [1, 1, 1]); shake(1); G.score += 5000; popup(b.x, b.y - 2, '+5000'); G.slowT = 2.0; hitstop(0.25); G.inv = 0.38; figBurst(b.x, b.y - 4.6, 'DELETED', 0.34, [1, 1, 0.8], [1, 0.2, 0.2], 2.6, 3); speedLines(b.x, b.y, 40, [1, 0.9, 0.6], 9);
   if (P.upper) goLower(false);
