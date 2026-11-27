@@ -73,7 +73,8 @@ window.BOT = (() => {
     if (on) { IN.sk.add('ShiftLeft'); IN.shift = true; IN.fresh = G.char === 'c'; } else { IN.sk.clear(); IN.shift = false; IN.fresh = false; if (G.inc) S.incCast(); }
   }
   function moveTo(x, y) {
-    const dx = x - P.x, dy = y - P.y, l = Math.hypot(dx, dy) || 1, ux = dx / l, uy = dy / l;
+    const dx = x - P.x, dy = y - P.y, l = Math.hypot(dx, dy) || 1; let ux = dx / l, uy = dy / l;
+    if (B.mv && B.t - B.mv[2] < 0.25 && ux * B.mv[0] + uy * B.mv[1] < -0.5) { ux = B.mv[0]; uy = B.mv[1]; } else if (!B.mv || ux * B.mv[0] + uy * B.mv[1] < 0.9) B.mv = [ux, uy, B.t];   // no dithering back and forth
     { const t = tt(P.x + ux * 0.9, P.y + uy * 0.9); if (t === T.PIT || t === T.SHRED) { clearIn(); return; } }   // never walk into a hole
     if (IN.mvx !== undefined && newApi()) { IN.mvx = ux; IN.mvy = uy; IN.u = IN.d = IN.l = IN.r = false; return; }
     IN.r = ux > 0.38; IN.l = ux < -0.38; IN.d = uy > 0.38; IN.u = uy < -0.38;
