@@ -465,7 +465,7 @@ function delayedUpdate(dt) { if (!G.delayed.length) return; const run = []; for 
 // --- boss: CAPS LOCK
 function bossInit(x, y) {
   const b = spawnEnemy('boss', x, y);
-  Object.assign(b, { hp: 64, maxhp: 64, w: 4.4, h: 3.8, z: 9, state: 'intro', t: 0, capsT: 7, atkT: 2.4, phase: 1, atk: null, r: 1.5, landed: false });
+  Object.assign(b, { hp: 64, maxhp: 64, w: 4.4, h: 3.8, z: 9, state: 'intro', t: 0, capsT: 4, atkT: 2.4, phase: 1, atk: null, r: 1.5, landed: false });
   G.boss = b; G.capsOn = false; return b;
 }
 // touching the CAPS LORD kills: his body is the ellipse you see, not the box around it
@@ -474,7 +474,7 @@ function bossNear(b, x, y, r) { return !b.dead && b.state !== 'dying' && Math.ab
 function bossHit(b, dmg, cause) {
   if (b.state !== 'fight') return false;
   const word = cause === 'fire' || cause === 'zap' || cause === 'arcane' || cause === 'stone' || cause === 'ice';   // it is deaf to shouting, not to spelling
-  if (G.char === 'b' && !word) dmg *= 1.5;   // axes and quakes bite deeper: the Barbarian's fight should not run twice as long as the others'
+  if (G.char === 'b' && !word) dmg *= 1.6;   // axes and quakes bite deeper: the Barbarian's fight should not run twice as long as the others'
   if (G.capsOn && P.upper && !word) { if (lim('immune', 700)) { burst(b.x, b.y - 2, 'NO SHOUTING!', 0.85, RED4, WHT); banner('hold ⇧ to be small and hurt it', [0.35, 1, 0.55, 1], 1.6); SFX.clang(); } return false; }
   b.hp -= dmg; b.flash = 0.15; SFX.thud(); shake(0.12); hitstop(0.02); popup(b.x + rnd(-1, 1), b.y - 1.6, '-' + (Math.round(dmg * 10) / 10));
   G.score += Math.round(dmg * 60);
@@ -499,7 +499,7 @@ function bossUpdate(b, dt) {
       const ax = P.x - b.x, ay = (P.y - b.y) || 0.01, l = Math.max(Math.abs(ax) / (b.w / 2 + P.r + 0.4), Math.abs(ay) / Math.max(b.h / 2 + P.r + 0.4, 3.6)) || 1, nx = b.x + ax / l, ny = b.y + ay / l;
       if (!solid(nx, ny)) { P.x = nx; P.y = ny; } P.vx = P.vy = 0; P.inv = Math.max(P.inv, 0.5); b.shoveT = G.time;
     }
-    if (b.t > 2.4) { b.state = 'fight'; b.t = 0; if (bossBody(b, P.x, P.y, P.r + 0.5) || G.time - (b.shoveT || -9) < 0.25) { const ax = P.x - b.x, ay = (P.y - b.y) || 0.01, l = Math.max(Math.abs(ax) / (b.w / 2 + P.r + 0.6), Math.abs(ay) / Math.max(b.h / 2 + P.r + 0.6, 3.7)) || 1, nx = b.x + ax / l, ny = b.y + ay / l; if (!solid(nx, ny)) { P.x = nx; P.y = ny; } P.vx = P.vy = 0; P.inv = Math.max(P.inv, 0.9); b.reshove = 1; b.flash = 0.3; { const dx = P.x - b.x, dy = P.y - b.y, dl = Math.hypot(dx, dy) || 1; burst(P.x + dx / dl * 1.7, P.y + dy / dl * 1.7, 'MOVE!', 1.3, WHT, RED4, { tc: WHT, now: true }); } } }   // from now on his touch kills: say so
+    if (b.t > 2.4) { b.state = 'fight'; b.t = 0; if (b.ckCaps) { b.ckCaps = false; G.capsOn = true; b.capsT = 5.5; SFX.caps(true); flash(0.25, [0.2, 1, 0.5]); }   /* from the checkpoint: ALL CAPS, as the banner says */ if (bossBody(b, P.x, P.y, P.r + 0.5) || G.time - (b.shoveT || -9) < 0.25) { const ax = P.x - b.x, ay = (P.y - b.y) || 0.01, l = Math.max(Math.abs(ax) / (b.w / 2 + P.r + 0.6), Math.abs(ay) / Math.max(b.h / 2 + P.r + 0.6, 3.7)) || 1, nx = b.x + ax / l, ny = b.y + ay / l; if (!solid(nx, ny)) { P.x = nx; P.y = ny; } P.vx = P.vy = 0; P.inv = Math.max(P.inv, 0.9); b.reshove = 1; b.flash = 0.3; { const dx = P.x - b.x, dy = P.y - b.y, dl = Math.hypot(dx, dy) || 1; burst(P.x + dx / dl * 1.7, P.y + dy / dl * 1.7, 'MOVE!', 1.3, WHT, RED4, { tc: WHT, now: true }); } } }   // from now on his touch kills: say so
     return;
   }
   if (b.state === 'dying') {
@@ -513,7 +513,7 @@ function bossUpdate(b, dt) {
     G.capsOn = !G.capsOn; b.capsT = G.capsOn ? (b.phase === 2 ? 5.5 : 6.5) : (b.phase === 2 ? 5 : 7);
     SFX.caps(G.capsOn); if (!G.capsOn) banner('caps lock: off', YEL); flash(0.25, G.capsOn ? [0.2, 1, 0.5] : [1, 1, 1]); shake(0.3);   // ON is said by the caps line under the bar
   }
-  if (b.phase === 1 && b.hp <= b.maxhp / 2) { b.phase = 2; later(1.3, () => banner('checkpoint', RED4, 1.4)); G.ck = { lvl: G.lvl }; b.atk = null; b.atkT = 0.9; hitstop(0.2); shake(0.9); punch(0.18); G.inv = 0.38; SFX.pound(); SFX.caps(true); ring(b.x, b.y, 9, 0.5, RED4, 0.6); speedLines(b.x, b.y, 30, [1, 0.3, 0.3], 7); figBurst(b.x, bossWordY(b, b.y - 4.2), 'ALL CAPS', 0.26, [1, 0.9, 0.5], [1, 0.2, 0.2], 1.4); for (const bl of G.bullets) if (bl.own === 'e') bl.dead = true; }   // phase 2 lands like a new act
+  if (b.phase === 1 && b.hp <= b.maxhp / 2) { b.phase = 2; later(1.3, () => banner('checkpoint', RED4, 1.4)); G.ck = { lvl: G.lvl }; b.atk = null; b.atkT = 0.9; hitstop(0.2); shake(0.9); punch(0.18); G.inv = 0.38; SFX.pound(); SFX.caps(true); G.capsOn = true; b.capsT = 5.5; ring(b.x, b.y, 9, 0.5, RED4, 0.6); speedLines(b.x, b.y, 30, [1, 0.3, 0.3], 7); figBurst(b.x, bossWordY(b, b.y - 4.2), 'ALL CAPS', 0.26, [1, 0.9, 0.5], [1, 0.2, 0.2], 1.4); for (const bl of G.bullets) if (bl.own === 'e') bl.dead = true; }   // phase 2 lands like a new act
   if (!b.atk) {
     b.atkT -= dt;
     if (b.phase === 2 && P.alive) { const dx = P.x - b.x, dy = P.y - b.y, d = Math.hypot(dx, dy) || 1; b.x = clamp(b.x + dx / d * 1.3 * dt, 3, WD.w - 3); b.y = clamp(b.y + dy / d * 1.3 * dt, 3, WD.h - 3); }

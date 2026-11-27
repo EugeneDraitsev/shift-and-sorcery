@@ -122,7 +122,7 @@ const SPELL_FX = {
       if (e.dead || e.gone) return;
       beam(sx, sy, e.x, e.y, 1, [1, 1, 1, 1], [...D.col2, 1], 0.32, 1, 'zap');
       dyn(e.x, e.y, 10, D.col, 3.2, 0.3); flash(0.05, [0.8, 0.85, 1]); shake(c.tap ? 0.06 : 0.1); aberr(c.tap ? 2.5 : 4); SFX.rune('storm');
-      sx = e.x; sy = e.y; hitEnemy(e, e.kind === 'boss' ? 4 : e.kind === 'heavy' ? 1 : 3, 'zap', 0, 0, { power: 5 });
+      sx = e.x; sy = e.y; hitEnemy(e, e.kind === 'boss' ? 3 : e.kind === 'heavy' ? 1 : 3, 'zap', 0, 0, { power: 5 });
       if (k === 0) { let bx = sx, by = sy > P.y + 0.5 ? sy + 1.3 : sy - 2; if (e.kind === 'boss') { by = Math.min(sy + e.h / 2 + 1.3, G.cam.y + R.H / 2 / (G.cam.zoom || 60) - 1.2); if (by < sy + e.h / 2 + 0.6) { by = sy; bx = sx + (P.x < sx ? 1 : -1) * (e.w / 2 + 3); } } burst(bx, by, 'KRA-KRZZT', 1, [...D.col2, 1], WHT); }   // never on her, never on the CAPS LORD's crown (that plate is the fight's state), never off screen
     }));
   },

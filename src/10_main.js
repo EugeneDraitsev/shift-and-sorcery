@@ -192,7 +192,7 @@ function loadLevel(i) {
   glLevel(WD.w, WD.h);
   Object.assign(G, { comboFloor: 0, comboSaved: false, enemies: [], bullets: [], parts: [], fxs: [], dyn: [], delayed: [], shocks: [], rips: [], runes: [], spells: [], inc: null, freeCaps: 0, lastWord: '', killer: '', casts: 0, runeCd: 0, linger: 0, stopT: 0, castT: 0, lamps: info.lamps, boss: null, capsOn: false, cleared: false, exitOpen: false, score: 0, combo: 0, comboT: 0, maxCombo: 0, kills: 0, lt: 0, ups: 0, slowT: 0, hitstop: 0, endT: 0, flowDirty: true, ts: 1, deadT: 0, msgT: 0 });
   for (const s of info.spawns) { if (s.k === 'boss') bossInit(s.x, s.y); else spawnEnemy(s.k, s.x, s.y); }
-  if (G.boss && G.ck && G.ck.lvl === i) { const b = G.boss; b.hp = b.maxhp / 2; b.phase = 2; G.titleT = 0; later(0.4, () => banner('from the checkpoint · ALL CAPS', RED4, 1.6)); }   // dying in phase 2 starts you in phase 2
+  if (G.boss && G.ck && G.ck.lvl === i) { const b = G.boss; b.hp = b.maxhp / 2; b.phase = 2; b.capsT = 5.5; b.ckCaps = true; G.titleT = 0; later(0.4, () => banner('from the checkpoint · ALL CAPS', RED4, 1.6)); }   // dying in phase 2 starts you in phase 2
   G.total = G.enemies.filter(e => e.kind !== 'boss').length;
   for (const e of G.enemies) if (e.kind !== 'boss' && dist(e.x, e.y, info.start.x, info.start.y) < 9) { e.ang = Math.atan2(e.y - info.start.y, e.x - info.start.x); e.tang = e.ang; if (e.kind !== 'watch') e.pat = 'idle'; }   // foes near the start look away and stay put
   doorsInit(info.doors); barrelsInit(info.barrels);
