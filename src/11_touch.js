@@ -109,7 +109,7 @@ function padDraw() {
   const sb = $('tShift'), mage = G.char === 'c', ready = P.meter >= upMin() || G.capsOn, m = Math.round(P.meter);
   if (PADV.m !== m) { PADV.m = m; sb.style.setProperty('--m', m); }
   const cls = (k, v) => { if (PADV[k] !== v) { PADV[k] = v; sb.classList.toggle(k, v); } };
-  cls('ready', ready); cls('up', P.upper || !!G.inc); { const d = !!(PAD.sh && PAD.sh.drag); if (PADV.bd !== d) { PADV.bd = d; document.body.classList.toggle('shdrag', d); } } cls('drag', !!(PAD.sh && PAD.sh.drag)); cls('teach', ready && !(mage ? G.tutCast : G.tutUp) && G.lt > 4);
+  cls('ready', ready); cls('up', P.upper || !!G.inc); { const d = !!(PAD.sh && PAD.sh.drag); if (PADV.bd !== d) { PADV.bd = d; document.body.classList.toggle('shdrag', d); } } cls('drag', !!(PAD.sh && PAD.sh.drag)); cls('teach', ready && !G.capsOn && !(mage ? G.tutCast : G.tutUp) && G.lt > 4);
   const R2 = Math.round(STICK_R() * 2); if (PADV.r2 !== R2) { PADV.r2 = R2; $('pad').style.setProperty('--sr2', R2 + 'px'); }
   if (PAD.sh && PAD.sh.drag) { const R = STICK_R(), dx = PAD.sh.x - PAD.sh.x0, dy = PAD.sh.y - PAD.sh.y0, l = Math.hypot(dx, dy), q = l > R ? R / l : 1; sb.lastChild.style.transform = `translate(${dx * q}px,${dy * q}px)`; }
   else sb.lastChild.style.transform = '';

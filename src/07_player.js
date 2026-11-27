@@ -270,7 +270,7 @@ function bCrush() {
 }
 // --- c
 function cThrow() {
-  if (P.boom) { const minOut = IN.touch ? 0.32 : 0.3; if (P.boom.out && P.boom.t >= minOut) { P.boom.out = false; P.boom.t = Math.max(P.boom.t, 0.3); SFX.ui(); } else P.boomQ = G.time; return; }   // a click / tap while it flies out throws again the moment it is caught; a later one calls it back
+  if (P.boom) { const minOut = IN.touch ? 0.4 : 0.3; if (P.boom.out && P.boom.t >= minOut) { P.boom.out = false; P.boom.t = Math.max(P.boom.t, 0.3); SFX.ui(); } else P.boomQ = G.time; return; }   // a click / tap while it flies out throws again the moment it is caught; a later one calls it back
   if (P.cd > 0) return; P.cd = 0.12; const a = P.ang;
   P.boom = { x: P.x + Math.cos(a) * 0.5, y: P.y + Math.sin(a) * 0.5, vx: Math.cos(a) * 21, vy: Math.sin(a) * 21, out: true, t: 0, spin: 0, r: 0.32, hit: new Map() };
   SFX.throw(); kickCam(a, 0.1);
