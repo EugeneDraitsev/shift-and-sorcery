@@ -100,7 +100,7 @@ function unstack(x, y, hw = 1.1, self = null) {
     x += UNX;
   }
   const tpp = (G.cam.zoom || 60) * innerHeight / Math.max(1, R.H), camTop = G.cam.y - R.H / 2 / (G.cam.zoom || 60);
-  const top = IN.touch ? camTop + (innerHeight > innerWidth ? 150 : 90) / tpp : G.msgT > 0 ? camTop + 110 / tpp : -1e9;
+  const top = IN.touch ? camTop + (innerHeight > innerWidth ? 150 : 90) / tpp : camTop + (G.msgT > 0 ? 110 : 70) / tpp;
   if (y < top) { y = top; for (let k = 0; k < 5 && clash(y); k++) y += 0.8; const r = heroR(); if (P.alive && Math.abs(x - P.x) < hw + r && Math.abs(y - P.y) < 0.5 + r) { y = P.y + r + 0.75; for (let k = 0; k < 5 && clash(y); k++) y += 0.8; } }   // pinned under the HUD strip (or the banner), later ones stack downward; never onto the hero
   return y;
 }
@@ -166,7 +166,7 @@ function fxDraw1(f, ink) {
     if (f.k === 'burst') {
       const sA = f.t < 0.08 ? outBack(f.t / 0.08) : k > 0.75 ? Math.max(0, 1 - (k - 0.75) / 0.25) : 1;
       const y = f.y - f.dy * outCubic(k), sz = Math.max(f.size * 0.72, minText(14)) * sA, txt = f.deco ? '*' + f.txt + '*' : f.txt;
-      text(2, txt, f.x, y, sz, f.rot, 'act', f.c1, sA, [0, 0, 0], sA * 0.9, { pop: f.t, glow: 0.9 });
+      text(2, txt, f.x, y, sz, f.rot, 'act', f.c1, sA, [0, 0, 0], sA * 0.9, { pop: f.t * Math.max(1, txt.length / 7), glow: 0.9 });   // a long word is fully typed by ~0.45 s
     } else if (f.k === 'fig') {
       const fa = k > 0.8 ? 1 - (k - 0.8) / 0.2 : 1;
       figText(2, f.txt, f.x, f.y - k * 0.5, f.cell, 0, (r, i) => mix3(f.cA, f.cB, r), fa, { pop: f.t, jit: 0.04, t: f.t, glow: 0.7, depth: f.depth });
