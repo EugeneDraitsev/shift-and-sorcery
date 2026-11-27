@@ -169,7 +169,7 @@ function pushOut(e) {
 }
 function attack() {
   const c = G.char, up = P.upper;
-  if (c === 'a') { if (!up) aSlash(); else if (IN.fireP && !(G.capsOn && G.L.boss)) aDash(false); else if (IN.fireP && lim('capsHint', 600)) { for (const id of ['hCaps', 'tShift']) { const el = $(id); if (el) { el.classList.remove('ping'); void el.offsetWidth; el.classList.add('ping'); } } if ($('hCaps').style.display === 'none') banner('hold ⇧, then slash', [0.35, 1, 0.55, 1], 1.2); SFX.tick(); bubble(P, '⇧', [0.35, 1, 0.55, 1], 0.5); } }   // the CAPS line itself pings: no copy of it
+  if (c === 'a') { if (!up) aSlash(); else if (IN.fireP && !(G.capsOn && G.L.boss)) aDash(false); else if (IN.fireP && lim('capsHint', 600)) { for (const id of ['hCaps', 'tShift']) { const el = $(id); if (el) { el.classList.remove('ping'); void el.offsetWidth; el.classList.add('ping'); } } if ($('hCaps').style.display === 'none') banner('hold ⇧, then slash', [0.35, 1, 0.55, 1], 1.2); SFX.tick(); burst(P.x, P.y - 1.5, '⇧', 0.6, [0.35, 1, 0.55, 1], WHT, { dy: 0.4, now: true, star: false, life: 0.6 }); } }   // the CAPS line itself pings: no copy of it
   else if (c === 'b') { if (!up) bShotgun(); else if (IN.fireP) bPound(false); }
   else { if (!up || !G.capsOn) cThrow(); else if (IN.fireP) cBite(); }   // the maw bites only while CAPS LOCK holds her CAPITAL
 }
@@ -386,5 +386,5 @@ function playerDraw() {
   else if (G.char === 'b' && !P.upper && P.cd < 0.25) gspr(1, sAct('¥'), wx, wy, 0.9, a + PI / 2, [0.85, 0.8, 0.72], 1, dk, 1, 0.3);
   else if (G.char === 'c' && !(P.upper && G.capsOn) && !P.boom) gspr(1, sAct(')'), wx, wy, 0.95, a, ch.col, 1, dk, 1, 0.8);
   else if (G.char === 'c' && P.upper && G.capsOn) { gspr(1, sAct('<'), P.x + Math.cos(a) * 1.15, P.y + Math.sin(a) * 1.15, 1.1, a + PI, ch.col, 0.9, dk, 0.8, 1); if (P.mouth > 0) text(2, '' + P.mouth, P.x, P.y - 1.6, 0.6, 0, 'act', YEL, 1, dk, 1, { glow: 0.6 }); }
-  if (P.boom) { const b = P.boom; if (b.again) gspr(1, SLOT.SOFT, b.x, b.y, 2.2, 0, [1, 1, 0.8], 0.35, dk, 0, 1);   /* a throw is queued: it glows */ gspr(1, sAct(')'), b.x, b.y, 1.4, b.spin, ch.col, 1, dk, 1, 1.1); after(b.x, b.y, sAct(')'), 1.2, b.spin - 0.6, ch.col, 0.12); }
+  if (P.boom) { const b = P.boom; if (b.again) gspr(1, SLOT.SOFT, b.x, b.y, 2.4 + 0.25 * Math.sin(G.time * 50), 0, [1, 1, 0.8], 0.4, dk, 0, 1);   /* a throw is queued: it glows */ gspr(1, sAct(')'), b.x, b.y, 1.4, b.spin, ch.col, 1, dk, 1, 1.1); after(b.x, b.y, sAct(')'), 1.2, b.spin - 0.6, ch.col, 0.12); }
 }
