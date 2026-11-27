@@ -474,7 +474,7 @@ function bossNear(b, x, y, r) { return !b.dead && b.state !== 'dying' && Math.ab
 function bossHit(b, dmg, cause) {
   if (b.state !== 'fight') return false;
   const word = cause === 'fire' || cause === 'zap' || cause === 'arcane' || cause === 'stone' || cause === 'ice';   // it is deaf to shouting, not to spelling
-  if (G.char === 'b' && !word) dmg *= 1.7;   // axes and quakes bite deeper: the Barbarian's fight should not run twice as long as the others'
+  if (G.char === 'b' && !word) dmg *= 1.6;   // axes and quakes bite deeper: the Barbarian's fight should not run twice as long as the others'
   if (G.capsOn && P.upper && !word) { if (lim('immune', 700)) { burst(b.x, b.y - 2, 'NO SHOUTING!', 0.85, RED4, WHT); banner('hold ⇧ to be small and hurt it', [0.35, 1, 0.55, 1], 1.6); SFX.clang(); } return false; }
   b.hp -= dmg; b.flash = 0.15; SFX.thud(); shake(0.12); hitstop(0.02); popup(b.x + rnd(-1, 1), b.y - 1.6, '-' + (Math.round(dmg * 10) / 10));
   G.score += Math.round(dmg * 60);
@@ -519,7 +519,8 @@ function bossUpdate(b, dt) {
     if (b.phase === 2 && P.alive) { const dx = P.x - b.x, dy = P.y - b.y, d = Math.hypot(dx, dy) || 1; b.x = clamp(b.x + dx / d * 1.3 * dt, 3, WD.w - 3); b.y = clamp(b.y + dy / d * 1.3 * dt, 3, WD.h - 3); }
     if (b.atkT <= 0) {
       const alive = G.enemies.filter(e => !e.dead && e.kind !== 'boss').length, r = Math.random();
-      if (r < (b.phase === 2 ? 0.38 : 0.3)) b.atk = { k: 'slam', t: 0, tx: P.x, ty: P.y };
+      const first = b.phase === 1 && !b.opened; b.opened = true;   // he never opens with a slam: the first beat of the fight is for learning CAPS LOCK
+      if (!first && r < (b.phase === 2 ? 0.38 : 0.3)) b.atk = { k: 'slam', t: 0, tx: P.x, ty: P.y };
       else if (r < 0.74 || alive >= 4) b.atk = { k: 'spiral', t: 0, et: 0, base: rnd(0, TAU) };
       else b.atk = { k: 'summon', t: 0 };
     }
