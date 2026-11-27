@@ -1,7 +1,7 @@
 // ===== touch: a phone plays with two thumbs =====
 // left half: a floating stick moves you. right half: a floating stick aims and strikes (a tap strikes the nearest foe).
 // ⇧ (bottom right) is the same ⇧ as on a keyboard: hold it to be CAPITAL, drag it to aim, let go to unleash. » rolls, II pauses.
-const PAD = { move: null, aim: null, sh: null, wx: 0, wy: 0, ox: 4, oy: 0, aimT: 0, target: null, rects: {}, dirty: true };
+const PAD = { move: null, aim: null, sh: null, lock: null, lockT: -9, wx: 0, wy: 0, ox: 4, oy: 0, aimT: 0, target: null, rects: {}, dirty: true };
 const STICK_R = () => clamp(Math.min(innerWidth, innerHeight) * 0.15, 46, 78);
 function buzz(ms) { try { if (IN.touch && navigator.vibrate) navigator.vibrate(ms); } catch (e) { } }
 function padShow() {
@@ -11,7 +11,7 @@ function padShow() {
 }
 function padReset() {
   if (PAD.sh) { PAD.sh = null; if (IN.shift && !IN.sk.size) { IN.shift = false; IN.fresh = false; } }
-  PAD.move = PAD.aim = null; IN.mvx = IN.mvy = 0; if (IN.touch) IN.fire = false;
+  PAD.move = PAD.aim = PAD.lock = null; IN.mvx = IN.mvy = 0; if (IN.touch) IN.fire = false;
 }
 function padRects() {
   if (!PAD.dirty) return PAD.rects; PAD.dirty = false;
@@ -81,23 +81,31 @@ function padUpdate() {
   padAim();
 }
 // where the touch aim is: ⇧ while held (drag = direction and reach), else the right stick, else the last aim carried along with you
+// a lock is sticky: thumb jitter never knocks it off, only a clear turn toward another foe (or losing it) does; with no thumb on the glass the aim keeps following it for a while
+const lockOk = (e, reach) => e && G.enemies.includes(e) && !e.dead && !e.gone && !(e.kind === 'ghost' && !e.vis) && !(e.kind === 'boss' && e.state !== 'fight') && dist(e.x, e.y, P.x, P.y) < reach && (e.kind === 'boss' || los(P.x, P.y, e.x, e.y));
+const angOf = (e, ux, uy) => { const ex = e.x - P.x, ey = e.y - P.y, d = Math.hypot(ex, ey) || 1; return Math.acos(clamp((ex * ux + ey * uy) / d, -1, 1)); };
 function padAim() {
   const R = STICK_R(), s = PAD.sh || PAD.aim;
   let tx = P.x + PAD.ox, ty = P.y + PAD.oy; PAD.target = null;
   if (s) {
     const dx = s.x - s.x0, dy = s.y - s.y0, l = Math.hypot(dx, dy), dead = s === PAD.sh ? 18 : 12;
+    const cap = s === PAD.sh && G.char === 'c' && selSpell().fx === 'bolt' ? 7.3 : 99;   // ZAP's assist never locks what ZAP cannot reach
     if (l > dead) s.drag = true;
     if (l > dead) {
-      const ux = dx / l, uy = dy / l, reach = s === PAD.sh ? lerp(2.2, 9, clamp((l - dead) / (R * 1.1), 0, 1)) : 6;
-      const cap = s === PAD.sh && G.char === 'c' && selSpell().fx === 'bolt' ? 7.3 : 99, e = padAssist(ux, uy, s === PAD.sh ? 0.45 : 0.42, Math.min(cap, s === PAD.sh ? reach + 2 : 11));   // ZAP's assist never locks what ZAP cannot reach
-      if (e) { tx = e.x; ty = e.y; PAD.target = e; } else { tx = P.x + ux * reach; ty = P.y + uy * reach; }
-    } else if (!s.drag) {   // a tap or a held ⇧ without a drag: the nearest foe in reach
-      const e = padAssist(0, 0, 0, s === PAD.sh ? (G.char === 'c' && selSpell().fx === 'bolt' ? 7.3 : 9) : 11);
-      if (e) { tx = e.x; ty = e.y; PAD.target = e; }
+      const ux = dx / l, uy = dy / l, reach = s === PAD.sh ? lerp(2.2, 9, clamp((l - dead) / (R * 1.1), 0, 1)) : 6, far = Math.min(cap, s === PAD.sh ? reach + 2 : 11);
+      const best = padAssist(ux, uy, s === PAD.sh ? 0.5 : 0.55, far), L = PAD.lock;
+      let e = best;
+      if (lockOk(L, Math.min(cap, far + 1.5))) { const aL = angOf(L, ux, uy); if (aL < 0.8 && !(best && best !== L && angOf(best, ux, uy) + 0.3 < aL)) e = L; }   // keep the lock unless the stick clearly turns to another foe
+      if (e) { tx = e.x; ty = e.y; PAD.target = e; PAD.lock = e; PAD.lockT = G.time; } else { tx = P.x + ux * reach; ty = P.y + uy * reach; }
+    } else if (!s.drag) {   // a tap or a held ⇧ without a drag: the foe already locked, else the nearest in reach
+      const far = s === PAD.sh ? Math.min(cap, 9) : 11, e = lockOk(PAD.lock, far) && G.time - (PAD.lockT || -9) < 2.5 ? PAD.lock : padAssist(0, 0, 0, far);
+      if (e) { tx = e.x; ty = e.y; PAD.target = e; PAD.lock = e; PAD.lockT = G.time; }
     }
     PAD.ox = tx - P.x; PAD.oy = ty - P.y; PAD.aimT = G.time;
+  } else if (lockOk(PAD.lock, 12) && G.time - (PAD.lockT || -9) < 2.5) {   // no thumb: the aim keeps following what it was locked on
+    tx = PAD.lock.x; ty = PAD.lock.y; PAD.target = PAD.lock; PAD.ox = tx - P.x; PAD.oy = ty - P.y;
   } else if (PAD.move && (IN.mvx || IN.mvy) && G.time - PAD.aimT > 0.6) {   // walking without aiming: face where you walk
-    const l = Math.hypot(IN.mvx, IN.mvy) || 1; PAD.ox = IN.mvx / l * 4; PAD.oy = IN.mvy / l * 4; tx = P.x + PAD.ox; ty = P.y + PAD.oy;
+    PAD.lock = null; const l = Math.hypot(IN.mvx, IN.mvy) || 1; PAD.ox = IN.mvx / l * 4; PAD.oy = IN.mvy / l * 4; tx = P.x + PAD.ox; ty = P.y + PAD.oy;
   }
   IN.wx = tx; IN.wy = ty;
 }
