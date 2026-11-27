@@ -105,10 +105,11 @@ function incCast() {
   ring(P.x, P.y, 2.8, 0.3, [...D.col, 1], 0.35, { chars: [word[0], '·', '*', '·'] });
   if (!['inferno', 'frost'].includes(S.fx)) beam(P.x, P.y, IN.wx, IN.wy, 0.5, [...D.col2, 1], [...D.col, 1], 0.25, 1, 'dot');
   const camTop = G.cam.y - R.H / 2 / (G.cam.zoom || 60), tpp = (G.cam.zoom || 60) * innerHeight / Math.max(1, R.H), lowW = P.y - 5 < camTop + (IN.touch ? (innerHeight > innerWidth ? 150 : 90) : 70) / tpp;
-  figBurst(lowW && Math.sin(ang) >= -0.5 ? P.x + roomSide(IN.wx < P.x ? 1 : -1, (word.length * 6 - 1) * (0.22 + 0.025 * S.cost / 5) * 0.4 + 1.1, (word.length * 6 - 1) * (0.22 + 0.025 * S.cost / 5) * 0.4) : P.x - Math.cos(ang) * 1.2, Math.sin(ang) < -0.5 ? P.y + 3.4 : lowW ? P.y : P.y - 3.2, word, 0.22 + 0.025 * S.cost / 5, [1, 1, 0.85], D.col, S.cost < 20 ? 0.6 : 1.2, 4);
+  const narrowW = lowW && R.W / 2 / (G.cam.zoom || 60) < 2 * (word.length * 6 - 1) * (0.22 + 0.025 * S.cost / 5) * 0.4 + 1.2;   // no room beside her on a narrow screen: the word goes under her
+  figBurst(narrowW ? P.x : lowW && Math.sin(ang) >= -0.5 ? P.x + roomSide(IN.wx < P.x ? 1 : -1, (word.length * 6 - 1) * (0.22 + 0.025 * S.cost / 5) * 0.4 + 1.1, (word.length * 6 - 1) * (0.22 + 0.025 * S.cost / 5) * 0.4) : P.x - Math.cos(ang) * 1.2, narrowW ? P.y + 2.6 : Math.sin(ang) < -0.5 ? P.y + 3.4 : lowW ? P.y : P.y - 3.2, word, 0.22 + 0.025 * S.cost / 5, [1, 1, 0.85], D.col, S.cost < 20 ? 0.6 : 1.2, 4);
   speedLines(P.x, P.y, 14, D.col2, 3.2);
   SFX.cast(word.length); SFX.power(1); noise(P.x, P.y, 9);
-  if (!G.grim[word]) { G.grim[word] = 1; store.set('grim', G.grim); G.score += 500; { const away = Math.cos(ang) > 0 ? -1 : 1, beside = lowW && Math.sin(ang) >= -0.5; popup(P.x + roomSide(away, beside ? 3.4 : 2.7, 1.5), beside ? P.y + 2.2 : P.y - 0.2, word + ' +500', [1, 0.9, 0.5]); } }   // the first-cast +500 beside her, away from the aim where her kills and their scores are
+  if (!G.grim[word]) { G.grim[word] = 1; store.set('grim', G.grim); G.score += 500; { const away = Math.cos(ang) > 0 ? -1 : 1, beside = lowW && Math.sin(ang) >= -0.5; popup(P.x + roomSide(away, beside ? 3.4 : 2.7, 1.5), beside ? P.y + 2.2 : P.y - 0.2, word + ' +500', [1, 0.9, 0.5]); const q = G.fxs[G.fxs.length - 1]; q.lcx = G.cam.x; q.lcy = G.cam.y; q.nd = 1; } }   // the first-cast +500 beside her, away from the aim where her kills and their scores are
   SPELL_FX[S.fx]({ x: IN.wx, y: IN.wy, ang, n: tap ? 2 : SPELL_N, col, tap });
   return true;
 }
