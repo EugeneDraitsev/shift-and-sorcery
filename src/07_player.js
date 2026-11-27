@@ -180,7 +180,7 @@ function aSlash() {
   slashFx(P.x, P.y, a, R_, ch.col, P.swingDir); SFX.slash(); kickCam(a, 0.12); P.vx += Math.cos(a) * 2.5; P.vy += Math.sin(a) * 2.5;
   for (const e of G.enemies) {
     if (e.dead) continue; const dx = e.x - P.x, dy = e.y - P.y, d = Math.hypot(dx, dy);
-    if (e.kind === 'boss') { if (bossNear(e, P.x + Math.cos(a) * 1.4, P.y + Math.sin(a) * 1.4, 1.4)) hitEnemy(e, 1, 'slash', Math.cos(a), Math.sin(a)); continue; }
+    if (e.kind === 'boss') { if (bossNear(e, P.x + Math.cos(a) * 1.5, P.y + Math.sin(a) * 1.5, 1.6)) hitEnemy(e, 1.5, 'slash', Math.cos(a), Math.sin(a)); continue; }
     if (d - e.r > R_) continue;
     if (Math.abs(angN(Math.atan2(dy, dx) - a)) > 1.1 && d > 0.6) continue;
     hitEnemy(e, 1, 'slash', dx / (d || 1), dy / (d || 1), { power: 5 });
@@ -270,7 +270,7 @@ function bCrush() {
 }
 // --- c
 function cThrow() {
-  if (P.boom) { if (P.boom.out) { P.boom.out = false; P.boom.t = Math.max(P.boom.t, 0.3); SFX.ui(); } return; }
+  if (P.boom) { if (P.boom.out && P.boom.t >= 0.18) { P.boom.out = false; P.boom.t = Math.max(P.boom.t, 0.3); SFX.ui(); } return; }
   if (P.cd > 0) return; P.cd = 0.12; const a = P.ang;
   P.boom = { x: P.x + Math.cos(a) * 0.5, y: P.y + Math.sin(a) * 0.5, vx: Math.cos(a) * 21, vy: Math.sin(a) * 21, out: true, t: 0, spin: 0, r: 0.32, hit: new Map() };
   SFX.throw(); kickCam(a, 0.1);
@@ -296,7 +296,7 @@ function boomUpdate(dt) {
     if (e.dead) continue;
     const hitIt = e.kind === 'boss' ? bossNear(e, b.x, b.y, 0.4) : dist(b.x, b.y, e.x, e.y) < b.r + e.r;
     if (!hitIt) continue; const last = b.hit.get(e); if (last !== undefined && b.t - last < 0.3) continue;
-    b.hit.set(e, b.t); hitEnemy(e, e.kind === 'boss' ? 1.8 : 1, 'boom', b.vx / vl, b.vy / vl, { power: 7 });   // the moon-blade bites the CAPS LORD a little harder (held click: ~8.6 s phase 1, between a and b); it cuts arrows, not his letters
+    b.hit.set(e, b.t); hitEnemy(e, e.kind === 'boss' ? 2 : 1, 'boom', b.vx / vl, b.vy / vl, { power: 7 });   // the moon-blade bites the CAPS LORD a little harder (held click: ~8.6 s phase 1, between a and b); it cuts arrows, not his letters
   }
   for (const bl of G.bullets) if (bl.own === 'e' && bl.kind !== 'glyph' && dist(bl.x, bl.y, b.x, b.y) < 0.45) { bl.dead = true; sparks(bl.x, bl.y, 3); SFX.ping(); }
   for (const br of G.barrels) if (br.alive && dist(br.x, br.y, b.x, b.y) < 0.6) barrelBoom(br, 0.05);
