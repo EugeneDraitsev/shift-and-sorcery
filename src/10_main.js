@@ -299,7 +299,7 @@ function placeMsg(force) {
   const by = B ? (1 - worldToUV(B.x, B.y - B.z * 0.55)[1]) * innerHeight : 0, bh = B ? (B.h / 2 + 0.8) * tpp : 0;
   const clear = r => (!P.alive || hy < r.top - 60 || hy > r.bottom + 60) && (!B || by + bh < r.top || by - bh > r.bottom);
   const cur = el.style.top; if (!force && clear(el.getBoundingClientRect())) return;
-  for (const s of ['', '62%', '80%', '30%']) { el.style.top = s; if (clear(el.getBoundingClientRect())) return; }
+  for (const s of ['', '62%', '38%', '80%', '28%']) { el.style.top = s; if (clear(el.getBoundingClientRect())) return; }
   el.style.top = cur || '';
 }
 function hudUpdate(rdt) {
@@ -341,7 +341,7 @@ function hudUpdate(rdt) {
   if (G.state === 'play' && P.alive && G.rollHint && !G.tutRoll && G.time - G.rollHint < 3) hint = IN.touch ? '» rolls through arrows' : 'space · roll through arrows';
   else if (G.state === 'play' && P.alive && !G.inc && !P.upper) {
     const done = G.char === 'c' ? G.tutCast : G.tutUp;
-    if (!done) hint = G.lvl === 0 && G.kills === 0 && G.lt < 8 ? (IN.touch ? 'left: move · right: strike' : 'WASD · click') : IN.touch ? (innerWidth <= 360 ? '⇧ hold · drag · let go' : 'hold ⇧ · drag to aim · let go') : G.char === 'c' ? 'hold ⇧ · let go to cast' : 'hold ⇧ · let go';
+    if (!done) hint = G.lvl === 0 && G.kills === 0 && G.lt < 8 ? (IN.touch ? (innerWidth <= 360 ? 'left: move\nright: strike' : 'left: move · right: strike') : 'WASD · click') : IN.touch ? (innerWidth <= 360 ? '⇧ hold · drag\nlet go' : 'hold ⇧ · drag to aim · let go') : G.char === 'c' ? 'hold ⇧ · let go to cast' : 'hold ⇧ · let go';
   }
   if (G.capsOn || (G.titleT > 0 && IN.touch) || G.msgT > 0 || (IN.touch && G.boss && !G.boss.dead)) hint = '';   // one thing at a time
   hset('hint', hint, v => $('hHint').textContent = v);

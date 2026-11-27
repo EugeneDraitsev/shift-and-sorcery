@@ -113,7 +113,7 @@ function goUpper() {
   flash(0.12, sc); punch(-0.09); shake(0.25); aberr(7); if (G.char !== 'c') hitstop(0.045);   // the pen's timing starts at once
   ring(P.x, P.y, 3.2, 0.3, [sc[0], sc[1], sc[2], 1], 0.4); ripple(P.x, P.y, 0.03);
   if (G.char !== 'c') shoveNova();   // the Conjurer's nova goes off when she casts, not when she lifts the pen
-  if (G.char !== 'c' && G.time - (G.shoutT || -9) > 1.5) { G.shoutT = G.time; figBurst(P.x - Math.cos(P.ang) * 1.5, Math.sin(P.ang) < -0.45 ? P.y + 2.3 : P.y - 2.7, pick(SHOUT[G.char]), 0.21, [1, 1, 1], CH[G.char].col, 0.75); G.shoutFx = G.fxs[G.fxs.length - 1]; }
+  if (G.char !== 'c' && G.time - (G.shoutT || -9) > 1.5) { G.shoutT = G.time; figBurst(P.x - Math.cos(P.ang) * 1.5, Math.sin(P.ang) < -0.45 || shoutLow() ? P.y + 2.3 : P.y - 2.7, pick(SHOUT[G.char]), 0.21, [1, 1, 1], CH[G.char].col, 0.75); G.shoutFx = G.fxs[G.fxs.length - 1]; }
   speedLines(P.x, P.y, 16, mix3(sc, [1, 1, 1], 0.4), 3); impact(P.x, P.y, sAct(G.char.toUpperCase()), CH[G.char].upSize * 0.7, CH[G.char].col);
   if (G.L.flare) flare();
 }
@@ -127,6 +127,8 @@ function shoveNova() {
   }
   for (const b of G.bullets) if (b.own === 'e' && dist(P.x, P.y, b.x, b.y) < 3.2) { b.dead = true; sparks(b.x, b.y, 3); }
 }
+// near the top edge (under the HUD strip) the shout goes below the hero
+function shoutLow() { const tpp = (G.cam.zoom || 60) * innerHeight / Math.max(1, R.H), camTop = G.cam.y - R.H / 2 / (G.cam.zoom || 60), hudT = (IN.touch ? (innerHeight > innerWidth ? 150 : 90) : 70) / tpp; return P.y - 3.7 < camTop + hudT; }
 function goLower(out) {
   P.upper = false; P.upCd = out ? 0.9 : 0.2; P.pop = 0.6; startWave(P.x, P.y, 0); if (P.quiet) P.quiet = 0; else SFX.shiftOff(); punch(0.04);
   if (G.char === 'c' && P.mouth > 0) cSpit();   // the CAPS LORD's fight only: spit back what the maw swallowed

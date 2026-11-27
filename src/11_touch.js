@@ -33,7 +33,7 @@ function padAssist(dx, dy, cone, reach) {
   return best;
 }
 const cv_ = $('gl');
-cv_.addEventListener('touchstart', e => e.preventDefault(), { passive: false });   // no emulated mouse clicks, no double-tap zoom
+cv_.addEventListener('touchstart', e => { if (e.cancelable) e.preventDefault(); }, { passive: false });   // no emulated mouse clicks, no double-tap zoom
 cv_.addEventListener('pointerdown', e => {
   if (e.pointerType !== 'touch') return;
   if (!IN.touch) { IN.touch = true; padShow(); }
