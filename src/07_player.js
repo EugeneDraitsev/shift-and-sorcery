@@ -71,7 +71,7 @@ function playerUpdate(rdt) {
   if (P.upper && G.char === 'b') bCrush();
   if (P.upper && G.char === 'c' && G.capsOn) cInhale(pdt);
   if (P.boom) boomUpdate(pdt);
-  playerHazards(pdt);
+  playerHazards(rdt * G.ts);
   if (G.L.boss && G.boss && !G.boss.dead && G.char === 'b' && P.upper) { const b = G.boss; if (Math.abs(P.x - b.x) < b.w / 2 + P.r && Math.abs(P.y - b.y) < b.h / 2 + P.r && b.z < 0.5 && lim('bcrush', 400)) hitEnemy(b, 1, 'crush', 0, 0); }
 }
 const upMin = () => G.char === 'c' ? bookMin() : G.char === 'b' ? 20 : 18;   // the Conjurer lifts her pen only when she can pay for a spell
@@ -199,7 +199,7 @@ function reflect(b, a) {
   sparks(b.x, b.y, 6); SFX.ping(); burst(b.x, b.y, 'PING!', 0.55, WHT, WHT, { tc: [0.15, 0.15, 0.15] }); hitstop(0.03);
 }
 function aDash(release) {
-  if ((P.cd > 0 && !release) || P.dash || P.meter < 6) return false;
+  if ((P.cd > 0 && !release) || P.dash || P.meter < 12) { if (P.meter < 12 && !P.dash) noMana(); return false; }
   P.meter -= 12; P.cd = 0.12; IN.struck = !release;
   const a = Math.atan2(IN.wy - P.y, IN.wx - P.x), L = clamp(Math.hypot(IN.wx - P.x, IN.wy - P.y) + 0.8, 2.5, 7); P.ang = a;
   P.dash = { t: 0, dur: 0.11, dx: Math.cos(a), dy: Math.sin(a), L, done: 0, hit: new Set() };
@@ -214,13 +214,13 @@ function dashUpdate(rdt) {
   for (const e of G.enemies) {
     if (e.dead || D.hit.has(e)) continue;
     if (e.kind === 'boss') { if (bossNear(e, P.x, P.y, 0.8)) { D.hit.add(e); hitEnemy(e, 2, 'dash', D.dx, D.dy); } continue; }
-    if (segDist(e.x, e.y, x0, y0, P.x, P.y) < e.r + 0.55) { D.hit.add(e); if (hitEnemy(e, 2, 'dash', D.dx, D.dy, { power: 9 })) P.meter = Math.min(100, P.meter + 3); }
+    if (segDist(e.x, e.y, x0, y0, P.x, P.y) < e.r + 0.55) { D.hit.add(e); hitEnemy(e, 2, 'dash', D.dx, D.dy, { power: 9 }); }
   }
   for (const b of G.bullets) if (b.own === 'e' && segDist(b.x, b.y, x0, y0, P.x, P.y) < 0.5) { b.dead = true; sparks(b.x, b.y, 3); }
   for (const br of G.barrels) if (br.alive && segDist(br.x, br.y, x0, y0, P.x, P.y) < 0.6) barrelBoom(br, 0.1);
   if (tt(P.x + D.dx * 0.5, P.y + D.dy * 0.5) === T.GLASS) breakGlass(P.x + D.dx * 0.5, P.y + D.dy * 0.5);
   after(P.x, P.y, sAct('A'), CH.a.upSize, 0, CH.a.col, 0.16);
-  beam(x0, y0, P.x, P.y, 0.5, [1, 1, 1, 1], [...CH.a.col, 0.8], 0.18, 0.6);
+  beam(x0, y0, P.x, P.y, 0.5, [1, 1, 1, D.hit.size ? 0.3 : 1], [...CH.a.col, D.hit.size ? 0.45 : 0.8], 0.18, D.hit.size ? 0.3 : 0.6);   // through a kill the streak thins, so the strike reads
   G.stopHeld = null;
   const head = hit && hit.nx * D.dx + hit.ny * D.dy < -0.7;   // a wall it only grazes, it slides along
   if ((k >= 1 || head) && tt(P.x, P.y) === T.TABLE) { for (let i = 0; i < 12 && solid(P.x, P.y); i++) { P.x += D.dx * 0.25; P.y += D.dy * 0.25; } if (solid(P.x, P.y)) pushOut(P); }   // landed on a table: carry on to the floor beyond
@@ -230,7 +230,7 @@ function dashUpdate(rdt) {
 function bShotgun() {
   if (P.cd > 0) return; P.cd = 0.55; const a = P.ang;
   const mx = P.x + Math.cos(a) * 0.9, my = P.y + Math.sin(a) * 0.9;
-  const vol = G.vol = (G.vol || 0) + 1; for (let i = 0; i < 5; i++) { const s = a + (i - 2) * 0.21 + rnd(-0.05, 0.05), v = rnd(17, 21); bullet({ x: mx, y: my, vx: Math.cos(s) * v, vy: Math.sin(s) * v, own: 'p', life: rnd(0.38, 0.46), r: 0.18, kind: 'pellet', dmg: 1, cause: 'shot', slot: sAct('¥'), vol }); }
+  const vol = G.vol = (G.vol || 0) + 1; for (let i = 0; i < 5; i++) { const s = a + (i - 2) * 0.21 + rnd(-0.05, 0.05), v = rnd(17, 21); bullet({ x: mx, y: my, vx: Math.cos(s) * v, vy: Math.sin(s) * v, own: 'p', life: rnd(0.32, 0.38), r: 0.18, kind: 'pellet', dmg: 1, cause: 'shot', slot: sAct('¥'), vol }); }
   P.vx -= Math.cos(a) * 3; P.vy -= Math.sin(a) * 3;
   SFX.hurl(); kickCam(a, 0.25); shake(0.15); noise(P.x, P.y, 8); slashFx(P.x, P.y, a, 1.3, CH.b.col, P.swingDir *= -1, 0.14);
 }
@@ -272,7 +272,7 @@ function cThrow() {
 function boomUpdate(dt) {
   const b = P.boom; b.t += dt; b.spin += dt * 30; SFX.whirr();
   if (b.out) {
-    const k = Math.exp(-dt * 1.8); b.vx *= k; b.vy *= k; const sp = Math.hypot(b.vx, b.vy), n = Math.ceil(sp * dt / 0.18) + 1;
+    const k = Math.exp(-dt * 1.2); b.vx *= k; b.vy *= k; const sp = Math.hypot(b.vx, b.vy), n = Math.ceil(sp * dt / 0.18) + 1;
     for (let i = 0; i < n; i++) {
       const ox = b.x, oy = b.y; b.x += b.vx * dt / n; b.y += b.vy * dt / n;
       const t = tt(b.x, b.y);
@@ -281,7 +281,7 @@ function boomUpdate(dt) {
     }
     if (b.t > 0.4 || sp < 6) b.out = false;
   } else {
-    const dx = P.x - b.x, dy = P.y - b.y, d = Math.hypot(dx, dy) || 1, sp = Math.min(30, 16 + b.t * 16);
+    const dx = P.x - b.x, dy = P.y - b.y, d = Math.hypot(dx, dy) || 1, sp = Math.min(32, 22 + b.t * 16);
     b.vx = smooth(b.vx, dx / d * sp, 9, dt); b.vy = smooth(b.vy, dy / d * sp, 9, dt); b.x += b.vx * dt; b.y += b.vy * dt;
     if (d < 0.75 && P.alive) { P.boom = null; P.meter = Math.min(100, P.meter + 2); SFX.catch(); P.pop = 0.4; return; }
   }
@@ -373,7 +373,7 @@ function playerDraw() {
     const sc = G.L.P.c.Sh, n = 8, R_ = 0.95 + P.up * 0.5;
     for (let i = 0; i < n; i++) { const an = G.time * 2.2 + i / n * TAU; spr(1, P.x + Math.cos(an) * R_, P.y + Math.sin(an) * R_ * 0.85, 0.55, 0.55, 0, sRune(i * 3 + Math.floor(G.time * 2)), mix3(sc, [1, 1, 1], 0.3), 0.85, dk, 0.6, 1.2); }
   }
-  gspr(1, slot, P.x, P.y, size, rot, ch.col, blink, dk, blink, 0.65 + P.up * 0.6, P.flash, sx, sy);
+  gspr(P.dash ? 2 : 1, slot, P.x, P.y, size, rot, ch.col, blink, dk, blink, 0.65 + P.up * 0.6, P.flash, sx, sy);
   if (!P.alive) return;
   const a = P.ang, wr = 0.62 + P.up * 0.45, wx = P.x + Math.cos(a) * wr, wy = P.y + Math.sin(a) * wr;
   if (G.char === 'a' && !P.upper) gspr(1, sAct('/'), wx, wy, 0.85, a + PI / 2 + P.swing * P.swingDir * 1.2, [0.85, 0.9, 1], 1, dk, 1, 0.5);

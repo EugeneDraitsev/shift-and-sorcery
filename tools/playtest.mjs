@@ -151,7 +151,7 @@ window.BOT = (() => {
       const bEdge = tgt === boss ? Math.hypot(Math.max(0, Math.abs(P.x - boss.x) - boss.w / 2), Math.max(0, Math.abs(P.y - boss.y) - boss.h / 2)) : dT;
       if (ch === 'a' && bEdge < 1.5) { IN.fireP = true; IN.fire = true; }
       if (ch === 'b' && dT < 7.5) { IN.fireP = true; IN.fire = true; }
-      if (ch === 'c' && dT < 9.5) { IN.fireP = true; IN.fire = true; }
+      if (ch === 'c' && dT < 7) { IN.fireP = true; IN.fire = true; }
     }
     // SHIFT
     const mana = P.meter, capsOn = G.capsOn;

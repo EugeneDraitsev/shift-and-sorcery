@@ -49,9 +49,9 @@ below the price of the word already written, and after 4.5 s it casts by itself.
 |---|---|---|---|
 | ZAP | I | 15 | lightning hits the foe in sight nearest the aim and jumps to two more |
 | FIRE | I | 25 | a ring of fire rolls out around her |
-| ICE | II | 30 | freezes every foe in sight; arrows in the air shatter |
-| BOOM | IV | 30 | a falling star at the aim |
-| VOID | VIII | 40 | a black hole at the aim pulls everything in, then bursts |
+| ICE | II | 30 | freezes every foe she can see within 12 tiles; arrows in the air shatter |
+| BOOM | IV | 24 | a falling star at the aim |
+| VOID | VIII | 34 | a black hole at the aim pulls everything in, then bursts |
 
 In the CAPS LORD's fight, CAPS LOCK jams her pen: stuck CAPITAL, her maw inhales arrows, click bites, and they are spat
 back when she shrinks again.

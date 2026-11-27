@@ -10,7 +10,7 @@ const ELEMDEF = {
 };
 // The whole book, in the order the pen writes it. A spell is learnt in its chapter (ch, 0-based) and stays learnt.
 const BOOK = [
-  { w: 'ZAP', fx: 'bolt', el: 'storm', cost: 18, ch: 0, tag: 'lightning, foe to foe' },
+  { w: 'ZAP', fx: 'bolt', el: 'storm', cost: 15, ch: 0, tag: 'lightning, foe to foe' },
   { w: 'FIRE', fx: 'inferno', el: 'fire', cost: 25, ch: 0, tag: 'a ring of fire around you' },
   { w: 'ICE', fx: 'frost', el: 'ice', cost: 30, ch: 1, tag: 'freezes every foe in sight' },
   { w: 'BOOM', fx: 'meteor', el: 'fire', cost: 24, ch: 3, tag: 'a falling star at the aim' },
@@ -38,9 +38,10 @@ function chargeTick(rdt) {   // real time: the pen writes the next letter every 
   // holding the pen is not free: a little mana a second, but never below the price of the word already on the page
   if (I.dry && P.meter >= bookMin()) { I.dry = false; I.max = I.t + CHARGE_MAX; I.poor = null; I.li = 0; I.lt = 0; }   // mana came in while the pen was dry: start writing
   if (I.dry) return;
-  const keep = I.done ? I.done.cost : 0; if (P.meter > keep) P.meter = Math.max(keep, P.meter - (I.done ? 3 : CHARGE_DRAIN) * rdt);
+  const keep = I.done ? I.done.cost : 0; if (P.meter > keep) P.meter = Math.max(keep, P.meter - (I.li > 0 && !I.poor && I.gap <= 0 ? CHARGE_DRAIN : 3) * rdt);
   if (I.max - I.t < 1.2 && lim('breath', 240)) { SFX.tick(); P.pop = Math.max(P.pop, 0.25); }   // out of breath soon: the pen casts by itself
   if (I.gap > 0) { I.gap -= rdt; return; }
+  while (book[I.k] && P.meter < book[I.k].cost && book.slice(I.k + 1).some(o => P.meter >= o.cost)) { I.k++; I.li = 0; I.lt = 0; }   // a word she cannot pay for is skipped if a cheaper one comes after (ICE 30 does not block BOOM 24)
   const s = book[I.k]; if (!s) return;
   if (P.meter < s.cost) { if (I.poor !== s) { I.poor = s; if (I.li > 0) { I.li = 0; I.lt = 0; } } return; }
   I.poor = null; I.lt += rdt;

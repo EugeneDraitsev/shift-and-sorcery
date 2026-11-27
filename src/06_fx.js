@@ -90,7 +90,7 @@ function burst(x, y, txt, size = 1, c1 = YEL, c2 = WHT, o = {}) {
 function figBurst(x, y, txt, cell = 0.26, cA = YEL, cB = RED4, life = 1.1, depth = 2) { G.fxs.push({ k: 'fig', x, y, txt, cell, cA, cB, t: 0, life, depth }); }
 function ring(x, y, r1, th, col, life = 0.4, o = {}) { G.fxs.push({ k: 'ring', x, y, t: 0, life, r1, th, col, chars: o.chars || ['o', '*', '·', '*'], low: o.low }); }
 // a let-go that does nothing says so, quietly
-function standDown() { ring(P.x, P.y, 1.2, 0.1, [0.6, 0.6, 0.7, 1], 0.25, { chars: ['·'] }); SFX.shiftOff(); }
+function standDown() { ring(P.x, P.y, 1.2, 0.1, [0.6, 0.6, 0.7, 1], 0.25, { chars: ['·'] }); SFX.tick(); }
 function popup(x, y, txt, col = [1, 0.85, 0.35]) { if (P.alive) { const dx = x - P.x, dy = y - P.y, d = Math.hypot(dx, dy); if (d < 1.2) { const a = d > 0.05 ? Math.atan2(dy, dx) : -PI / 2; x = P.x + Math.cos(a) * 1.4; y = P.y + Math.sin(a) * 1.4 - 0.4; } } y = unstack(x, y); G.fxs.push({ k: 'pop', x, y, t: 0, life: 0.9, txt, col }); }   // never on top of the hero
 function bubble(e, txt, col = WHT, life = 0.9) { G.fxs.push({ k: 'bub', e, x: e.x, y: e.y, t: 0, life, txt, col }); }
 function slashFx(x, y, ang, r, col, dir, life = 0.17) { G.fxs.push({ k: 'slash', x, y, ang, r, col, dir, t: 0, life }); }

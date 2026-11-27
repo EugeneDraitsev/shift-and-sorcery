@@ -209,7 +209,7 @@ void main(){
   bool e=(sb.x==0&&TT(ti+ivec2(-1,0))!=t)||(sb.x==CX-1&&TT(ti+ivec2(1,0))!=t)||(sb.y==0&&TT(ti+ivec2(0,-1))!=t)||(sb.y==CY-1&&TT(ti+ivec2(0,1))!=t);
   code=(lower?97:65)+int(h*25.99);ns=true;
   if(solid){bg=pc*(0.25+0.35*lum);gc=pc*(0.9+0.6*sin(uTime*3.0+h*9.0)*0.3);if(e){code=35;gc=pc*1.3;}}
-  else{bg=uPaper+pc*0.04;gc=pc*0.6;ga=0.22;if(e){code=((ci.x+ci.y)&1)==0?46:32;ga=0.9;}}
+  else{bg=uPaper+pc*0.06;gc=pc*0.6;ga=0.22;if(e){code=((ci.x+ci.y)&1)==0?43:46;gc=pc*0.95;ga=0.75;}}
  }else if(t==11){
   bool edge=(sb.x==0&&TT(ti+ivec2(-1,0))!=11)||(sb.x==CX-1&&TT(ti+ivec2(1,0))!=11)||(sb.y==0&&TT(ti+ivec2(0,-1))!=11)||(sb.y==CY-1&&TT(ti+ivec2(0,1))!=11);
   bg=vec3(0.0);gc=uFB*0.5*(0.3+lum);code=edge?131:(h<0.02?46:32);ns=true;
