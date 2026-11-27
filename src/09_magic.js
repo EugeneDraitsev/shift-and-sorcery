@@ -12,7 +12,7 @@ const ELEMDEF = {
 // The whole book, in the order the pen writes it. A spell is learnt in its chapter (ch, 0-based) and stays learnt.
 const BOOK = [
   { w: 'ZAP', fx: 'bolt', el: 'storm', cost: 15, ch: 0, tag: 'lightning, foe to foe' },
-  { w: 'FIRE', fx: 'inferno', el: 'fire', cost: 22, ch: 0, tag: 'a ring of fire around you' },
+  { w: 'FIRE', fx: 'inferno', el: 'fire', cost: 26, ch: 0, tag: 'a ring of fire around you' },
   { w: 'ICE', fx: 'frost', el: 'ice', cost: 26, ch: 1, tag: 'freezes every foe in sight' },
   { w: 'BOOM', fx: 'meteor', el: 'fire', cost: 30, ch: 3, tag: 'a falling star at the aim', hc: '#ff5a3a' },
   { w: 'VOID', fx: 'vortex', el: 'arcane', cost: 38, ch: 7, tag: 'a black hole at the aim' }
@@ -135,7 +135,7 @@ function boltChain(x, y, hops) {
   }
   return out;
 }
-const INFERNO_R = n => 1.7 + (3 + n) * 0.65, METEOR_R = n => 3.8 + 0.3 * n, VORTEX_R = n => 3.7 + 0.2 * n, FROST_R = 12;
+const INFERNO_R = n => 1.7 + (2 + n) * 0.65, METEOR_R = n => 3.8 + 0.3 * n, VORTEX_R = n => 3.7 + 0.2 * n, FROST_R = 12;
 const SPELL_FX = {
   bolt(c) {
     const D = ELEMDEF.storm, chain = boltChain(c.x, c.y, c.tap ? 2 : 3);
@@ -167,7 +167,7 @@ const SPELL_FX = {
   },
   inferno(c) {
     const seen = new Set(), x0 = P.x, y0 = P.y;
-    for (let s = 0; s < 4 + c.n; s++) later(s * 0.05, () => {
+    for (let s = 0; s < 3 + c.n; s++) later(s * 0.05, () => {   // 7 rings (5.6 tiles) in full, 5 from a tap
       const r = 1.7 + s * 0.65, n = Math.round(r * 5);
       for (let i = 0; i < n; i++) {
         const a = i / n * TAU + s * 0.3, x = x0 + Math.cos(a) * r, y = y0 + Math.sin(a) * r; if (!floorLike(tt(x, y)) || !los(x0, y0, x, y)) continue;

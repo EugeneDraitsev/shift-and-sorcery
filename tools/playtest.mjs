@@ -179,7 +179,7 @@ window.BOT = (() => {
     else if (ch === 'c' && tgt && seeT) {
       const best = (w, c) => { const book = S.bookNow ? S.bookNow() : []; return book.some(s => s.w === w) && mana >= c; };
       let plan = null;
-      if (near(5) >= 3 && best('FIRE', 22)) plan = 'FIRE';
+      if (near(5) >= 3 && best('FIRE', 26)) plan = 'FIRE';
       else if (near(9) >= 3 && best('BOOM', 30) && mana >= 50) plan = 'BOOM';
       else if (near(9) >= 3 && best('ICE', 30)) plan = 'ICE';
       else if ((tgt.kind === 'gunner' || tgt.kind === 'watch' || tgt.kind === 'ghost' || tgt.kind === 'shield' || tgt === boss || near(7) >= 2 || (mana >= 45 && dT < 7.5)) && best('ZAP', 15)) plan = 'ZAP';
