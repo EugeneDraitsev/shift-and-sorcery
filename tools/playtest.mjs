@@ -172,7 +172,7 @@ window.BOT = (() => {
       }
       return;
     }
-    if (needUp && mana > 20) { shift(true); return; }
+    if (needUp && (mana > 20 || ch === 'c')) { shift(true); return; }   // the Conjurer goes CAPITAL for a ward even with no mana (a dry pen)
     if (ghostHidden && dT < 3.5 && mana > 25 && ch !== 'c') { shift(true); B.plan = 'ghost'; return; }
     if (ch === 'a' && mana >= 35 && tgt && seeT && dT > 2 && dT < 6.5 && (near(8) >= 2 || tgt.kind === 'gunner' || tgt.kind === 'watch' || tgt === boss)) { S.lock(tgt.x + (tgt.x - P.x) / dT * 0.9, tgt.y + (tgt.y - P.y) / dT * 0.9); shift(true); }
     else if (ch === 'b' && mana >= 40 && (near(3.2) >= 2 || (th && th.k === 'bullet' && P.rollCd > 0))) shift(true);

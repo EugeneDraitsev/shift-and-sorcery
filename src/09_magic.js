@@ -42,6 +42,7 @@ function chargeTick(rdt) {   // real time: the pen writes the picked word a lett
   if (I.idle === 'aim') P.meter = Math.max(0, P.meter - 5 * rdt);
   const dry = P.meter < s.cost;
   if (dry !== I.dry) { I.dry = dry; I.poor = dry ? s : null; I.li = 0; I.lt = LETTER_T; I.done = null; if (dry) I.max = 99; else if (I.max > 90) I.max = I.t + CHARGE_MAX; }   // mana came in (or a dearer word was picked)
+  if (I.dry && G.L.mech === 'WRAITHS') { P.meter = Math.max(0, P.meter - 4 * rdt); if (P.meter <= 0) { incClose(false); standDown(); return; } }   // among wraiths an empty pen's sight is not free
   if (I.dry || I.idle) return;
   if (P.meter > s.cost) P.meter = Math.max(s.cost, P.meter - 3 * rdt);   // holding the pen is not free: a little mana a second, never below the word's price
   if (I.max - I.t < 1.2 && lim('breath', 240)) { SFX.tick(); P.pop = Math.max(P.pop, 0.25); }   // out of breath soon: the pen casts by itself

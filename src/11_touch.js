@@ -57,7 +57,7 @@ cv_.addEventListener('pointerdown', e => {
   { const el = $('hSpell'); if (G.inc && el.classList.contains('far')) { const q = el.getBoundingClientRect(); if (x > q.left - 10 && x < q.right + 10 && y > q.top - 10 && y < q.bottom + 10) return; } }   // the list stepped aside: a tap where it was is never a cast
   if (padHit('tRoll', x, y)) { IN.rollP = true; buzz(8); $('tRoll').classList.add('on'); setTimeout(() => $('tRoll').classList.remove('on'), 120); return; }
   if (x < innerWidth * 0.45) { if (!PAD.move) PAD.move = { id, x0: x, y0: y, x, y }; }
-  else if (!PAD.aim) { PAD.aim = { id, x0: x, y0: y, x, y, drag: false, t: G.time, lock0: PAD.lock, pend: true, pt: performance.now() }; padAim(); }   // the first strike waits for the thumb's intent: a flick, 70 ms, or the lift (a tap hits the nearest foe)
+  else if (!PAD.aim) { PAD.aim = { id, x0: x, y0: y, x, y, drag: false, t: G.time, lock0: PAD.lock, pend: true, pt: performance.now() }; padAim(); AIM.s *= 1.15; }   // the first strike waits for the thumb's intent: a flick, 70 ms, or the lift (a tap hits the nearest foe)
 }, { passive: false });
 cv_.addEventListener('pointermove', e => {
   if (e.pointerType !== 'touch') return;
@@ -86,7 +86,7 @@ function padUpdate() {
     const k = l < R * 0.14 ? 0 : Math.min(1, (l / R - 0.14) / 0.6); IN.mvx = l ? dx / l * k : 0; IN.mvy = l ? dy / l * k : 0;
   } else { IN.mvx = IN.mvy = 0; }
   padAim();
-  if (PAD.aim && PAD.aim.pend && (PAD.aim.drag || performance.now() - PAD.aim.pt > 70)) { PAD.aim.pend = false; IN.fire = true; IN.fireP = true; }
+  if (PAD.aim && PAD.aim.pend && (PAD.aim.drag || Math.hypot(PAD.aim.x - PAD.aim.x0, PAD.aim.y - PAD.aim.y0) > 8 || performance.now() - PAD.aim.pt > 50)) { PAD.aim.pend = false; IN.fire = true; IN.fireP = true; }
   if (PAD.aim && !PAD.aim.pend && !IN.fire) IN.fire = true;
 }
 // where the touch aim is: ⇧ while held (drag = direction and reach), else the right stick, else the last aim carried along with you
@@ -114,7 +114,7 @@ function padAim() {
       if (e) { [tx, ty] = lead(e); PAD.target = e; if (e !== PAD.lock) { PAD.lock = e; PAD.lockT = G.time; } }   // a tap never stretches an old lock's life
     }
     PAD.ox = tx - P.x; PAD.oy = ty - P.y; PAD.aimT = G.time;
-  } else if ((PAD.side = (n => n && n !== PAD.lock ? n : null)(padAssist(0, 0, 0, 2.6)))) {   // a foe at her side: what a tap would strike, and the brackets show it
+  } else if ((PAD.side = (n => n && n !== PAD.lock ? n : null)(padAssist(0, 0, 0, PAD.side ? 3.0 : 2.6)))) {   // a little hysteresis: a foe circling at the edge does not flip the brackets   // a foe at her side: what a tap would strike, and the brackets show it
     tx = PAD.side.x; ty = PAD.side.y; PAD.target = PAD.side; PAD.ox = tx - P.x; PAD.oy = ty - P.y;
   } else if (lockOk(PAD.lock, 12) && G.time - (PAD.lockT || -9) < 2.5) {   // no thumb: the aim keeps following its lock
     tx = PAD.lock.x; ty = PAD.lock.y; PAD.target = PAD.lock; PAD.ox = tx - P.x; PAD.oy = ty - P.y;
@@ -139,7 +139,7 @@ function padDraw() {
   const R2 = Math.round(STICK_R() * 2); if (PADV.r2 !== R2) { PADV.r2 = R2; $('pad').style.setProperty('--sr2', R2 + 'px'); }
   if (PAD.sh && PAD.sh.drag && !PAD.sh.word) { const R = STICK_R(), dx = PAD.sh.x - PAD.sh.x0, dy = PAD.sh.y - PAD.sh.y0, l = Math.hypot(dx, dy), q = l > R ? R / l : 1; sb.lastChild.style.transform = `translate(${dx * q}px,${dy * q}px)`; }
   else sb.lastChild.style.transform = '';
-  const lab = G.inc && G.inc.idle ? '·' : G.inc ? (G.inc.done ? selSpell().w : selSpell().w.slice(0, Math.max(1, G.inc.li))) : '⇧'; if (PADV.lab !== lab) { PADV.lab = lab; sb.firstChild.textContent = lab; sb.style.fontSize = lab.length > 1 ? '20px' : ''; }   // the word writes itself on ⇧ too
+  const lab = G.inc && (G.inc.idle || G.inc.dry) ? '·' : G.inc ? (G.inc.done ? selSpell().w : selSpell().w.slice(0, Math.max(1, G.inc.li))) : '⇧'; if (PADV.lab !== lab) { PADV.lab = lab; sb.firstChild.textContent = lab; sb.style.fontSize = G.inc || lab.length > 1 ? '20px' : ''; }   // the word writes itself on ⇧ too
   { const S = G.char === 'c' && !G.inc && !G.capsOn && bookNow().length ? selSpell() : null, sub = S ? S.w + (P.meter >= S.cost ? '' : '·') : ''; if (PADV.sub !== sub) { PADV.sub = sub; const el = sb.children[1]; el.textContent = S ? S.w : ''; if (S) { el.style.color = S.hc || ELCOL[S.el]; el.style.opacity = P.meter >= S.cost ? '' : '.45'; } } }   // the big ⇧ names its spell in the spell's ink, dim when she cannot pay   // the big ⇧ names the spell it casts   // the armed word shows under the thumb
 }
 

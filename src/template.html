@@ -290,7 +290,7 @@ body.cardOn #hLeft{opacity:0}
 body.touch #hSpell.on.two{display:flex;flex-flow:row-reverse wrap-reverse;width:130px;gap:6px}body.touch #hSpell.on.two .sp{flex:0 0 62px;min-width:62px}
 /* phone pills: no prices (dimming says it), narrower, two columns hugging ⇧ */
 body.touch #hSpell .sp i{display:none}body.touch #hSpell .sp{min-width:62px;padding:0 10px}body.touch #hSpell.on.two .sp{min-width:62px}
-body.touch #hSpell.far{opacity:.35}#hSpell.clr{opacity:0!important}
+body.touch #hSpell.far .sp{opacity:.35!important}body.touch #hSpell.far .sp.sel{opacity:.6!important}#hSpell.clr{opacity:0!important}
 /* the Garamond italic ships at 400: never fake-bold it; the small print goes book-italic too */
 .tsub,.ch .m,.epanel p,#tomb{font-weight:400}
 .char .ds,.foot,#hTitle .m,#hTitle .ns{font-family:'EB Garamond',ShiftK,Georgia,serif;font-style:italic;font-weight:400;font-size:15px;letter-spacing:.03em}
@@ -302,9 +302,10 @@ html{font-synthesis-weight:none}
 #pause .pp .kick{justify-self:center}
 @media (max-width:360px){#rStats{letter-spacing:0;font-size:12px}}#rStats{text-shadow:0 0 6px #06050a,0 0 2px #06050a}
 #tShift .sub{background:rgba(6,5,10,.55);border-radius:6px;left:20%;right:20%;padding:1px 0}
-#tShift{transition:box-shadow .12s}#tShift.full{box-shadow:0 0 0 10px rgba(255,207,90,.45)}
+#tShift{transition:transform .08s,border-color .1s,box-shadow .12s,opacity .2s}#tShift .sub:empty{display:none}#tShift.full{box-shadow:0 0 0 10px rgba(255,207,90,.45)}
 @keyframes spFull{0%{transform:scale(1.22);box-shadow:0 0 22px currentColor}}#hSpell .sp.full{animation:spFull .25s ease-out}
-#pad .tb.thin{background:rgba(6,5,9,.12)}#tShift.thin{background:conic-gradient(rgba(95,215,255,.2) calc(var(--m)*1%),rgba(95,215,255,.04) 0)}
+#pad .tb.thin{background:rgba(6,5,9,.12)}#pad #tShift.thin{background:conic-gradient(rgba(95,215,255,.22) calc(var(--m)*1%),rgba(95,215,255,.05) 0)}
+@media (max-height:360px){.ch{gap:8px}.ch .n{width:2.2em}}
 </style>
 </head>
 <body>

@@ -203,7 +203,7 @@ function loadLevel(i) {
   G.lvl = i; G.L = LEVELS[i]; IN.fresh = false; IN.shift = false;   // a ⇧ still held from the menu does not count until it is pressed again
   const info = parseLevel(i); G.info = info;
   glLevel(WD.w, WD.h);
-  Object.assign(G, { hsF: false, hsR: false, comboFloor: 0, comboSaved: false, enemies: [], bullets: [], parts: [], fxs: [], dyn: [], delayed: [], shocks: [], rips: [], runes: [], spells: [], inc: null, freeCaps: 0, lastWord: '', killer: '', casts: 0, runeCd: 0, linger: 0, stopT: 0, castT: 0, lamps: info.lamps, boss: null, capsOn: false, cleared: false, exitOpen: false, score: 0, combo: 0, comboT: 0, maxCombo: 0, kills: 0, lt: 0, ups: 0, slowT: 0, hitstop: 0, endT: 0, flowDirty: true, ts: 1, deadT: 0, msgT: 0 });
+  Object.assign(G, { hsF: false, hsR: false, sight: 0, comboFloor: 0, comboSaved: false, enemies: [], bullets: [], parts: [], fxs: [], dyn: [], delayed: [], shocks: [], rips: [], runes: [], spells: [], inc: null, freeCaps: 0, lastWord: '', killer: '', casts: 0, runeCd: 0, linger: 0, stopT: 0, castT: 0, lamps: info.lamps, boss: null, capsOn: false, cleared: false, exitOpen: false, score: 0, combo: 0, comboT: 0, maxCombo: 0, kills: 0, lt: 0, ups: 0, slowT: 0, hitstop: 0, endT: 0, flowDirty: true, ts: 1, deadT: 0, msgT: 0 });
   for (const s of info.spawns) { if (s.k === 'boss') bossInit(s.x, s.y); else spawnEnemy(s.k, s.x, s.y); }
   if (G.boss && G.ck && G.ck.lvl === i) { const b = G.boss; b.hp = b.maxhp / 2; b.phase = 2; b.capsT = 5.5; b.ckCaps = true; G.titleT = 0; }   // dying in phase 2 starts you in phase 2
   G.total = G.enemies.filter(e => e.kind !== 'boss').length;
@@ -367,14 +367,14 @@ function hudUpdate(rdt) {
   // the Conjurer's words: the ones she knows and can pay for are lit; while the pen is up, the armed one is big
   const I = G.inc, book = G.char === 'c' && !G.capsOn && G.state === 'play' && P.alive ? bookNow() : [];
   const selS = book.length ? selSpell() : null;
-  hset('spell', book.map(s => s.w + (P.meter >= s.cost ? 1 : 0) + (s === selS ? '*' : '') + (I && s === selS && !I.poor && !I.done ? I.li : '') + (I && I.done && I.loud && s === selS ? 'F' : '')).join(',') + (I ? 'o' : '') + innerHeight + (IN.touch ? 't' : 'm'), v => {
+  hset('spell', book.map(s => s.w + (P.meter >= s.cost ? 1 : 0) + (s === selS ? '*' : '') + (I && s === selS && !I.poor && !I.done ? I.li : '') + (I && I.done && I.loud && s === selS && G.time - I.wt < 0.25 ? 'F' : '')).join(',') + (I ? 'o' : '') + innerHeight + (IN.touch ? 't' : 'm'), v => {
     const el = $('hSpell'); el.classList.toggle('on', !!book.length); el.classList.toggle('open', !!I); if (!book.length) return;
     let two = false;
     if (IN.touch) { const q = $('tShift').getBoundingClientRect(), top = $('hScoreBox').getBoundingClientRect().bottom + 8; if (q.height) { el.style.bottom = Math.round(innerHeight - q.top + 14) + 'px'; el.style.right = Math.round(innerWidth - (q.left + q.width / 2 + 31)) + 'px'; } const bot = q.height ? q.top - 14 : el.getBoundingClientRect().bottom; two = book.length >= 4 || (book.length > 2 && (bot - top) / book.length - 6 < 40); el.classList.toggle('two', two); el.style.setProperty('--row', clamp((bot - top) / (two ? Math.ceil(book.length / 2) : book.length) - 6, 26, 44) + 'px'); } else { el.style.bottom = el.style.right = ''; el.classList.remove('two'); }   // a hybrid device back on the mouse gets the desktop bar   // anchored 14 px above ⇧ whatever the layout, so the choice of one or two columns never flips on a rebuild; thumb-sized rows
     el.innerHTML = (IN.touch && !two ? book.slice().reverse() : book).map(s => {   // on a phone the first word sits nearest the thumb
       const ok = P.meter >= s.cost, sel = s === selS, wr = I && sel && !I.poor && !I.done ? I.li : 0;
       const w = wr ? `${s.w.slice(0, wr)}<u>${s.w.slice(wr)}</u>` : s.w;
-      return `<span class="sp${ok ? ' ok' : ''}${sel ? ' sel' : ''}${sel && I ? ' arm' : ''}${sel && I && I.done && I.loud ? ' full' : ''}" data-w="${s.w}" style="color:${s.hc || ELCOL[s.el]}"><b class="n">${book.indexOf(s) + 1}</b>${w}<i>${s.cost}</i></span>`;
+      return `<span class="sp${ok ? ' ok' : ''}${sel ? ' sel' : ''}${sel && I ? ' arm' : ''}${sel && I && I.done && I.loud && G.time - I.wt < 0.25 ? ' full' : ''}" data-w="${s.w}" style="color:${s.hc || ELCOL[s.el]}"><b class="n">${book.indexOf(s) + 1}</b>${w}<i>${s.cost}</i></span>`;
     }).join('');
     { const e = el.querySelector('.sel'), a = G.time - G.selT; if (e && a < 0.28) { e.classList.add('pick'); e.style.animationDelay = -a + 's'; } }   // a rebuild mid-kick keeps the kick going
   });
@@ -420,7 +420,7 @@ function cursorDraw() {
   if (G.state !== 'play' || !P.alive || (IN.touch && !PAD.sh && !PAD.aim && !PAD.target && !G.inc)) { AIM.live = false; return; }
   const ch = CH[G.char], up = P.upper, sp = 0.42 + (P.cd > 0 ? 0.18 : 0) + P.up * 0.1, dt = G.fdt || 1 / 60;
   const cc = mix3(ch.col, [0.96, 0.92, 0.8], 0.45 + 0.2 * Math.sin(G.time * 7)), dk = [0.02, 0.02, 0.02];
-  const foe = IN.touch && PAD.target && PAD.target.kind ? PAD.target : aimFoe(); let lx, ly, rx, ry, s, sx = 1, rot;   // on a phone the brackets hold the lock (a led foe too)
+  const foe = IN.touch && !PAD.sh && PAD.target && PAD.target.kind ? PAD.target : aimFoe(); let lx, ly, rx, ry, s, sx = 1, rot;   // on a phone the brackets hold the lock (a led foe too)
   if (foe) {
     const boss = foe.kind === 'boss', fy = boss ? foe.y - foe.z * 0.55 : foe.y, hw = boss ? foe.w / 2 + 0.6 : foe.size * 0.38 + 0.34;
     const breathe = 0.07 * Math.sin(G.time * 9);
@@ -435,7 +435,7 @@ function cursorDraw() {
   const mem = IN.touch && !PAD.sh && !PAD.aim && PAD.target ? 0.7 * (PAD.target === PAD.lock ? clamp((2.5 - (G.time - (PAD.lockT || -9))) / 0.5, 0, 1) : 1) : 1;   // a remembered lock (no thumb down) reads as memory and fades out
   gspr(hl ? 1 : 2, sAct(up ? '{' : '['), AIM.lx, AIM.ly, AIM.s, AIM.rot, bc, (hl ? 0.35 : 1) * mem, dk, (hl ? 0.3 : 1) * mem, glow, 0, AIM.sx, 1);
   gspr(hr ? 1 : 2, sAct(up ? '}' : ']'), AIM.rx, AIM.ry, AIM.s, AIM.rot, bc, (hr ? 0.35 : 1) * mem, dk, (hr ? 0.3 : 1) * mem, glow, 0, AIM.sx, 1);
-  spr(2, IN.wx, IN.wy, 0.6, 0.6, 0, sAct(up ? '+' : '·'), [1, 1, 1], 1, dk, 1, 0.6);
+  spr(2, IN.touch && foe ? foe.x : IN.wx, IN.touch && foe ? foe.y : IN.wy, 0.6, 0.6, 0, sAct(up ? '+' : '·'), [1, 1, 1], 1, dk, 1, 0.6);   // on a phone the dot sits on the held foe (the throw still leads)
   if (G.char === 'c' && !G.inc && !G.capsOn && !IN.touch && bookNow().length) { const s = selSpell(), ok = P.meter >= s.cost, pk = clamp(1 - (G.time - G.selT) / 0.3, 0, 1); text(2, s.w, IN.wx, IN.wy + (foe ? AIM.s / 2 + 0.75 : 1.15), 0.5 * (1 + pk * 0.5), 0, 'act', ok ? ELEMDEF[s.el].col2 : [0.55, 0.55, 0.6], (ok ? 0.65 : 0.4) + pk * 0.35, dk, 0.5, { glow: 0.5 }); }
   if (up && !G.inc && !IN.touch) for (let i = 0; i < 4; i++) { const an = G.time * 2 + i * PI / 2; spr(2, IN.wx + Math.cos(an) * 1.1, IN.wy + Math.sin(an) * 1.1, 0.4, 0.4, 0, sRune(i * 5 + Math.floor(G.time * 3)), G.L.P.c.Sh, 0.7, [0, 0, 0], 0.5, 1); }
 }
