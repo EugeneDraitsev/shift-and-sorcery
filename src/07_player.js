@@ -45,7 +45,7 @@ function playerUpdate(rdt) {
   let il = Math.hypot(ix, iy); if (il > 1) { ix /= il; iy /= il; il = 1; }
   if (IN.rollP && P.rollCd <= 0 && !P.dash && !P.bite) {
     P.roll = 0.24; P.rollCd = G.shocks.length ? 0.34 : 0.5;   // a ring is out: the roll is back as soon as its i-frames end
-    const a = il > 0.1 ? Math.atan2(iy, ix) : P.ang; P.rdx = Math.cos(a); P.rdy = Math.sin(a); P.inv = Math.max(P.inv, G.shocks.length ? (G.char === 'b' ? 0.42 : 0.34) : 0.27); SFX.roll(); dust(P.x, P.y, 5);
+    const a = il > 0.1 ? Math.atan2(iy, ix) : P.ang; P.rdx = Math.cos(a); P.rdy = Math.sin(a); P.inv = Math.max(P.inv, G.shocks.length ? 0.42 : 0.27);   // longer than the 0.34 s cooldown: chained rolls through rings leave no gap SFX.roll(); dust(P.x, P.y, 5);
     after(P.x, P.y, sAct(P.upper ? G.char.toUpperCase() : G.char), lerp(2.3, ch.upSize, P.up), 0, ch.col, 0.22);
   }
   P.r = (G.char === 'b' && P.upper) ? 0.62 : ch.r;
@@ -180,7 +180,7 @@ function aSlash() {
   slashFx(P.x, P.y, a, R_, ch.col, P.swingDir); SFX.slash(); kickCam(a, 0.12); { const Bz = G.boss && !G.boss.dead && G.boss.state === 'fight' ? G.boss : null; if (!(Bz && bossNear(Bz, P.x + Math.cos(a) * 1.4, P.y + Math.sin(a) * 1.4, P.r + 0.4))) { P.vx += Math.cos(a) * 2.5; P.vy += Math.sin(a) * 2.5; } }   // no lunge into the CAPS LORD
   for (const e of G.enemies) {
     if (e.dead) continue; const dx = e.x - P.x, dy = e.y - P.y, d = Math.hypot(dx, dy);
-    if (e.kind === 'boss') { if (bossNear(e, P.x + Math.cos(a) * 1.5, P.y + Math.sin(a) * 1.5, 1.6) && hitEnemy(e, 1.5, 'slash', Math.cos(a), Math.sin(a))) { const nx = clamp(P.x, e.x - e.w / 2, e.x + e.w / 2), ny = clamp(P.y, e.y - e.h / 2, e.y + e.h / 2); sparks(nx, ny, 14, ch.col); sparks(nx, ny, 5, [1, 1, 1]); beam(P.x + Math.cos(a) * 1.2, P.y + Math.sin(a) * 1.2, nx, ny, 0.5, [...ch.col, 1], [1, 1, 1, 1], 0.12, 1, 'dot'); P.vx -= Math.cos(a) * 1.5; P.vy -= Math.sin(a) * 1.5; } continue; }   // the cut lands on him where you can see it, and you bounce off
+    if (e.kind === 'boss') { if (bossNear(e, P.x + Math.cos(a) * 1.5, P.y + Math.sin(a) * 1.5, 1.6) && hitEnemy(e, 1.6, 'slash', Math.cos(a), Math.sin(a))) { const nx = clamp(P.x, e.x - e.w / 2, e.x + e.w / 2), ny = clamp(P.y, e.y - e.h / 2, e.y + e.h / 2); sparks(nx, ny, 14, ch.col); sparks(nx, ny, 5, [1, 1, 1]); part({ x: nx, y: ny, vx: 0, vy: 0, sz: 0.55, slot: sMono('*'), c: [1, 1, 1], life: 0.12, k: 'ink', glow: 1 }); beam(P.x + Math.cos(a) * 1.2, P.y + Math.sin(a) * 1.2, nx, ny, 0.5, [...ch.col, 1], [1, 1, 1, 1], 0.12, 1, 'dot'); P.vx -= Math.cos(a) * 1.5; P.vy -= Math.sin(a) * 1.5; } continue; }   // the cut lands on him where you can see it, and you bounce off
     if (d - e.r > R_) continue;
     if (Math.abs(angN(Math.atan2(dy, dx) - a)) > 1.1 && d > 0.6) continue;
     hitEnemy(e, 1, 'slash', dx / (d || 1), dy / (d || 1), { power: 5 });
@@ -270,7 +270,7 @@ function bCrush() {
 }
 // --- c
 function cThrow() {
-  if (P.boom) { const minOut = IN.touch ? 0.4 : 0.3; if (P.boom.out && P.boom.t >= minOut) { P.boom.out = false; P.boom.t = Math.max(P.boom.t, 0.3); SFX.ui(); } else P.boomQ = G.time; return; }   // a click / tap while it flies out throws again the moment it is caught; a later one calls it back
+  if (P.boom) { const minOut = IN.touch ? 0.4 : 0.3; if (P.boom.out && P.boom.t >= minOut) { P.boom.out = false; P.boom.t = Math.max(P.boom.t, 0.3); SFX.ui(); } else { P.boomQ = G.time; if (!P.boom.again) { P.boom.again = true; SFX.ui(); P.pop = Math.max(P.pop, 0.15); } } return; }   // a click / tap while it flies out throws again the moment it is caught; a later one calls it back
   if (P.cd > 0) return; P.cd = 0.12; const a = P.ang;
   P.boom = { x: P.x + Math.cos(a) * 0.5, y: P.y + Math.sin(a) * 0.5, vx: Math.cos(a) * 21, vy: Math.sin(a) * 21, out: true, t: 0, spin: 0, r: 0.32, hit: new Map() };
   SFX.throw(); kickCam(a, 0.1);
@@ -289,7 +289,7 @@ function boomUpdate(dt) {
   } else {
     const dx = P.x - b.x, dy = P.y - b.y, d = Math.hypot(dx, dy) || 1, sp = Math.min(32, 22 + b.t * 16);
     b.vx = smooth(b.vx, dx / d * sp, 9, dt); b.vy = smooth(b.vy, dy / d * sp, 9, dt); b.x += b.vx * dt; b.y += b.vy * dt;
-    if (d < 0.75 && P.alive) { P.boom = null; P.meter = Math.min(100, P.meter + 2); SFX.catch(); P.pop = 0.4; if (G.time - (P.boomQ || -9) < 0.35) { P.boomQ = -9; P.cd = 0; cThrow(); } return; }
+    if (d < 0.75 && P.alive) { const again = b.again; P.boom = null; P.meter = Math.min(100, P.meter + 2); SFX.catch(); P.pop = 0.4; if (again || G.time - (P.boomQ || -9) < 0.35) { P.boomQ = -9; P.cd = 0; cThrow(); } return; }
   }
   const vl = Math.hypot(b.vx, b.vy) || 1;
   for (const e of G.enemies) {
