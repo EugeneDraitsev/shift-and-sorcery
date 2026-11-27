@@ -250,7 +250,7 @@ function bPound(release) {
   }
   for (const br of G.barrels) if (br.alive && dist(br.x, br.y, P.x, P.y) < R_) barrelBoom(br, 0.15);
   for (const b of G.bullets) if (b.own === 'e' && dist(b.x, b.y, P.x, P.y) < R_) b.dead = true;
-  glassRadius(P.x, P.y, R_); crumbleRadius(P.x, P.y, R_ * 0.8);
+  glassRadius(P.x, P.y, R_); crumbleRadius(P.x, P.y, R_ * 0.8, true);
   for (const d of G.doors) if (!d.broken && dist(d.hx, d.hy, P.x, P.y) < R_) d.w += rnd(-12, 12);
   ring(P.x, P.y, R_, 0.4, [...CH.b.col, 1], 0.45); ring(P.x, P.y, R_ * 0.6, 0.25, [1, 1, 1, 1], 0.3);
   burst(P.x, P.y - 0.6, 'KRA-THOOM!', 1.25, CYN, WHT); debris(P.x, P.y, ['.', ',', "'", '`'], 18, G.L.P.c.FB, 8);

@@ -99,15 +99,15 @@ function unstack(x, y, hw = 1.1, self = null) {
     if (!UNX) for (const f of G.fxs) if ((f.k === 'burst' || f.k === 'pop') && hits(x, y0, f)) f.life = Math.min(f.life, f.t + 0.1);
     x += UNX;
   }
-  const tpp = (G.cam.zoom || 60) * innerHeight / Math.max(1, R.H), camTop = G.cam.y - R.H / 2 / (G.cam.zoom || 60);
-  const top = IN.touch ? camTop + (innerHeight > innerWidth ? 150 : 90) / tpp : camTop + (G.msgT > 0 ? 110 : 70) / tpp;
+  const zz = Math.max(G.cam.zoom || 60, G.cam.zbase || 0), tpp = zz * innerHeight / Math.max(1, R.H), camTop = G.cam.y - R.H / 2 / zz;   // the zoom the camera is settling to, not a pen's zoom-out
+  const top = 0.7 + (IN.touch ? camTop + (innerHeight > innerWidth ? 150 : 90) / tpp : camTop + (G.msgT > 0 ? 125 : 70) / tpp);   // + the word's own drift up
   if (y < top) { y = top; for (let k = 0; k < 5 && clash(y); k++) y += 0.8; const r = heroR(); if (P.alive && Math.abs(x - P.x) < hw + r && Math.abs(y - P.y) < 0.5 + r) { y = P.y + r + 0.75; for (let k = 0; k < 5 && clash(y); k++) y += 0.8; } }   // pinned under the HUD strip (or the banner), later ones stack downward; never onto the hero
   return y;
 }
 function burst(x, y, txt, size = 1, c1 = YEL, c2 = WHT, o = {}) {
   const hw = (txt.length + 2) * 0.22 * Math.max(size * 0.72, minText(14)) + 0.3, hh = 0.45 * size;
   y = unstack(x, offHero(x, y, hw, hh), hw); x += UNX; const tc = o.tc && lumOf(o.tc) > 0.3 ? o.tc : c1;
-  G.fxs.push({ k: 'burst', hw, hh, x: x + rnd(-0.25, 0.25), y: y + rnd(-0.12, 0.12), t: 0, life: o.life || 0.85, txt, size, rot: rnd(-0.12, 0.12), c1: tc, c2, seed: Math.random(), dy: o.dy === undefined ? 0.7 : o.dy, deco: o.star !== false });
+  G.fxs.push({ k: 'burst', now: o.now, hw, hh, x: x + rnd(-0.25, 0.25), y: y + rnd(-0.12, 0.12), t: 0, life: o.life || 0.85, txt, size, rot: rnd(-0.12, 0.12), c1: tc, c2, seed: Math.random(), dy: o.dy === undefined ? 0.7 : o.dy, deco: o.star !== false });
 }
 function figBurst(x, y, txt, cell = 0.26, cA = YEL, cB = RED4, life = 1.1, depth = 2) { G.fxs.push({ k: 'fig', x, y, txt, cell, cA, cB, t: 0, life, depth }); }
 function ring(x, y, r1, th, col, life = 0.4, o = {}) { G.fxs.push({ k: 'ring', x, y, t: 0, life, r1, th, col, chars: o.chars || ['o', '*', '·', '*'], low: o.low }); }
@@ -166,7 +166,7 @@ function fxDraw1(f, ink) {
     if (f.k === 'burst') {
       const sA = f.t < 0.08 ? outBack(f.t / 0.08) : k > 0.75 ? Math.max(0, 1 - (k - 0.75) / 0.25) : 1;
       const y = f.y - f.dy * outCubic(k), sz = Math.max(f.size * 0.72, minText(14)) * sA, txt = f.deco ? '*' + f.txt + '*' : f.txt;
-      text(2, txt, f.x, y, sz, f.rot, 'act', f.c1, sA, [0, 0, 0], sA * 0.9, { pop: f.t * Math.max(1, txt.length / 7), glow: 0.9 });   // a long word is fully typed by ~0.45 s
+      text(2, txt, f.x, y, sz, f.rot, 'act', f.c1, sA, [0, 0, 0], sA * 0.9, { pop: f.now ? 1 : f.t * Math.max(1, txt.length / 7), glow: 0.9 });   // a long word is fully typed by ~0.45 s
     } else if (f.k === 'fig') {
       const fa = k > 0.8 ? 1 - (k - 0.8) / 0.2 : 1;
       figText(2, f.txt, f.x, f.y - k * 0.5, f.cell, 0, (r, i) => mix3(f.cA, f.cB, r), fa, { pop: f.t, jit: 0.04, t: f.t, glow: 0.7, depth: f.depth });

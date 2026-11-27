@@ -278,7 +278,7 @@ function camUpdate(rdt) {
   const rows = innerHeight < 520 ? (G.L.boss ? (innerHeight < 400 ? 24 : 18) : 14) : 16.5, fit = Math.min(R.H / rows, R.W / 13);   // at least 13 tiles across in portrait
   let fitT = fit; { const B = G.boss; if (IN.touch && B && !B.dead && B.state !== 'dying' && G.state === 'play' && P.alive) { const tpp = (c.zoom || 60) * innerHeight / R.H, need = Math.abs(B.y - P.y) + 2.6 + ((innerHeight > innerWidth ? 120 : 64) + innerHeight * 0.27) / tpp; const needX = Math.abs(B.x - P.x) + 4; fitT = Math.max(0.72 * fit, Math.min(fit, R.H / need, R.W / needX)); } }
   const base = fitT * (P.upper && G.char === 'b' ? 0.85 : 1) * (live ? 1 : 0.88) * (G.inc ? 0.9 : 1) * (G.slowT > 0 && G.cleared ? 1.15 : 1) * (!P.alive && live ? 1.18 : 1);
-  c.zb = smooth(c.zb || base, base, 4, rdt); c.zoom = c.zb * (1 + c.punch);
+  c.zb = smooth(c.zb || base, base, 4, rdt); c.zoom = c.zb * (1 + c.punch); c.zbase = base;
   c.rotT = smooth(c.rotT, (G.state === 'play' ? clamp(-P.vx * 0.0035, -0.025, 0.025) : 0) + Math.sin(G.time * 0.5) * 0.008, 2.5, rdt);
   c.rot = c.rotT + sr; c.vx = c.x + c.sx + c.kx; c.vy = c.y + c.sy + c.ky;
   if (IN.lock) { IN.wx = IN.lock[0]; IN.wy = IN.lock[1]; return; }
@@ -311,14 +311,22 @@ function placeMsg(force) {
     const sp = $('hSpell'); if (sp.classList.contains('on') && +getComputedStyle(sp).opacity > 0.05) { const q = sp.getBoundingClientRect(); if (q.width) U.push(q); }
   }
   const okH = (r, g) => !P.alive || hy < r.top - m + g || hy > r.bottom + m - g, okB = r => !B || by + bh < r.top || by - bh > r.bottom, free = (r, L) => L.every(q => r.bottom < q.top - 4 || r.top > q.bottom + 4 || r.right < q.left - 4 || r.left > q.right + 4), okT = r => free(r, T), okU = r => free(r, U);
-  const cur = el.style.top, curL = el.style.left, S = innerHeight < 420 ? ['', '62%', '38%', '72%', '28%', '50%', '80%'] : ['', '62%', '38%', '80%', '28%', '50%', '72%'], M = [];
-  el.style.left = ''; for (const s of S) { el.style.top = s; M.push({ s, dx: 0, r: box() }); }
-  for (const o of M.slice()) for (const L of [[...T, ...U], T, U]) { const Q = L.filter(q => !free(o.r, [q])); if (!Q.length) continue; for (const dx of [Math.min(...Q.map(q => q.left)) - 10 - o.r.right, Math.max(...Q.map(q => q.right)) + 10 - o.r.left]) if (o.r.left + dx >= 8 && o.r.right + dx <= innerWidth - 8) M.push({ s: o.s, dx, r: { ...o.r, left: o.r.left + dx, right: o.r.right + dx } }); }   // or slide sideways, off whatever is in the way (or off the buttons alone)
-  el.style.top = cur; el.style.left = curL;
+  const cur = el.style.top, curL = el.style.left, S = innerHeight < 420 ? ['', '62%', '38%', '72%', '28%', '50%', '80%'] : ['', '62%', '38%', '80%', '28%', '50%', '72%'];
+  const measure = () => {
+    const M = []; el.style.left = ''; for (const s of S) { el.style.top = s; M.push({ s, dx: 0, r: box() }); }
+    for (const o of M.slice()) for (const L of [[...T, ...U], T, U]) { const Q = L.filter(q => !free(o.r, [q])); if (!Q.length) continue; for (const dx of [Math.min(...Q.map(q => q.left)) - 10 - o.r.right, Math.max(...Q.map(q => q.right)) + 10 - o.r.left]) if (o.r.left + dx >= 8 && o.r.right + dx <= innerWidth - 8) M.push({ s: o.s, dx, r: { ...o.r, left: o.r.left + dx, right: o.r.right + dx } }); }   // or slide sideways, off whatever is in the way (or off the buttons alone)
+    el.style.top = cur; el.style.left = curL; return M;
+  };
+  let M = measure();
   const pick = f => M.find(o => f(o.r)), far = f => { let best = null, bd = -1; for (const o of M) if (f(o.r) && Math.abs(o.r.c - hy) > bd) { bd = Math.abs(o.r.c - hy); best = o; } return best; };
-  const t1 = pick(r => okH(r, 0) && okB(r) && okT(r) && okU(r)) || pick(r => okH(r, 0) && okB(r) && okT(r));
-  if (!force) { const r = box(), th = pick(r => okH(r, 0) && okB(r) && okT(r)); if (okH(r, 6) && okB(r) && (okT(r) || !th)) return; }   // placed: only the hero, the boss or a button moves it, never a thumb landing   // a little slack: a hero walking along the edge does not make it hop
-  const o = t1 || pick(r => okH(r, 0) && okB(r)) || (B && (far(r => okB(r) && okT(r)) || far(okB)));
+  const all = r => okH(r, 0) && okB(r) && okT(r) && okU(r);
+  if (!force) { const r = box(), th = pick(r => okH(r, 0) && okB(r) && okT(r)); if (okH(r, 6) && okB(r) && (okT(r) || !th)) return; }   // placed: only the hero, the boss or a button moves it, never a thumb landing; a little slack so a hero walking along the edge does not make it hop
+  if (IN.touch && !pick(all) && el.textContent.includes(' · ') && !el.textContent.includes('\n')) {   // a long one-liner fits nowhere clear of the thumbs: try it as two lines
+    const t0 = el.textContent, w0 = el.style.width, i = t0.indexOf(' · '); el.textContent = t0.slice(0, i) + '\n' + t0.slice(i + 3);
+    const rg = document.createRange(); rg.selectNodeContents(el); const sc = el.getBoundingClientRect().width / Math.max(1, el.offsetWidth) || 1, w = Math.max(...[...rg.getClientRects()].map(q => q.width)); if (w > 0) el.style.width = Math.ceil(w / sc + 2) + 'px';
+    M = measure(); if (!pick(all)) { el.textContent = t0; el.style.width = w0; M = measure(); }
+  }
+  const o = pick(all) || pick(r => okH(r, 0) && okB(r) && okT(r)) || pick(r => okH(r, 0) && okB(r)) || (B && (far(r => okB(r) && okT(r)) || far(okB)));
   if (o) { el.style.top = o.s; el.style.left = o.dx ? `calc(50% + ${Math.round(o.dx)}px)` : ''; } else el.style.top = cur || '';
 }
 function hudUpdate(rdt) {
@@ -408,7 +416,7 @@ function exitArrowDraw() {
 }
 // the last belt tile before a grinder, when it is running into it: a pulsing red arrow
 function beltWarnDraw() { for (const [x, y] of G.beltEdge || []) { const d = convDir(x + 0.5, y + 0.5); if (tt(x + 0.5 + d[0], y + 0.5 + d[1]) !== T.SHRED) continue; spr(0, x + 0.5, y + 0.5, 1.35, 1.35, Math.atan2(d[1], d[0]), sAct('>'), [1, 0.25, 0.15], 0.8 + 0.2 * Math.sin(G.time * 12), [0, 0, 0], 0.7, 1.5); } }
-function crackDraw() { if (G.L.mech !== 'CHASMS' || !P.alive) return; const x = Math.floor(P.x), y = Math.floor(P.y), s = WD.s[y * WD.w + x]; if (WD.t[y * WD.w + x] !== T.CRACK || s < 0.05) return; spr(0, x + 0.5, y + 0.5, 1.6, 1.3, 0, SLOT.SOFT, [1, 0.2, 0.1], Math.min(0.8, s * 0.9), [0, 0, 0], 0, 1.2); const bl = s > 0.7 && Math.floor(G.time * 14) % 2 === 0; const big = P.upper && G.char === 'b' ? 5 : 1.25; spr(2, big > 2 ? P.x : x + 0.5, big > 2 ? P.y : y + 0.5, big, big, 0, SLOT.RING, bl ? [1, 1, 1] : big > 2 ? [1, 0.85, 0.2] : [1, 0.2, 0.1], big > 2 ? 0.7 + 0.3 * s : 0.5 + 0.5 * s, [0, 0, 0], 0, 1.2); if (big > 2 && s > 0.4) text(2, '!', P.x, P.y - 3, 1.5, 0, 'act', bl ? [1, 1, 1] : [1, 0.9, 0.3], 1, [0, 0, 0], 0.9); }   // it is giving way under you
+function crackDraw() { if (G.L.mech !== 'CHASMS' || !P.alive) return; const x = Math.floor(P.x), y = Math.floor(P.y), s = WD.s[y * WD.w + x]; if (WD.t[y * WD.w + x] !== T.CRACK || s < 0.05) return; spr(0, x + 0.5, y + 0.5, 1.6, 1.3, 0, SLOT.SOFT, [1, 0.2, 0.1], Math.min(0.8, s * 0.9), [0, 0, 0], 0, 1.2); const bl = s > 0.7 && Math.floor(G.time * 14) % 2 === 0; const big = P.upper && G.char === 'b' ? 5 : 1.25; spr(2, big > 2 ? P.x : x + 0.5, big > 2 ? P.y : y + 0.5, big, big, 0, SLOT.RING, bl ? [1, 1, 1] : big > 2 ? [1, 0.85, 0.2] : [1, 0.2, 0.1], big > 2 ? 0.7 + 0.3 * s : 0.5 + 0.5 * s, [0, 0, 0], 0, 1.2); if (big > 2 && s > 0.4) text(2, '!', P.x, P.y - 3.4, 2.4, 0, 'act', bl ? [1, 1, 1] : [1, 0.9, 0.3], 1, [0, 0, 0], 0.9); }   // it is giving way under you
 function render() {
   SBn[0] = SBn[1] = SBn[2] = 0; FBn[0] = FBn[1] = 0;
   beltWarnDraw(); crackDraw(); doorsDraw(); lampsDraw(); runesDraw(); barrelsDraw(); enemiesDraw();

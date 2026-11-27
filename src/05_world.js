@@ -188,5 +188,5 @@ function crumble(tx, ty) {
   SFX.crumble(); shake(0.12);
   return true;
 }
-function crumbleRadius(x, y, r) { let n = 0; for (let ty = Math.floor(y - r); ty <= y + r; ty++) for (let tx = Math.floor(x - r); tx <= x + r; tx++) if (Math.hypot(tx + 0.5 - x, ty + 0.5 - y) < r && crumble(tx, ty)) n++; return n; }
+function crumbleRadius(x, y, r, self = false) { let n = 0; for (let ty = Math.floor(y - r); ty <= y + r; ty++) for (let tx = Math.floor(x - r); tx <= x + r; tx++) if (Math.hypot(tx + 0.5 - x, ty + 0.5 - y) < r) { if (self && P.alive && Math.hypot(tx + 0.5 - P.x, ty + 0.5 - P.y) < 1.0 && WD.t[ty * WD.w + tx] === T.CRACK) { WD.s[ty * WD.w + tx] = Math.max(WD.s[ty * WD.w + tx], 0.5); continue; } if (crumble(tx, ty)) n++; } return n; }   // self: the tile under you groans instead, a roll or a step away saves you
 function glassRadius(x, y, r) { for (let ty = Math.floor(y - r); ty <= y + r; ty++) for (let tx = Math.floor(x - r); tx <= x + r; tx++) if (Math.hypot(tx + 0.5 - x, ty + 0.5 - y) < r) breakGlass(tx, ty); }
