@@ -141,7 +141,7 @@ function quakeAt() { const sh = G.shoutFx && G.shoutFx.t < G.shoutFx.life && G.f
 // near the top edge (under the HUD strip) the shout goes below the hero
 function shoutLow() { const tpp = (G.cam.zoom || 60) * innerHeight / Math.max(1, R.H), camTop = G.cam.y - R.H / 2 / (G.cam.zoom || 60), hudT = (IN.touch ? (innerHeight > innerWidth ? 150 : 90) : 70) / tpp; return P.y - 3.7 < camTop + hudT; }
 function goLower(out) {
-  P.upper = false; P.upCd = out ? 0.9 : G.char === 'c' && !G.capsOn ? Math.max(P.upCd, 0) : 0.2; P.pop = 0.6; startWave(P.x, P.y, 0); if (G.castT > 0) { WAVE.r = 999; WAVE.prev = 0; }   /* right after a cast the world turns back to lowercase at once, without a second ripple */ if (P.quiet) P.quiet = 0; else SFX.shiftOff(); punch(0.04);
+  P.upper = false; P.upCd = out ? 0.9 : G.char === 'c' && !G.capsOn ? Math.max(P.upCd, 0) : 0.2; P.pop = 0.6; startWave(P.x, P.y, 0); if (G.castT > 0) WAVE.boost = 3;   /* right after a cast the world turns back to lowercase in a quick ripple (the wards' change is seen) */ if (P.quiet) P.quiet = 0; else SFX.shiftOff(); punch(0.04);
   if (G.char === 'c' && P.mouth > 0) cSpit();   // the CAPS LORD's fight only: spit back what the maw swallowed
   if (P.dash) { const D = P.dash; P.dash = null; throughBoss(D.dx, D.dy); P.inv = Math.max(P.inv, 0.3); }
   if (out) burst(P.x, P.y - 1.1, 'OUT OF CAPS!', 0.55, WHT, WHT, { tc: [0.1, 0.1, 0.1] });

@@ -192,7 +192,7 @@ function levelComplete() {
 }
 function nextIssue() { if (G.state !== 'results') return; if (G.lvl < LEVELS.length - 1) toIntro(G.lvl + 1); else toIssues(); }
 function toEnding() {
-  G.state = 'ending'; G.done[G.lvl] = { g: 'S', s: G.score }; store.set('done', G.done); padReset();
+  G.state = 'ending'; G.done[G.lvl] = { g: 'S', s: Math.max(G.score, (G.done[G.lvl] || {}).s || 0) }; store.set('done', G.done); padReset();   // a later, lower win never lowers the best
   $('eStats').textContent = `Deleted by the ${CH[G.char].name.toLowerCase()} ${G.char.toUpperCase()}${G.lt > 0.5 ? ', the last fight in ' + G.lt.toFixed(1) + 's' : ''}. Deaths along the way: ${G.deaths}.`;
   $('eGrades').innerHTML = LEVELS.map((L, i) => { const g = (G.done[i] || {}).g; return `<span><i>${escH(L.num)}</i><b style="color:${GRADECOL[g] || 'var(--faint)'}">${escH(g || '·')}</b></span>`; }).join('');   // the run at a glance
   G.endAt = G.time; show('ending'); musPlay(MENU_MUSIC);
