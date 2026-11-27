@@ -39,7 +39,7 @@ function chargeTick(rdt) {   // real time: the pen writes the picked word a lett
   const I = G.inc, s = selSpell(); I.t += rdt;
   if (!I.used && (I.t > 1.5 || G.L.flare || [[0, 0], [1.2, 0], [-1.2, 0], [0, 1.2], [0, -1.2]].some(([ox, oy]) => [T.PLO, T.PUP, T.CONV].includes(tt(Math.floor(P.x + ox), Math.floor(P.y + oy)))) || G.enemies.some(e => e.kind === 'ghost' && !e.dead && e.vis))) I.used = true;   // ⇧ held for the chapter's own trick (or long): letting go without a target stays quiet
   if (!I.dry) { const tg = spellTargets(s); I.aimless = tg ? 0 : (I.aimless || 0) + rdt; if (I.aimless > 0.6 && !I.idle) I.idle = 'aim'; else if (tg && I.idle === 'aim') I.idle = false; }   // aimed at nothing for a while: the world runs on and the hold costs
-  if (I.idle === 'aim') P.meter = Math.max(0, P.meter - 3 * rdt);
+  if (I.idle === 'aim') P.meter = Math.max(0, P.meter - 5 * rdt);
   const dry = P.meter < s.cost;
   if (dry !== I.dry) { I.dry = dry; I.poor = dry ? s : null; I.li = 0; I.lt = LETTER_T; I.done = null; if (dry) I.max = 99; else if (I.max > 90) I.max = I.t + CHARGE_MAX; }   // mana came in (or a dearer word was picked)
   if (I.dry || I.idle) return;
@@ -50,8 +50,8 @@ function chargeTick(rdt) {   // real time: the pen writes the picked word a lett
   const LT = 0.18 / Math.max(1, s.w.length - 1);
   while (I.lt >= LT && I.li < s.w.length) { I.lt -= LT; I.li++; SFX.type(I.li + I.k * 2); P.pop = 0.35; punch(0.012); chargeLetter(s, I.li); }
   if (I.li >= s.w.length && I.t >= 0.2) {   // the word is written and the tap window is over: armed means full: it burns over her head, armed
-    I.done = s; I.wt = G.time;
-    if (spellTargets(s)) { buzz(10); const D = ELEMDEF[s.el]; SFX.power(0); flash(0.06, D.col2); aberr(6); shake(0.12); punch(0.04); P.pop = 0.8;
+    I.done = s; I.wt = G.time; I.loud = !!spellTargets(s);
+    if (I.loud) { buzz(10); const D = ELEMDEF[s.el]; SFX.power(0); flash(0.06, D.col2); aberr(6); shake(0.12); punch(0.04); P.pop = 0.8;
     ring(P.x, P.y, 2.6, 0.3, [...D.col2, 1], 0.32, { chars: [s.w[0], '·', '*', '·'] }); dyn(P.x, P.y, 7, D.col, 2, 0.35); } else P.pop = 0.3;   // armed at nothing: quietly, no promise
   }
 }

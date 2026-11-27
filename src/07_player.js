@@ -36,7 +36,7 @@ function playerUpdate(rdt) {
   else if (P.upper && !P.dash && (!want || (P.meter <= 0 && !free && !mage))) { goLower(P.meter <= 0 && !free && !mage); G.linger = 0; }
   if (G.linger > 0 && (!G.inc || G.inc.idle)) G.linger -= rdt; if (G.sight > 0 && !G.inc) G.sight -= rdt;   // an idle pen (re-opened after a cast) never freezes the after-cast slow-motion
   if (G.inc) chargeTick(rdt);
-  if (mage && P.upper && !free && !G.inc && G.linger <= 0 && G.time - (G.castAt || -9) > 0.4) P.meter = Math.max(0, P.meter - CH.c.drain * rdt);   // CAPITAL with no pen and no fresh cast costs her what it costs a and b
+  if (mage && P.upper && !free && !G.inc && G.linger <= 0 && G.time - (G.castAt || -9) > 0.4) P.meter = Math.max(0, P.meter - CH.c.drain * rdt * (!G.L.boss && !G.enemies.some(e => foeLive(e) && dist(e.x, e.y, P.x, P.y) < 6) ? 0.35 : 1));   // CAPITAL with no pen and no fresh cast costs her what it costs a and b
   if (P.upper) { if (free) P.meter += 4 * rdt; else if (!mage) P.meter -= ch.drain * rdt * (!G.L.boss && !G.enemies.some(e => foeLive(e) && (dist(e.x, e.y, P.x, P.y) < 6 || ((e.kind === 'gunner' || e.kind === 'watch') && dist(e.x, e.y, P.x, P.y) < 12 && los(e.x, e.y, P.x, P.y)))) && !G.bullets.some(o => o.own === 'e' && !o.dead && dist(o.x, o.y, P.x, P.y) < 5) ? 0.35 : 1); } else P.meter += (G.capsOn ? 7 : 3.2) * rdt;   // CAPITAL with nobody near (a ward, a belt, a wraith hunt) costs a third
   if (P.upper && !free && !mage && P.meter < 20 && lim('lowmana', 180)) { SFX.tick(); P.pop = Math.max(P.pop, 0.3); }
   if (G.char === 'b' && P.upper && !free && IN.shift && !IN.struck && P.meter <= 20.5 && P.meter + ch.drain * rdt > 20.5 && quakeWorth()) { P.meter = 20; if (bPound(true)) { IN.struck = true; G.linger = 0; IN.shift = false; } }   // the rage runs out in a quake
@@ -215,7 +215,8 @@ function reflect(b, a) {
 function aDash(release) {
   if ((P.cd > 0 && !release) || P.dash || P.meter < 12) { if (P.meter < 12 && !P.dash) noMana(); return false; }
   P.meter -= 12; P.cd = 0.12; IN.struck = !release; newStrike('blink'); P.blinkGap = G.time - (P.blinkAt || -9); P.blinkAt = G.time;
-  const a = Math.atan2(IN.wy - P.y, IN.wx - P.x), L = clamp(Math.hypot(IN.wx - P.x, IN.wy - P.y) + 0.8, 2.5, 7); P.ang = a;
+  const a = Math.atan2(IN.wy - P.y, IN.wx - P.x); let L = clamp(Math.hypot(IN.wx - P.x, IN.wy - P.y) + 0.8, 2.5, 7); P.ang = a;
+  for (const b of G.barrels) { if (!b.alive) continue; const dk = (b.x - P.x) * Math.cos(a) + (b.y - P.y) * Math.sin(a); if (dk > 0 && dk < L && segDist(b.x, b.y, P.x, P.y, P.x + Math.cos(a) * L, P.y + Math.sin(a) * L) < 0.9) L = Math.max(L, Math.min(7, dk + 2.9)); }   // through a keg: land beyond its blast
   P.dash = { t: 0, dur: 0.11, dx: Math.cos(a), dy: Math.sin(a), L, done: 0, hit: new Set() };
   P.inv = Math.max(P.inv, 0.25); SFX.dash(); shake(0.15); kickCam(a, 0.35); punch(0.04); speedLines(P.x, P.y, 10, CH.a.col, 2.5, a + PI, 0.5);
   return true;

@@ -367,14 +367,14 @@ function hudUpdate(rdt) {
   // the Conjurer's words: the ones she knows and can pay for are lit; while the pen is up, the armed one is big
   const I = G.inc, book = G.char === 'c' && !G.capsOn && G.state === 'play' && P.alive ? bookNow() : [];
   const selS = book.length ? selSpell() : null;
-  hset('spell', book.map(s => s.w + (P.meter >= s.cost ? 1 : 0) + (s === selS ? '*' : '') + (I && s === selS && !I.poor && !I.done ? I.li : '') + (I && I.done && s === selS ? 'F' : '')).join(',') + (I ? 'o' : '') + innerHeight + (IN.touch ? 't' : 'm'), v => {
+  hset('spell', book.map(s => s.w + (P.meter >= s.cost ? 1 : 0) + (s === selS ? '*' : '') + (I && s === selS && !I.poor && !I.done ? I.li : '') + (I && I.done && I.loud && s === selS ? 'F' : '')).join(',') + (I ? 'o' : '') + innerHeight + (IN.touch ? 't' : 'm'), v => {
     const el = $('hSpell'); el.classList.toggle('on', !!book.length); el.classList.toggle('open', !!I); if (!book.length) return;
     let two = false;
     if (IN.touch) { const q = $('tShift').getBoundingClientRect(), top = $('hScoreBox').getBoundingClientRect().bottom + 8; if (q.height) { el.style.bottom = Math.round(innerHeight - q.top + 14) + 'px'; el.style.right = Math.round(innerWidth - (q.left + q.width / 2 + 31)) + 'px'; } const bot = q.height ? q.top - 14 : el.getBoundingClientRect().bottom; two = book.length >= 4 || (book.length > 2 && (bot - top) / book.length - 6 < 40); el.classList.toggle('two', two); el.style.setProperty('--row', clamp((bot - top) / (two ? Math.ceil(book.length / 2) : book.length) - 6, 26, 44) + 'px'); } else { el.style.bottom = el.style.right = ''; el.classList.remove('two'); }   // a hybrid device back on the mouse gets the desktop bar   // anchored 14 px above ⇧ whatever the layout, so the choice of one or two columns never flips on a rebuild; thumb-sized rows
     el.innerHTML = (IN.touch && !two ? book.slice().reverse() : book).map(s => {   // on a phone the first word sits nearest the thumb
       const ok = P.meter >= s.cost, sel = s === selS, wr = I && sel && !I.poor && !I.done ? I.li : 0;
       const w = wr ? `${s.w.slice(0, wr)}<u>${s.w.slice(wr)}</u>` : s.w;
-      return `<span class="sp${ok ? ' ok' : ''}${sel ? ' sel' : ''}${sel && I ? ' arm' : ''}${sel && I && I.done ? ' full' : ''}" data-w="${s.w}" style="color:${s.hc || ELCOL[s.el]}"><b class="n">${book.indexOf(s) + 1}</b>${w}<i>${s.cost}</i></span>`;
+      return `<span class="sp${ok ? ' ok' : ''}${sel ? ' sel' : ''}${sel && I ? ' arm' : ''}${sel && I && I.done && I.loud ? ' full' : ''}" data-w="${s.w}" style="color:${s.hc || ELCOL[s.el]}"><b class="n">${book.indexOf(s) + 1}</b>${w}<i>${s.cost}</i></span>`;
     }).join('');
     { const e = el.querySelector('.sel'), a = G.time - G.selT; if (e && a < 0.28) { e.classList.add('pick'); e.style.animationDelay = -a + 's'; } }   // a rebuild mid-kick keeps the kick going
   });
@@ -420,7 +420,7 @@ function cursorDraw() {
   if (G.state !== 'play' || !P.alive || (IN.touch && !PAD.sh && !PAD.aim && !PAD.target && !G.inc)) { AIM.live = false; return; }
   const ch = CH[G.char], up = P.upper, sp = 0.42 + (P.cd > 0 ? 0.18 : 0) + P.up * 0.1, dt = G.fdt || 1 / 60;
   const cc = mix3(ch.col, [0.96, 0.92, 0.8], 0.45 + 0.2 * Math.sin(G.time * 7)), dk = [0.02, 0.02, 0.02];
-  const foe = aimFoe(); let lx, ly, rx, ry, s, sx = 1, rot;
+  const foe = IN.touch && PAD.target && PAD.target.kind ? PAD.target : aimFoe(); let lx, ly, rx, ry, s, sx = 1, rot;   // on a phone the brackets hold the lock (a led foe too)
   if (foe) {
     const boss = foe.kind === 'boss', fy = boss ? foe.y - foe.z * 0.55 : foe.y, hw = boss ? foe.w / 2 + 0.6 : foe.size * 0.38 + 0.34;
     const breathe = 0.07 * Math.sin(G.time * 9);
@@ -500,7 +500,7 @@ function loop(now) {
     hudUpdate(rdt); padDraw();
     G.fdt = rdt; render();
   } catch (e) { if (errs++ < 5) console.error(e); }
-  IN.fireP = false; IN.rollP = false;
+  if (!G.frozen) { IN.fireP = false; IN.rollP = false; }   // a frozen harness clears them in sim()
 }
 async function boot() {
   let ok = false;

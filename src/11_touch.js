@@ -31,7 +31,7 @@ function padAssist(dx, dy, cone, reach) {
     const s = ang * 6 + d * 0.15; if (s < bs) { bs = s; best = e; }
   }
   if (dx || dy) for (const b of G.barrels) {   // a dragged aim can pick a keg too (never kept as a lock)
-    if (!b.alive) continue; const ex = b.x - P.x, ey = b.y - P.y, d = Math.hypot(ex, ey); if (d > reach || d < 0.2) continue;
+    if (!b.alive) continue; const ex = b.x - P.x, ey = b.y - P.y, d = Math.hypot(ex, ey); if (d > reach || d < 2.9) continue;   // never a keg inside its own blast
     const ang = Math.acos(clamp((ex * dx + ey * dy) / d, -1, 1)); if (ang > cone || !los(P.x, P.y, b.x, b.y)) continue;
     const s = ang * 6 + d * 0.15; if (s < bs) { bs = s; best = b; }
   }
@@ -114,7 +114,7 @@ function padAim() {
       if (e) { [tx, ty] = lead(e); PAD.target = e; if (e !== PAD.lock) { PAD.lock = e; PAD.lockT = G.time; } }   // a tap never stretches an old lock's life
     }
     PAD.ox = tx - P.x; PAD.oy = ty - P.y; PAD.aimT = G.time;
-  } else if ((PAD.side = (n => n && n !== PAD.lock ? n : null)(padAssist(0, 0, 0, 2.6))) && (PAD.lock || G.time - PAD.aimT < 2.5)) {   // a foe at her side: what a tap would strike, and the brackets show it
+  } else if ((PAD.side = (n => n && n !== PAD.lock ? n : null)(padAssist(0, 0, 0, 2.6)))) {   // a foe at her side: what a tap would strike, and the brackets show it
     tx = PAD.side.x; ty = PAD.side.y; PAD.target = PAD.side; PAD.ox = tx - P.x; PAD.oy = ty - P.y;
   } else if (lockOk(PAD.lock, 12) && G.time - (PAD.lockT || -9) < 2.5) {   // no thumb: the aim keeps following its lock
     tx = PAD.lock.x; ty = PAD.lock.y; PAD.target = PAD.lock; PAD.ox = tx - P.x; PAD.oy = ty - P.y;
@@ -135,7 +135,7 @@ function padDraw() {
   const sb = $('tShift'), mage = G.char === 'c', ready = P.meter >= upMin() || G.capsOn, m = Math.round(P.meter);
   if (PADV.m !== m) { PADV.m = m; sb.style.setProperty('--m', m); }
   const cls = (k, v) => { if (PADV[k] !== v) { PADV[k] = v; sb.classList.toggle(k, v); } };
-  cls('ready', ready); cls('up', P.upper || !!G.inc); { const d = !!(PAD.sh && PAD.sh.drag); if (PADV.bd !== d) { PADV.bd = d; document.body.classList.toggle('shdrag', d); } } cls('drag', !!(PAD.sh && PAD.sh.drag && !PAD.sh.word)); cls('full', !!(G.inc && G.inc.done && G.time - G.inc.wt < 0.25)); cls('teach', ready && !G.capsOn && !(mage ? G.tutCast : G.tutUp) && G.lt > 4);
+  cls('ready', ready); cls('up', P.upper || !!G.inc); { const d = !!(PAD.sh && PAD.sh.drag); if (PADV.bd !== d) { PADV.bd = d; document.body.classList.toggle('shdrag', d); } } cls('drag', !!(PAD.sh && PAD.sh.drag && !PAD.sh.word)); cls('full', !!(G.inc && G.inc.done && G.inc.loud && G.time - G.inc.wt < 0.25)); cls('teach', ready && !G.capsOn && !(mage ? G.tutCast : G.tutUp) && G.lt > 4);
   const R2 = Math.round(STICK_R() * 2); if (PADV.r2 !== R2) { PADV.r2 = R2; $('pad').style.setProperty('--sr2', R2 + 'px'); }
   if (PAD.sh && PAD.sh.drag && !PAD.sh.word) { const R = STICK_R(), dx = PAD.sh.x - PAD.sh.x0, dy = PAD.sh.y - PAD.sh.y0, l = Math.hypot(dx, dy), q = l > R ? R / l : 1; sb.lastChild.style.transform = `translate(${dx * q}px,${dy * q}px)`; }
   else sb.lastChild.style.transform = '';
