@@ -42,6 +42,7 @@ cv_.addEventListener('pointerdown', e => {
   try { cv_.setPointerCapture(e.pointerId); } catch (er) { }
   const x = e.clientX, y = e.clientY, id = e.pointerId, R = padRects();
   if (padHit('tPause', x, y)) { pause(true); return; }
+  { const w = spellHit(x, y); if (w) { spellPick(w); return; } }   // a tap on a word in the list picks it (the other thumb may be holding ⇧)
   if (!PAD.sh && padHit('tShift', x, y)) { PAD.sh = { id, x0: x, y0: y, x, y, drag: false, max: 0, t: G.time }; padAim(); buzz(12); shiftPress(); return; }
   if (padHit('tRoll', x, y)) { IN.rollP = true; buzz(8); $('tRoll').classList.add('on'); setTimeout(() => $('tRoll').classList.remove('on'), 120); return; }
   if (x < innerWidth * 0.45) { if (!PAD.move) PAD.move = { id, x0: x, y0: y, x, y }; }
@@ -113,7 +114,7 @@ function padDraw() {
   const R2 = Math.round(STICK_R() * 2); if (PADV.r2 !== R2) { PADV.r2 = R2; $('pad').style.setProperty('--sr2', R2 + 'px'); }
   if (PAD.sh && PAD.sh.drag) { const R = STICK_R(), dx = PAD.sh.x - PAD.sh.x0, dy = PAD.sh.y - PAD.sh.y0, l = Math.hypot(dx, dy), q = l > R ? R / l : 1; sb.lastChild.style.transform = `translate(${dx * q}px,${dy * q}px)`; }
   else sb.lastChild.style.transform = '';
-  const lab = G.inc && G.inc.idle ? '·' : G.inc && G.inc.done ? G.inc.done.w : '⇧'; if (PADV.lab !== lab) { PADV.lab = lab; sb.firstChild.textContent = lab; sb.style.fontSize = lab.length > 1 ? '20px' : ''; }   // the armed word shows under the thumb
+  const lab = G.inc && G.inc.idle ? '·' : G.inc ? selSpell().w : '⇧'; if (PADV.lab !== lab) { PADV.lab = lab; sb.firstChild.textContent = lab; sb.style.fontSize = lab.length > 1 ? '20px' : ''; }   // the armed word shows under the thumb
 }
 
 if (matchMedia('(pointer: coarse)').matches && !matchMedia('(pointer: fine)').matches) IN.touch = true;   // a phone or a tablet: start with the sticks

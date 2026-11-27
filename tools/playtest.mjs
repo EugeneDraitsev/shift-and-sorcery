@@ -185,7 +185,7 @@ window.BOT = (() => {
       else if ((tgt.kind === 'gunner' || tgt.kind === 'watch' || tgt.kind === 'ghost' || tgt.kind === 'shield' || tgt === boss || near(7) >= 2 || (mana >= 45 && dT < 7.5)) && best('ZAP', 15)) plan = 'ZAP';
       if (plan && B.castCd <= 0) {
         B.castCd = 1.2;
-        if (newApi()) { B.plan = plan; shift(true); }
+        if (newApi()) { B.plan = plan; if (S.pick) S.pick(plan); shift(true); }
         else if (S.spell) S.spell(plan, tgt.x, tgt.y);
       }
     }

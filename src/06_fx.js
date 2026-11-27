@@ -7,7 +7,7 @@ const G = {
   enemies: [], bullets: [], parts: [], fxs: [], doors: [], barrels: [], lamps: [], dyn: [], delayed: [], shocks: [], rips: [], runes: [],
   exitOpen: false, cleared: false, deadT: 0, boss: null, capsOn: false, flowDirty: true, flowT: 0, ftx: -1, fty: -1,
   paused: false, info: null, deaths: 0, ups: 0, casts: 0, eid: 1, done: store.get('done', {}), god: false, msgT: 0, demoT: 0, endT: 0, killer: '', runeCd: 0,
-  inc: null, spells: [], grim: store.get('grim', {}), freeCaps: 0, lastWord: '', linger: 0, stopT: 0, castT: 0, resAt: 0, titleT: 0, tutCast: store.get('tutCast', false), castN: store.get('castN', 0), tutUp: store.get('tutUp', false), tutRoll: store.get('tutRoll', false), vig: 1.15, sky: [0.5, 0.5, 0.5]
+  inc: null, spells: [], grim: store.get('grim', {}), freeCaps: 0, lastWord: '', linger: 0, stopT: 0, castT: 0, resAt: 0, titleT: 0, tutCast: store.get('tutCast', false), castN: store.get('castN', 0), selW: 'ZAP', selT: -9, tutSel: store.get('tutSel', false), tutUp: store.get('tutUp', false), tutRoll: store.get('tutRoll', false), vig: 1.15, sky: [0.5, 0.5, 0.5]
 };
 const BLOOD = hex('#b0102a'), BLOOD_D = hex('#d01838');
 const blood = () => BLOOD_D;
