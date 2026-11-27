@@ -86,7 +86,7 @@ function noMana() { if (lim('nomana', 500)) { burst(P.x, P.y - 1.6, 'NO MANA', 0
 // ⇧ went down: from the keyboard, the touch button or a bot
 function shiftPress() {
   if (IN.shift) return; IN.shift = true; IN.fresh = true; IN.struck = false; IN.shAt = G.time;
-  if (G.state !== 'play') { IN.fresh = false; if (G.state === 'title' && !IN.touch) { IN.shTitle = true; return; } return onShiftPress(); }
+  if (G.state !== 'play') { IN.fresh = false; if (G.state === 'title') { IN.shTitle = true; return; } return onShiftPress(); }
   if (!P.alive || G.capsOn) { IN.fresh = false; return; }
   if (P.upCd > 0 && !P.upper) return;   // shiftTry() runs again when the cooldown is over
   shiftTry(true);

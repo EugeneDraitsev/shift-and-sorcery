@@ -70,12 +70,12 @@ function spellStep(d) {
   spellPick(book[i].w);
 }
 // a word in the HUD list under a finger or the mouse (the list is drawn over the canvas, which takes every touch)
-function spellHit(x, y) {
+function spellHit(x, y, exact) {
   const el = $('hSpell'); if (G.char !== 'c' || G.state !== 'play' || !el.classList.contains('on') || +getComputedStyle(el).opacity < 0.1) return null;
   if (!IN.touch && G.enemies.some(e => foeLive(e) && dist(e.x, e.y, IN.wx, IN.wy) < 1.2)) return null;   // a foe under the cursor: the click is a strike
   if (!IN.touch) { const r = el.getBoundingClientRect(); if (x < r.left - 4 || x > r.right + 4 || y < r.top - 6 || y > r.bottom + 6) return null; let best = null, bd = 1e9; for (const sp of el.querySelectorAll('.sp')) { const q = sp.getBoundingClientRect(), d = x < q.left ? q.left - x : x > q.right ? x - q.right : 0; if (d < bd) { bd = d; best = sp.dataset.w; } } return best; }
   let best = null, bd = 1e9;
-  for (const sp of el.querySelectorAll('.sp')) { const r = sp.getBoundingClientRect(), py = 5; if (x < r.left - 4 || x > r.right + 12 || y < r.top - py || y > r.bottom + py) continue; const d = Math.abs(y - (r.top + r.bottom) / 2) + Math.abs(x - (r.left + r.right) / 2) * 0.2; if (d < bd) { bd = d; best = sp.dataset.w; } }
+  for (const sp of el.querySelectorAll('.sp')) { const r = sp.getBoundingClientRect(), py = exact ? 0 : 5; if (x < r.left - (exact ? 0 : 4) || x > r.right + (exact ? 0 : 12) || y < r.top - py || y > r.bottom + py) continue; const d = Math.abs(y - (r.top + r.bottom) / 2) + Math.abs(x - (r.left + r.right) / 2) * 0.2; if (d < bd) { bd = d; best = sp.dataset.w; } }
   return best;
 }
 // what a let-go would cast right now: the last word finished, or (a tap) the first word she can pay for

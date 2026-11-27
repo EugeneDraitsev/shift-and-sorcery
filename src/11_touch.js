@@ -43,6 +43,7 @@ cv_.addEventListener('pointerdown', e => {
   const x = e.clientX, y = e.clientY, id = e.pointerId, R = padRects();
   if (padHit('tPause', x, y)) { pause(true); return; }
   if (G.titleT > 0.5 && (padHit('tShift', x, y) || padHit('tRoll', x, y))) G.titleT = 0.5;   // a thumb on a button closes the chapter card, like one on a stick
+  { const w = spellHit(x, y, true); if (w) { spellPick(w); if (!PAD.sh) { PAD.sh = { id, x0: x, y0: y, x, y, drag: false, max: 0, t: G.time, word: w }; padAim(); buzz(12); shiftPress(); } return; } }   // squarely on a word: the word wins over ⇧'s touch margin
   if (PAD.sh && padHit('tShift', x, y)) return;   // ⇧ is already held (by a word): a second thumb on it does nothing
   if (!PAD.sh && padHit('tShift', x, y)) { PAD.sh = { id, x0: x, y0: y, x, y, drag: false, max: 0, t: G.time }; padAim(); buzz(12); shiftPress(); return; }
   { const w = spellHit(x, y); if (w) { spellPick(w); if (!PAD.sh) { PAD.sh = { id, x0: x, y0: y, x, y, drag: false, max: 0, t: G.time, word: w }; padAim(); buzz(12); shiftPress(); } return; } }   // each word is its own ⇧: press it, drag to aim, let go to cast (while ⇧ is already held, a word just swaps the spell)
@@ -126,7 +127,7 @@ function padDraw() {
   if (PAD.sh && PAD.sh.drag && !PAD.sh.word) { const R = STICK_R(), dx = PAD.sh.x - PAD.sh.x0, dy = PAD.sh.y - PAD.sh.y0, l = Math.hypot(dx, dy), q = l > R ? R / l : 1; sb.lastChild.style.transform = `translate(${dx * q}px,${dy * q}px)`; }
   else sb.lastChild.style.transform = '';
   const lab = G.inc && G.inc.idle ? '·' : G.inc ? selSpell().w : '⇧'; if (PADV.lab !== lab) { PADV.lab = lab; sb.firstChild.textContent = lab; sb.style.fontSize = lab.length > 1 ? '20px' : ''; }
-  { const sub = G.char === 'c' && !G.inc && !G.capsOn && bookNow().length ? selSpell().w : ''; if (PADV.sub !== sub) { PADV.sub = sub; sb.children[1].textContent = sub; } }   // the big ⇧ names the spell it casts   // the armed word shows under the thumb
+  { const S = G.char === 'c' && !G.inc && !G.capsOn && bookNow().length ? selSpell() : null, sub = S ? S.w + (P.meter >= S.cost ? '' : '·') : ''; if (PADV.sub !== sub) { PADV.sub = sub; const el = sb.children[1]; el.textContent = S ? S.w : ''; if (S) { el.style.color = S.hc || ELCOL[S.el]; el.style.opacity = P.meter >= S.cost ? '' : '.35'; } } }   // the big ⇧ names its spell in the spell's ink, dim when she cannot pay   // the big ⇧ names the spell it casts   // the armed word shows under the thumb
 }
 
 if (matchMedia('(pointer: coarse)').matches && !matchMedia('(pointer: fine)').matches) IN.touch = true;   // a phone or a tablet: start with the sticks

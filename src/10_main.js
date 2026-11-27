@@ -368,8 +368,9 @@ function hudUpdate(rdt) {
   const selS = book.length ? selSpell() : null;
   hset('spell', book.map(s => s.w + (P.meter >= s.cost ? 1 : 0) + (s === selS ? '*' : '') + (I && s === selS && !I.poor && !I.done ? I.li : '')).join(',') + (I ? 'o' : '') + innerHeight, v => {
     const el = $('hSpell'); el.classList.toggle('on', !!book.length); el.classList.toggle('open', !!I); if (!book.length) return;
-    if (IN.touch) { const top = $('hScoreBox').getBoundingClientRect().bottom + 8, bot = el.getBoundingClientRect().bottom, two = (bot - top) / book.length - 6 < 40 && book.length > 2; el.classList.toggle('two', two); const b2 = el.getBoundingClientRect().bottom; el.style.setProperty('--row', clamp((b2 - top) / (two ? Math.ceil(book.length / 2) : book.length) - 6, 26, 44) + 'px'); }   // two columns sit lower, nearer the thumb: measure again   // thumb-sized spell buttons, as tall as the room under the score allows
-    el.innerHTML = (IN.touch ? book.slice().reverse() : book).map(s => {   // on a phone the first word sits nearest the thumb
+    let two = false;
+    if (IN.touch) { const q = $('tShift').getBoundingClientRect(), top = $('hScoreBox').getBoundingClientRect().bottom + 8; if (q.height) el.style.bottom = Math.round(innerHeight - q.top + 14) + 'px'; const bot = q.height ? q.top - 14 : el.getBoundingClientRect().bottom; two = book.length > 2 && ((bot - top) / book.length - 6 < 40 || (innerHeight > innerWidth && book.length >= 4)); el.classList.toggle('two', two); el.style.setProperty('--row', clamp((bot - top) / (two ? Math.ceil(book.length / 2) : book.length) - 6, 26, 44) + 'px'); }   // anchored 14 px above ⇧ whatever the layout, so the choice of one or two columns never flips on a rebuild; thumb-sized rows
+    el.innerHTML = (IN.touch && !two ? book.slice().reverse() : book).map(s => {   // on a phone the first word sits nearest the thumb
       const ok = P.meter >= s.cost, sel = s === selS, wr = I && sel && !I.poor && !I.done ? I.li : 0;
       const w = wr ? `${s.w.slice(0, wr)}<u>${s.w.slice(wr)}</u>` : s.w;
       return `<span class="sp${ok ? ' ok' : ''}${sel ? ' sel' : ''}${sel && I ? ' arm' : ''}" data-w="${s.w}" style="color:${s.hc || ELCOL[s.el]}"><b class="n">${book.indexOf(s) + 1}</b>${w}<i>${s.cost}</i></span>`;
@@ -392,12 +393,12 @@ function hudUpdate(rdt) {
   if (P.roll > 0 && G.rollHint) { G.tutRoll = true; store.set('tutRoll', true); }
   if (G.state === 'play' && P.alive && G.rollHint && !G.tutRoll && G.time - G.rollHint < 3) hint = IN.touch ? '» rolls through arrows' : 'space · roll through arrows';
   else if (G.state === 'play' && P.alive && !G.inc && !P.upper) {
-    const done = G.char === 'c' ? G.castN >= 1 && (G.tutSel || bookNow().length < 2) : G.tutUp;
-    if (!done) hint = G.lvl === 0 && G.kills === 0 && G.lt < 8 ? (IN.touch ? (innerWidth <= 360 ? 'left: move\nright: strike' : 'left: move · right: strike') : 'WASD · click') : IN.touch ? (G.char === 'c' ? 'hold a spell · drag · let go' : innerWidth <= 360 ? '⇧ hold · drag\nlet go' : 'hold ⇧ · drag to aim · let go') : G.char === 'c' ? (G.castN >= 1 ? 'wheel / 1–5: change spell' : 'hold ⇧ · let go to cast') : 'hold ⇧ · let go';
+    const done = G.char === 'c' ? G.castN >= 6 || (G.castN >= 1 && (G.tutSel || bookNow().length < 2)) : G.tutUp;
+    if (!done) hint = G.lvl === 0 && G.kills === 0 && G.lt < 8 ? (IN.touch ? (innerWidth <= 360 ? 'left: move\nright: strike' : 'left: move · right: strike') : 'WASD · click') : IN.touch ? (G.char === 'c' ? (innerWidth <= 400 ? 'hold a spell\ndrag · let go' : 'hold a spell · drag · let go') : innerWidth <= 360 ? '⇧ hold · drag\nlet go' : 'hold ⇧ · drag to aim · let go') : G.char === 'c' ? (G.castN >= 1 ? 'wheel / 1–5: change spell' : 'hold ⇧ · let go to cast') : 'hold ⇧ · let go';
   }
   if (G.state === 'play' && P.alive && G.char === 'c' && G.inc && G.inc.done && G.castN < 6) hint = (IN.touch ? 'let go = ' : 'let go ⇧ = ') + G.inc.done.w + (G.tutSel || bookNow().length < 2 ? '' : IN.touch ? '' : ' · wheel: change');   // while the pen is up: what letting go will do
   if (G.capsOn || (G.titleT > 0 && IN.touch) || G.msgT > 0 || (G.boss && !G.boss.dead) || G.fxs.some(f => f.k === 'fig' && f.txt === 'CLEAR')) hint = '';   // one thing at a time
-  hset('clr', G.fxs.some(f => f.k === 'fig' && f.txt === 'CLEAR'), v => $('hSpell').classList.toggle('clr', v));
+  hset('clr', G.cleared || G.fxs.some(f => f.k === 'fig' && f.txt === 'CLEAR'), v => $('hSpell').classList.toggle('clr', v));
   hset('hint', hint, v => { $('hHint').textContent = v; $('hSpell').classList.toggle('teach', /change spell|hold a spell/.test(v)); });   // the hint about the list makes the list glow
 }
 
