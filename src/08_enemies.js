@@ -519,7 +519,7 @@ function bossUpdate(b, dt) {
     G.capsOn = !G.capsOn; b.capsT = G.capsOn ? (b.phase === 2 ? 5.5 : 6.5) : (b.phase === 2 ? 5 : 7);
     SFX.caps(G.capsOn); if (!G.capsOn) banner('caps lock: off', YEL); flash(0.25, G.capsOn ? [0.2, 1, 0.5] : [1, 1, 1]); shake(0.3);   // ON is said by the caps line under the bar
   }
-  if (b.phase === 1 && b.hp <= b.maxhp / 2) { b.phase = 2; later(1.3, () => banner('checkpoint', RED4, 1.4)); G.ck = { lvl: G.lvl }; b.atk = null; b.atkT = 1.6; hitstop(0.2); shake(0.9); punch(0.18); G.inv = 0.38; SFX.pound(); SFX.caps(true); G.capsOn = true; b.capsT = 5.5; ring(b.x, b.y, 9, 0.5, RED4, 0.6); speedLines(b.x, b.y, 30, [1, 0.3, 0.3], 7); figBurst(b.x, bossWordY(b, b.y - 4.2), 'ALL CAPS', 0.26, [1, 0.9, 0.5], [1, 0.2, 0.2], 1.4); for (const bl of G.bullets) if (bl.own === 'e') bl.dead = true; }   // phase 2 lands like a new act
+  if (b.phase === 1 && b.hp <= b.maxhp / 2) { b.phase = 2; later(1.3, () => banner('checkpoint', RED4, 1.4)); G.ck = { lvl: G.lvl }; b.atk = null; b.z = 0; b.atkT = 1.6; hitstop(0.2); shake(0.9); punch(0.18); G.inv = 0.38; SFX.pound(); SFX.caps(true); G.capsOn = true; b.capsT = 5.5; ring(b.x, b.y, 9, 0.5, RED4, 0.6); speedLines(b.x, b.y, 30, [1, 0.3, 0.3], 7); figBurst(b.x, bossWordY(b, b.y - 4.2), 'ALL CAPS', 0.26, [1, 0.9, 0.5], [1, 0.2, 0.2], 1.4); for (const bl of G.bullets) if (bl.own === 'e') bl.dead = true; }   // phase 2 lands like a new act
   if (!b.atk) {
     b.atkT -= dt * (b.phase === 1 && G.capsOn ? 0.6 : 1);   // phase 1 under CAPS LOCK is the calmer place to learn the rule
     if (b.phase === 2 && P.alive) { const dx = P.x - b.x, dy = P.y - b.y, d = Math.hypot(dx, dy) || 1; b.x = clamp(b.x + dx / d * 1.3 * dt, 3, WD.w - 3); b.y = clamp(b.y + dy / d * 1.3 * dt, 3, WD.h - 3); }
@@ -572,7 +572,7 @@ function bossUpdate(b, dt) {
       if (A.t > 0.8) { b.atk = null; b.atkT = 1.3; }
     }
   }
-  if (P.alive && bossBody(b, P.x, P.y, P.r * 0.5)) { const grace = G.time - (b.landT || -9) < 0.5 || P.dash || P.bite || P.roll > 0 || (b.graceT > 0 && b.graceT < 0.3); if (grace || P.inv > 0 && !b.touched) { if (!b.touched) b.graceT = 0.001; b.touched = true; const dx = P.x - b.x, dy = P.y - b.y, d = Math.hypot(dx / b.w, dy / b.h) || 1; P.x += dx / d * 9 * dt; P.y += dy / d * 9 * dt; } else killPlayer('boss'); } else if (b.touched && (b.untouch = (b.untouch || 0) + dt) > 1) { b.touched = false; b.untouch = 0; b.graceT = 0; }
+  if (P.alive && bossBody(b, P.x, P.y, P.r * 0.5)) { const grace = G.time - (b.landT || -9) < 0.5 || P.dash || P.bite || P.roll > 0 || (b.graceT > 0 && b.graceT < 0.3); if (grace || P.inv > 0 && !b.touched) { if (!b.touched) b.graceT = 0.001; b.touched = true; const dx = P.x - b.x, dy = P.y - b.y, d = Math.hypot(dx / b.w, dy / b.h) || 1; moveE(P, dx / d * 9 * dt, dy / d * 9 * dt); } else killPlayer('boss'); } else if (b.touched && (b.untouch = (b.untouch || 0) + dt) > 1) { b.touched = false; b.untouch = 0; b.graceT = 0; }
   if (b.graceT > 0) b.graceT += dt;   // one short grace per touch: a roll into him is forgiven, hugging him is not   // just after he lands, he shoves you out instead
 }
 function shocksUpdate(dt) {

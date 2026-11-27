@@ -40,7 +40,7 @@ function chargeTick(rdt) {   // real time: the pen writes the picked word a lett
   const I = G.inc, s = selSpell(); I.t += rdt;
   if (!I.used && (I.t > 1.5 || G.L.flare || [[0, 0], [1.2, 0], [-1.2, 0], [0, 1.2], [0, -1.2]].some(([ox, oy]) => [T.PLO, T.PUP, T.CONV].includes(tt(Math.floor(P.x + ox), Math.floor(P.y + oy)))) || G.enemies.some(e => e.kind === 'ghost' && !e.dead && e.vis))) I.used = true;   // ⇧ held for the chapter's own trick (or long): letting go without a target stays quiet
   if (!I.dry) { const tg = spellTargets(s); I.aimless = tg ? 0 : (I.aimless || 0) + rdt; if (I.aimless > 0.6 && !I.idle) I.idle = 'aim'; else if (tg && I.idle === 'aim') I.idle = false; }   // aimed at nothing for a while: the world runs on and the hold costs
-  if (I.aimless > 0 && !I.dry) P.meter = Math.max(0, P.meter - CH.c.drain * (alone() ? 0.35 : 1) * rdt);   // an aimless pen is a peek: it costs what CAPITAL costs a and b
+  if (I.aimless > 0 && !I.dry) P.meter = Math.max(Math.min(P.meter, s.cost), P.meter - CH.c.drain * (alone() ? 0.35 : 1) * rdt);   // a peek costs, but never the word itself   // an aimless pen is a peek: it costs what CAPITAL costs a and b
   const dry = P.meter < s.cost;
   if (dry !== I.dry) { I.dry = dry; I.poor = dry ? s : null; I.li = 0; I.lt = LETTER_T; I.done = null; if (dry) I.max = 99; else if (I.max > 90) I.max = I.t + CHARGE_MAX; }   // mana came in (or a dearer word was picked)
   if (I.dry && G.L.mech === 'WRAITHS') { P.meter = Math.max(0, P.meter - 4 * rdt); if (P.meter <= 0) { incClose(false); standDown(); return; } }   // among wraiths an empty pen's sight is not free
@@ -119,10 +119,11 @@ function incCast() {
 function spellTargets(S, n = SPELL_N) {
   const vis = e => !e.dead && !e.gone && !(e.kind === 'ghost' && !e.vis) && !(e.kind === 'boss' && e.state !== 'fight');
   if (S.fx === 'bolt') return boltChain(IN.wx, IN.wy, 1).length > 0;
-  if (S.fx === 'inferno') return G.enemies.some(e => vis(e) && dist(e.x, e.y, P.x, P.y) < INFERNO_R(n) + 0.75 && (e.kind === 'boss' || los(P.x, P.y, e.x, e.y))) || G.barrels.some(b => b.alive && dist(b.x, b.y, P.x, P.y) < INFERNO_R(n));
+  if (S.fx === 'inferno') return G.enemies.some(e => vis(e) && dist(e.x, e.y, P.x, P.y) < INFERNO_R(n) + 0.75 && (e.kind === 'boss' || los(P.x, P.y, e.x, e.y))) || G.barrels.some(b => b.alive && dist(b.x, b.y, P.x, P.y) < INFERNO_R(n) + 0.75);
   if (S.fx === 'frost') return G.enemies.some(e => vis(e) && dist(e.x, e.y, P.x, P.y) < FROST_R && (e.kind === 'boss' || los(P.x, P.y, e.x, e.y))) || G.bullets.some(b => b.own === 'e' && dist(b.x, b.y, P.x, P.y) < FROST_R);
-  const sp = freeSpot(IN.wx, IN.wy) || [IN.wx, IN.wy], r = S.fx === 'meteor' ? METEOR_R(n) + 0.2 : 10;
-  return G.enemies.some(e => vis(e) && dist(e.x, e.y, sp[0], sp[1]) < r) || G.barrels.some(b => b.alive && dist(b.x, b.y, sp[0], sp[1]) < r);
+  const sp = freeSpot(IN.wx, IN.wy) || [IN.wx, IN.wy], d = o => dist(o.x, o.y, sp[0], sp[1]);
+  if (S.fx === 'meteor') { const R_ = METEOR_R(n); return G.enemies.some(e => vis(e) && (e.kind === 'boss' ? bossNear(e, sp[0], sp[1], R_) : d(e) < R_ + e.r)) || G.barrels.some(b => b.alive && d(b) < R_ + 0.4); }   // explode()'s own reach
+  const VR = VORTEX_R(n); return G.enemies.some(e => vis(e) && (d(e) < VR || (e.kind !== 'boss' && e.kind !== 'ghost' && d(e) < 10))) || G.barrels.some(b => b.alive && d(b) < 8);   // what the vortex pulls (10, not the boss or wraiths) or its collapse hits (VORTEX_R)
 }
 const foesNear = (x, y, r) => G.enemies.filter(e => !e.dead && !e.gone && !(e.kind === 'ghost' && !e.vis) && dist(e.x, e.y, x, y) < r);
 function freeSpot(x, y) {
@@ -183,7 +184,7 @@ const SPELL_FX = {
         if (e.dead || e.gone || seen.has(e) || (e.kind === 'ghost' && !e.vis)) continue; const d = dist(e.x, e.y, x0, y0);
         if ((s === 0 ? d < r + 0.75 : Math.abs(d - r) < 0.75) && (e.kind === 'boss' || los(x0, y0, e.x, e.y))) { seen.add(e); hitEnemy(e, e.kind === 'heavy' ? 2 : 3, 'fire', (e.x - x0) / (d || 1), (e.y - y0) / (d || 1), { power: 6 }); }
       }
-      for (const br of G.barrels) if (br.alive && Math.abs(dist(br.x, br.y, x0, y0) - r) < 0.75) barrelBoom(br, 0.1);
+      for (const br of G.barrels) { const d = br.alive ? dist(br.x, br.y, x0, y0) : 99; if (br.alive && (s === 0 ? d < r + 0.75 : Math.abs(d - r) < 0.75)) barrelBoom(br, 0.1); }
       if (s === 0) { burst(x0, y0 - 3.8, 'FWOOOOSH', 1.1, [1, 0.5, 0.12, 1], YEL); shake(0.5); dyn(x0, y0, 13, [1, 0.5, 0.15], 3, 0.9); SFX.rune('fire'); }
     });
   },

@@ -9,7 +9,7 @@ const CONV_SPEED = 5.0, convSpeed = () => CONV_SPEED / Math.max(0.3, G.ts);   //
 const P = { x: 0, y: 0, vx: 0, vy: 0, r: 0.34, ang: 0, upper: false, up: 0, meter: 60, cd: 0, roll: 0, rollCd: 0, rdx: 1, rdy: 0, inv: 0, alive: true, dash: null, boom: null, mouth: 0, swing: 0, swingDir: 1, flash: 0, upCd: 0, lit: 1, bite: null, stepT: 0, fall: 0, pop: 0, deadT: 0 };
 
 function playerReset(x, y) {
-  Object.assign(P, { x, y, vx: 0, vy: 0, r: CH[G.char].r, ang: -PI / 2, upper: false, up: 0, meter: 60, cd: 0.05, roll: 0, rollCd: 0, inv: 0.5, alive: true, dash: null, boom: null, mouth: 0, swing: 0, flash: 0, upCd: 0, bite: null, fall: 0, pop: 0, deadT: 0 });
+  Object.assign(P, { x, y, vx: 0, vy: 0, r: CH[G.char].r, ang: -PI / 2, upper: false, up: 0, meter: 60, cd: 0.05, roll: 0, rollCd: 0, inv: 0.5, alive: true, dash: null, boom: null, mouth: 0, swing: 0, flash: 0, upCd: 0, bite: null, fall: 0, pop: 0, deadT: 0 }); Object.assign(P, { tapQ: 0, ride: null, edgeHold: null, lowerAfter: false, dashEnd: -9 });   // nothing queued crosses a retry
 }
 function convDir(x, y) {
   const i = Math.floor(y) * WD.w + Math.floor(x); let d = WD.p[i]; if (tileSh(x, y) === 1) d = (d + 2) % 4;
@@ -37,7 +37,7 @@ function playerUpdate(rdt) {
   if (G.linger > 0 && (!G.inc || G.inc.idle)) G.linger -= rdt; if (G.sight > 0 && !G.inc) G.sight -= rdt;   // an idle pen (re-opened after a cast) never freezes the after-cast slow-motion
   if (G.inc) chargeTick(rdt);
   if (mage && P.upper && !free && (!G.inc || G.inc.idle === 're') && G.linger <= 0 && G.time - (G.castAt || -9) > 0.4) P.meter = Math.max(0, P.meter - CH.c.drain * rdt * (alone() ? 0.35 : 1));   // CAPITAL with no pen and no fresh cast costs her what it costs a and b
-  if (P.upper) { if (free) P.meter += 4 * rdt; else if (!mage) P.meter -= ch.drain * rdt * (alone() ? 0.35 : 1); } else P.meter += (G.capsOn ? 7 : 3.2) * rdt;   // CAPITAL with nobody near (a ward, a belt, a wraith hunt) costs a third
+  if (P.upper) { if (free) P.meter += 4 * rdt; else if (!mage) { const fl = G.char === 'b' && IN.shift && !IN.struck && P.meter >= 20 && quakeWorth() ? 20 : 0; P.meter = Math.max(Math.min(P.meter, fl), P.meter - ch.drain * rdt * (alone() ? 0.35 : 1)); } } else P.meter += (G.capsOn ? 7 : 3.2) * rdt;   // CAPITAL with nobody near (a ward, a belt, a wraith hunt) costs a third
   if (P.upper && !free && !mage && P.meter < 20 && lim('lowmana', 180)) { SFX.tick(); P.pop = Math.max(P.pop, 0.3); }
   if (G.char === 'b' && P.upper && !free && IN.shift && !IN.struck && P.meter <= 20.5 && P.meter + ch.drain * rdt > 20.5 && quakeWorth()) { P.meter = 20; if (bPound(true)) { IN.struck = true; G.linger = 0; IN.shift = false; } }   // the rage runs out in a quake
   P.meter = clamp(P.meter, 0, 100);
@@ -72,7 +72,7 @@ function playerUpdate(rdt) {
   const sp = Math.hypot(P.vx, P.vy); P.stepT += sp * pdt;
   if (sp > 2 && chance(pdt * (P.upper && G.char === 'b' ? 14 : 4))) dust(P.x, P.y + 0.2, 1);
   if (P.upper && G.char === 'a' && sp > 3 && chance(rdt * 30)) after(P.x, P.y, sGoth('A'), ch.upSize, 0, ch.col, 0.2);
-  if (G.inc) { if (IN.fireP) { const S = chargeSpell(); if (S && !spellTargets(S)) { if (lim('notgt', 300)) fizzle('no target'); } else if (incCast() && IN.shift && !G.cleared && G.enemies.some(e => !e.dead && e.kind !== 'boss')) IN.fresh = true; } }   // a click while the pen is up casts at once (and, ⇧ still held, the pen comes back)
+  if (G.inc) { if (IN.fireP) { const S = chargeSpell(); if (S && !spellTargets(S)) { if (lim('notgt', 300)) fizzle('no target'); } else if (incCast() && IN.shift && !G.cleared && G.enemies.some(e => !e.dead && (e.kind !== 'boss' || foeLive(e)))) IN.fresh = true; } }   // a click while the pen is up casts at once (and, ⇧ still held, the pen comes back)
   else { if (IN.fireP) P.fBuf = 0.12; else P.fBuf = Math.max(0, (P.fBuf || 0) - rdt);   // a tap during the swing is kept for a beat: mashing never eats a slash
     const buf = P.fBuf > 0 && P.cd <= 0 && (G.char === 'a' || G.char === 'b') && !P.upper && !IN.fireP, cd0 = P.cd; if (buf) { P.fBuf = 0; IN.fireP = true; }
     if (IN.fireP || (IN.fire && (G.char === 'a' || G.char === 'b') && !P.upper) || (IN.fire && G.char === 'c' && !P.boom && !(P.upper && G.capsOn))) attack();
@@ -106,7 +106,7 @@ function shiftRelease() {
   if (!IN.shift) return; IN.shift = false; IN.fresh = false; IN.relAt = G.time;
   if (G.state === 'title' && IN.shTitle) { IN.shTitle = false; return onShiftPress(); }   // ⇧ alone starts the game on release
   if (G.state !== 'play' || !P.alive || G.capsOn) return;
-  if (G.char === 'c') { if (G.inc) { if (G.inc.re) { incClose(false); standDown(); } else incCast(); } else if (IN.shAt > (G.castAt || -9) || G.time - IN.shAt < 0.25) P.tapQ = G.time; return; }   // the pen a held ⇧ re-opened after a click-cast goes down quietly
+  if (G.char === 'c') { if (G.inc) { if (G.inc.re) { incClose(false); standDown(); } else incCast(); } else if (IN.shAt > (G.castAt || -9)) P.tapQ = G.time; return; }   // the pen a held ⇧ re-opened after a click-cast goes down quietly
   if (!P.upper && P.upCd > 0 && G.time - IN.shAt < 0.25) { P.tapQ = G.time; return; }   // a tap let go during the cooldown: unleashed the moment it ends
   if (!P.upper || IN.struck) return;   // already struck while holding (a click): letting go just lets go
   // only when there is someone to strike: ⇧ held just to pass a ward, turn a belt or see a wraith lets go quietly
@@ -114,11 +114,13 @@ function shiftRelease() {
   else if (G.char === 'b') { if (quakeWorth(quakeR())) bPound(true); else standDown(); }
 }
 const foeLive = e => !e.dead && !e.gone && !(e.kind === 'ghost' && !e.vis) && !(e.kind === 'boss' && e.state !== 'fight');
-function strikeWorth() {
-  const a = blinkA(), L = blinkLen(a), ex = P.x + Math.cos(a) * L, ey = P.y + Math.sin(a) * L;
-  return G.enemies.some(e => foeLive(e) && (e.kind === 'boss' ? bossNear(e, ex, ey, 1.5) : segDist(e.x, e.y, P.x, P.y, ex, ey) < e.r + 1.1 && los(P.x, P.y, e.x, e.y))) || G.barrels.some(b => b.alive && segDist(b.x, b.y, P.x, P.y, ex, ey) < 0.9 && los(P.x, P.y, b.x, b.y));
+function strikeWorth() {   // the same path and widths dashUpdate() strikes with: releasing never spends mana on a guaranteed miss
+  const a = blinkA(), bl = blinkLen(a), gv = G.vault; G.vault = true; const L = Math.min(bl, rayLen(P.x, P.y, a, bl)); G.vault = gv;
+  const ca = Math.cos(a), sa = Math.sin(a), ex = P.x + ca * L, ey = P.y + sa * L;
+  const onBoss = e => { for (let t = 0; t <= L + 0.01; t += 0.25) if (bossNear(e, P.x + ca * Math.min(t, L), P.y + sa * Math.min(t, L), 0.8)) return true; return false; };
+  return G.enemies.some(e => foeLive(e) && (e.kind === 'boss' ? onBoss(e) : segDist(e.x, e.y, P.x, P.y, ex, ey) < e.r + 0.55)) || G.barrels.some(b => b.alive && segDist(b.x, b.y, P.x, P.y, ex, ey) < 0.6);
 }
-const QUAKE_R = 3.9, QUAKE_TAP = 2.6, quakeR = () => G.time - IN.shAt < 0.2 - 1e-6 ? QUAKE_TAP : QUAKE_R, quakeWorth = (r = QUAKE_R) => G.enemies.some(e => foeLive(e) && (e.kind === 'boss' ? bossNear(e, P.x, P.y, r) : dist(e.x, e.y, P.x, P.y) < r + e.r - 0.1));   // a tap (< 0.2 s) quakes small, a hold full
+const QUAKE_R = 3.9, QUAKE_TAP = 2.6, quakeR = () => G.time - IN.shAt < 0.2 - 1e-6 ? QUAKE_TAP : QUAKE_R, quakeWorth = (r = QUAKE_R) => G.enemies.some(e => foeLive(e) && (e.kind === 'boss' ? bossNear(e, P.x, P.y, r) : dist(e.x, e.y, P.x, P.y) < r + e.r - 0.1)) || G.barrels.some(b => b.alive && dist(b.x, b.y, P.x, P.y) < r);   // a tap (< 0.2 s) quakes small, a hold full
 function goUpper() {
   P.upper = true; P.pop = 1; G.ups++; if (!G.tutUp) { G.tutUp = true; store.set('tutUp', true); } startWave(P.x, P.y, 1); SFX.shiftOn(); musMix(true, G.ts, false, false);
   const sc = G.L.P.c.Sh;
@@ -209,7 +211,10 @@ function aSlash() {
 function throughBoss(dx, dy) {
   const b = G.boss; if (!b || b.dead || b.z > 1.2) return;
   for (let i = 0; i < 40 && bossNear(b, P.x, P.y, P.r + 0.1); i++) { const nx = P.x + dx * 0.2, ny = P.y + dy * 0.2; if (solid(nx, ny)) break; P.x = nx; P.y = ny; }
-  if (bossNear(b, P.x, P.y, P.r + 0.1)) { const ax = P.x - b.x, ay = P.y - b.y; if (Math.abs(ax) / b.w > Math.abs(ay) / b.h) P.x = b.x + Math.sign(ax || 1) * (b.w / 2 + P.r + 0.2); else P.y = b.y + Math.sign(ay || 1) * (b.h / 2 + P.r + 0.2); }
+  if (bossNear(b, P.x, P.y, P.r + 0.1)) { const ax = P.x - b.x, ay = P.y - b.y, sx = Math.sign(ax || 1), sy = Math.sign(ay || 1), ox = b.w / 2 + P.r + 0.2, oy = b.h / 2 + P.r + 0.2;
+    const free = (x, y) => ![[0, 0], [P.r, 0], [-P.r, 0], [0, P.r], [0, -P.r]].some(([u, v]) => solid(x + u, y + v)) && !bossNear(b, x, y, P.r + 0.1);   // never into a wall beside him
+    const side = Math.abs(ax) / b.w > Math.abs(ay) / b.h, cs = side ? [[b.x + sx * ox, P.y], [b.x - sx * ox, P.y], [P.x, b.y + sy * oy], [P.x, b.y - sy * oy]] : [[P.x, b.y + sy * oy], [P.x, b.y - sy * oy], [b.x + sx * ox, P.y], [b.x - sx * ox, P.y]];
+    const c = cs.find(([x, y]) => free(x, y)); if (c) { P.x = c[0]; P.y = c[1]; } else pushOut(P); }
 }
 function reflect(b, a) {
   const sp = Math.max(16, Math.hypot(b.vx, b.vy) * 1.4);
@@ -255,7 +260,7 @@ function dashUpdate(rdt) {
   beam(x0, y0, P.x, P.y, 0.5, [1, 1, 1, D.hit.size ? 0.3 : 1], [...CH.a.col, D.hit.size ? 0.45 : 0.8], 0.18, D.hit.size ? 0.3 : 0.6);   // through a kill the streak thins, so the strike reads
   G.stopHeld = null;
   const head = hit && hit.nx * D.dx + hit.ny * D.dy < -0.7;   // a wall it only grazes, it slides along
-  if ((k >= 1 || head) && tt(P.x, P.y) === T.TABLE) { for (let i = 0; i < 12 && solid(P.x, P.y); i++) { P.x += D.dx * 0.25; P.y += D.dy * 0.25; } if (solid(P.x, P.y)) pushOut(P); }   // landed on a table: carry on to the floor beyond
+  if ((k >= 1 || head) && tt(P.x, P.y) === T.TABLE) { for (let i = 0; i < 12 && tt(P.x, P.y) === T.TABLE; i++) { const nx = P.x + D.dx * 0.25, ny = P.y + D.dy * 0.25; if (tt(nx, ny) !== T.TABLE && solid(nx, ny)) break; P.x = nx; P.y = ny; } if (solid(P.x, P.y)) pushOut(P); }   // landed on a table: carry on to the floor beyond
   if (k >= 1 || head) { for (let i = 0; i < 16; i++) { const t = tt(P.x, P.y); if (t !== T.PIT && t !== T.SHRED) break; P.x -= D.dx * 0.1; P.y -= D.dy * 0.1; }   // never left standing on a chasm or a grinder
     for (const br of G.barrels) if (br.alive && br.fuse >= 0 && dist(br.x, br.y, P.x, P.y) < 2.9) P.ride = br;   /* a wall stopped her inside a keg's blast: she rides it out */ P.dash = null; P.dashEnd = G.time; P.vx *= 0.25; P.vy *= 0.25; { const mx = IN.mvx || ((IN.r ? 1 : 0) - (IN.l ? 1 : 0)), my = IN.mvy || ((IN.d ? 1 : 0) - (IN.u ? 1 : 0)), ml = Math.hypot(mx, my); P.edgeHold = ml > 0.1 ? [mx / ml, my / ml] : null; } for (const k of [0.4, 0.6, 0.8, 1.0]) { const t = tt(P.x + D.dx * k, P.y + D.dy * k); if (t === T.PIT || t === T.SHRED) { P.vx = P.vy = 0; break; } } if (P.lowerAfter) { P.lowerAfter = false; G.linger = 0; IN.fresh = false; G.clrDown = true; if (P.upper) goLower(false); } if (head) { sparks(P.x, P.y, 6); shake(0.1); if (D.done < 1.2 && !D.hit.size) { P.meter = Math.min(100, P.meter + 9); burst(P.x, P.y - 1, 'TINK', 0.5, WHT, WHT, { tc: [0.1, 0.1, 0.1] }); SFX.clang(); } } throughBoss(D.dx, D.dy); P.inv = Math.max(P.inv, 0.3); if (D.stops.n) hitstop(Math.min(0.18, 0.09 + 0.03 * (D.stops.n - 1))); }
 }
@@ -373,7 +378,7 @@ function cSpit() {
 function killPlayer(cause) {
   if (!P.alive || G.god || G.state !== 'play' || G.endT > 0 || (G.boss && (G.boss.state === 'dying' || G.boss.dead))) return;
   const hazard = cause === 'pit' || cause === 'shred';
-  if (!hazard && (P.inv > 0 || P.dash || P.bite || (G.cleared && !G.L.boss))) return;   // after CLEAR only her own step (a pit, a grinder) can kill her
+  if (!hazard && (P.inv > 0 || P.dash || P.bite || P.roll > 0 || (G.cleared && !G.L.boss))) return;   // after CLEAR only her own step (a pit, a grinder) can kill her
   if (!hazard && G.char === 'b' && P.upper && !['explode', 'shock', 'boss', 'slam'].includes(cause)) return;   // berserk shrugs off arrows and blades, not blasts
   P.alive = false; P.deadT = 0; G.deaths++; G.slowT = 0.7;
   const named = { explode: G.blastBy || 'an explosion', pit: 'the abyss', shred: 'molten lava', shock: 'a shockwave', boss: 'the CAPS LORD', shot: G.L.blind ? 'a crossbow bolt' : 'an arrow', glyph: 'a flying letter' };
