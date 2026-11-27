@@ -190,7 +190,7 @@ function loadLevel(i) {
   G.lvl = i; G.L = LEVELS[i]; IN.fresh = false; IN.shift = false;   // a ⇧ still held from the menu does not count until it is pressed again
   const info = parseLevel(i); G.info = info;
   glLevel(WD.w, WD.h);
-  Object.assign(G, { enemies: [], bullets: [], parts: [], fxs: [], dyn: [], delayed: [], shocks: [], rips: [], runes: [], spells: [], inc: null, freeCaps: 0, lastWord: '', killer: '', casts: 0, runeCd: 0, linger: 0, stopT: 0, castT: 0, lamps: info.lamps, boss: null, capsOn: false, cleared: false, exitOpen: false, score: 0, combo: 0, comboT: 0, maxCombo: 0, kills: 0, lt: 0, ups: 0, slowT: 0, hitstop: 0, endT: 0, flowDirty: true, ts: 1, deadT: 0, msgT: 0 });
+  Object.assign(G, { comboFloor: 0, comboSaved: false, enemies: [], bullets: [], parts: [], fxs: [], dyn: [], delayed: [], shocks: [], rips: [], runes: [], spells: [], inc: null, freeCaps: 0, lastWord: '', killer: '', casts: 0, runeCd: 0, linger: 0, stopT: 0, castT: 0, lamps: info.lamps, boss: null, capsOn: false, cleared: false, exitOpen: false, score: 0, combo: 0, comboT: 0, maxCombo: 0, kills: 0, lt: 0, ups: 0, slowT: 0, hitstop: 0, endT: 0, flowDirty: true, ts: 1, deadT: 0, msgT: 0 });
   for (const s of info.spawns) { if (s.k === 'boss') bossInit(s.x, s.y); else spawnEnemy(s.k, s.x, s.y); }
   if (G.boss && G.ck && G.ck.lvl === i) { const b = G.boss; b.hp = b.maxhp / 2; b.phase = 2; G.titleT = 0; later(0.4, () => banner('from the checkpoint · ALL CAPS', RED4, 1.6)); }   // dying in phase 2 starts you in phase 2
   G.total = G.enemies.filter(e => e.kind !== 'boss').length;
@@ -239,7 +239,7 @@ function gameUpdate(rdt) {
   G.flowT -= rdt; const ftx = Math.floor(P.x), fty = Math.floor(P.y);
   if (G.flowDirty || G.flowT <= 0 || ftx !== G.ftx || fty !== G.fty) { flowBuild(P.x, P.y); G.flowDirty = false; G.flowT = 0.5; G.ftx = ftx; G.fty = fty; }
   enemiesUpdate(wdt); bulletsUpdate(wdt); doorsUpdate(wdt); barrelsUpdate(wdt); shocksUpdate(wdt); delayedUpdate(wdt); partsUpdate(wdt); runesUpdate(rdt); worldTimers(wdt);
-  G.comboT -= rdt; if (G.comboT <= 0) G.combo = 0;
+  G.comboT -= rdt; if (G.comboT <= 0 && G.combo > 0) { G.comboFloor = G.comboSaved ? 0 : Math.floor(G.combo / 2); G.comboSaved = G.comboSaved || G.comboFloor > 0; G.combo = 0; }   // the first broken chain of a chapter keeps half its count for the next one
   if (!G.cleared && !G.L.boss && !G.enemies.some(e => !e.dead && e.kind !== 'boss')) { G.cleared = true; openExit(); }
   if (!P.alive) { G.deadT += rdt; if (G.deadT > 0.9 && G.state === 'play') toDead(); }
   if (G.endT > 0) { G.endT += rdt; if (G.endT > 2.4 && G.state === 'play') toEnding(); }
