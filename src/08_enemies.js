@@ -268,9 +268,9 @@ function addKill(e, cause) {
   if (cause === 'shred') { P.meter = 100; burst(P.x, P.y - 1.6, 'MANA FULL', 0.85, [1, 0.6, 0.2, 1], WHT, { life: 1.1 }); }   // feed the grinder, it feeds you
   const bonus = { door: 200, shred: 250, squish: 250, pit: 250, explode: 150, reflect: 300, crush: 100, dash: 100, chomp: 150, spit: 100, teamkill: 300, pound: 100, fire: 120, shatter: 200, zap: 120, arcane: 100, stone: 250 }[cause] || 0;
   const pts = Math.round((EDEF[e.kind].score + bonus) * (1 + (G.combo - 1) * 0.5));
-  G.score += pts; { const m = G.fxs.find(f => f.k === 'pop' && f.sum && f.t < 0.15 && dist(f.x, f.y, e.x, e.y) < 7); if (m) { m.sum += pts; m.n++; m.txt = '+' + m.sum + ' ×' + m.n; m.t = Math.min(m.t, 0.05); } else { popup(e.x, e.y - 0.7, '+' + pts); const f = G.fxs[G.fxs.length - 1]; f.sum = pts; f.n = 1; } }
+  G.score += pts; { const sid = G.strike && G.time - G.strike.t < 0.9 ? G.strike.id : -1, m = G.fxs.find(f => f.k === 'pop' && f.sum && ((sid >= 0 && f.sid === sid && f.t < 0.7) || (f.t < 0.15 && dist(f.x, f.y, e.x, e.y) < 7))); if (m) { m.sum += pts; m.n++; m.txt = '+' + m.sum + ' ×' + m.n; m.t = Math.min(m.t, 0.05); m.life = Math.max(m.life, m.t + 0.9); } else { popup(e.x, e.y - 0.7, '+' + pts); const f = G.fxs[G.fxs.length - 1]; f.sum = pts; f.n = 1; f.sid = sid; } }   // one popup per strike
   const spell = cause === 'fire' || cause === 'zap' || cause === 'arcane' || cause === 'stone' || cause === 'shatter' || cause === 'ice';
-  P.meter = Math.min(100, P.meter + (cause === 'zap' ? 5 + Math.min(3, G.combo) : spell ? 10 + Math.min(8, G.combo * 2) : cause === 'crush' ? 6 : 12 + Math.min(10, G.combo * 2)));   // steel refills the mana best; trampling and words less
+  P.meter = Math.min(100, P.meter + (cause === 'zap' ? (() => { const r = Math.max(0, Math.min(5 + Math.min(3, G.combo), 10 - (G.zapRef || 0))); G.zapRef = (G.zapRef || 0) + r; return r; })() : spell ? 10 + Math.min(8, G.combo * 2) : cause === 'crush' ? 6 : 12 + Math.min(10, G.combo * 2)));   // steel refills the mana best; trampling and words less
   if (G.combo >= 2) SFX.combo(G.combo);
 }
 function killEnemy(e, cause, dx = 0, dy = 0, power = 6) {

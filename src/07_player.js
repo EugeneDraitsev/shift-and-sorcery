@@ -66,7 +66,7 @@ function playerUpdate(rdt) {
   const sp = Math.hypot(P.vx, P.vy); P.stepT += sp * pdt;
   if (sp > 2 && chance(pdt * (P.upper && G.char === 'b' ? 14 : 4))) dust(P.x, P.y + 0.2, 1);
   if (P.upper && G.char === 'a' && sp > 3 && chance(rdt * 30)) after(P.x, P.y, sAct('A'), ch.upSize, 0, ch.col, 0.2);
-  if (G.inc) { if (IN.fireP) incCast(); }   // a click while the pen is up casts at once
+  if (G.inc) { if (IN.fireP) { const S = chargeSpell(); if (S && !spellTargets(S)) { if (lim('notgt', 300)) fizzle('no target'); } else if (incCast() && IN.shift && !G.cleared && G.enemies.some(e => !e.dead && e.kind !== 'boss')) IN.fresh = true; } }   // a click while the pen is up casts at once (and, ⇧ still held, the pen comes back)
   else if (IN.fireP || (IN.fire && (G.char === 'a' || G.char === 'b') && !P.upper) || (IN.fire && G.char === 'c' && !P.boom && !(P.upper && G.capsOn))) attack();
   if (P.upper && G.char === 'b') bCrush();
   if (P.upper && G.char === 'c' && G.capsOn) cInhale(pdt);
@@ -113,7 +113,7 @@ function goUpper() {
   flash(0.12, sc); punch(-0.09); shake(0.25); aberr(7); if (G.char !== 'c') hitstop(0.045);   // the pen's timing starts at once
   ring(P.x, P.y, 3.2, 0.3, [sc[0], sc[1], sc[2], 1], 0.4); ripple(P.x, P.y, 0.03);
   if (G.char !== 'c') shoveNova();   // the Conjurer's nova goes off when she casts, not when she lifts the pen
-  if (G.char !== 'c' && G.time - (G.shoutT || -9) > 1.5) { G.shoutT = G.time; figBurst(P.x - Math.cos(P.ang) * 1.5, P.y - Math.sin(P.ang) * 1.5 - 1.2, pick(SHOUT[G.char]), 0.21, [1, 1, 1], CH[G.char].col, 0.75); G.shoutFx = G.fxs[G.fxs.length - 1]; }
+  if (G.char !== 'c' && G.time - (G.shoutT || -9) > 1.5) { G.shoutT = G.time; figBurst(P.x - Math.cos(P.ang) * 1.5, Math.sin(P.ang) < -0.45 ? P.y + 2.3 : P.y - 2.7, pick(SHOUT[G.char]), 0.21, [1, 1, 1], CH[G.char].col, 0.75); G.shoutFx = G.fxs[G.fxs.length - 1]; }
   speedLines(P.x, P.y, 16, mix3(sc, [1, 1, 1], 0.4), 3); impact(P.x, P.y, sAct(G.char.toUpperCase()), CH[G.char].upSize * 0.7, CH[G.char].col);
   if (G.L.flare) flare();
 }
@@ -200,7 +200,7 @@ function reflect(b, a) {
 }
 function aDash(release) {
   if ((P.cd > 0 && !release) || P.dash || P.meter < 12) { if (P.meter < 12 && !P.dash) noMana(); return false; }
-  P.meter -= 12; P.cd = 0.12; IN.struck = !release;
+  P.meter -= 12; P.cd = 0.12; IN.struck = !release; newStrike();
   const a = Math.atan2(IN.wy - P.y, IN.wx - P.x), L = clamp(Math.hypot(IN.wx - P.x, IN.wy - P.y) + 0.8, 2.5, 7); P.ang = a;
   P.dash = { t: 0, dur: 0.11, dx: Math.cos(a), dy: Math.sin(a), L, done: 0, hit: new Set() };
   P.inv = Math.max(P.inv, 0.25); SFX.dash(); shake(0.15); kickCam(a, 0.35); punch(0.04); speedLines(P.x, P.y, 10, CH.a.col, 2.5, a + PI, 0.5);
@@ -235,7 +235,7 @@ function bShotgun() {
   SFX.hurl(); kickCam(a, 0.25); shake(0.15); noise(P.x, P.y, 8); slashFx(P.x, P.y, a, 1.3, CH.b.col, P.swingDir *= -1, 0.14);
 }
 function bPound(release) {
-  if ((P.cd > 0 && !release) || P.meter < 20) { if (release || P.cd <= 0) noMana(); return false; } P.cd = 0.8; P.meter -= 20; IN.struck = !release; const R_ = QUAKE_R;
+  if ((P.cd > 0 && !release) || P.meter < 20) { if (release || P.cd <= 0) noMana(); return false; } P.cd = 0.8; P.meter -= 20; IN.struck = !release; newStrike(); const R_ = QUAKE_R;
   for (const e of G.enemies) {
     if (e.dead) continue;
     if (e.kind === 'boss') { if (bossNear(e, P.x, P.y, R_)) hitEnemy(e, 3, 'pound', 0, 0); continue; }

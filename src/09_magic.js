@@ -69,14 +69,14 @@ function incCast() {
   const S = chargeSpell();
   if (!S) { incClose(false); fizzle('NO MANA'); return false; }
   if (!spellTargets(S)) { incClose(false); standDown(); return false; }   // nothing the spell would touch: the pen goes down for free
-  incClose(true); P.upCd = IN.shift ? 0.25 : 0.6;
+  incClose(true); P.upCd = IN.shift ? 0.25 : I.t < 0.25 && !I.done ? 0.35 : 0.6; newStrike();
   P.meter -= S.cost;
   const D = ELEMDEF[S.el], word = S.w, ang = Math.atan2(IN.wy - P.y, IN.wx - P.x), col = CH[G.char].col;
   G.casts++; G.lastWord = word; G.castT = 1.4; if (!G.tutCast) { G.tutCast = true; store.set('tutCast', true); }
   const kk = clamp(S.cost / 30, 0.45, 1.4); hitstop(0.06 * kk); shake(0.4 * kk); aberr(10 * kk); punch(0.08 * kk); kickCam(ang + PI, 0.3 * kk); flash(0.08 * kk, D.col2); ripple(['inferno', 'frost'].includes(S.fx) ? P.x : IN.wx, ['inferno', 'frost'].includes(S.fx) ? P.y : IN.wy, 0.035); shoveNova();
   ring(P.x, P.y, 2.8, 0.3, [...D.col, 1], 0.35, { chars: [word[0], '·', '*', '·'] });
   if (!['inferno', 'frost'].includes(S.fx)) beam(P.x, P.y, IN.wx, IN.wy, 0.5, [...D.col2, 1], [...D.col, 1], 0.25, 1, 'dot');
-  figBurst(P.x - Math.cos(ang) * 1.2, P.y - 3.2 - Math.max(0, Math.sin(ang)) * 0.6, word, 0.22 + 0.025 * S.cost / 5, [1, 1, 0.85], D.col, S.cost < 20 ? 0.6 : 1.2, 4);
+  figBurst(P.x - Math.cos(ang) * 1.2, Math.sin(ang) < -0.5 ? P.y + 2.6 : P.y - 3.2, word, 0.22 + 0.025 * S.cost / 5, [1, 1, 0.85], D.col, S.cost < 20 ? 0.6 : 1.2, 4);
   speedLines(P.x, P.y, 14, D.col2, 3.2);
   SFX.cast(word.length); SFX.power(1); noise(P.x, P.y, 9);
   if (!G.grim[word]) { G.grim[word] = 1; store.set('grim', G.grim); G.score += 500; popup(P.x, P.y + 1.8, 'NEW +500', [1, 0.9, 0.5]); }
@@ -120,7 +120,7 @@ const SPELL_FX = {
     chain.forEach((e, k) => later(k * 0.06, () => {
       if (e.dead || e.gone) return;
       beam(sx, sy, e.x, e.y, 1, [1, 1, 1, 1], [...D.col2, 1], 0.32, 1, 'zap');
-      dyn(e.x, e.y, 10, D.col, 3.2, 0.3); flash(0.1, [0.8, 0.85, 1]); shake(0.2); aberr(5); SFX.rune('storm');
+      dyn(e.x, e.y, 10, D.col, 3.2, 0.3); flash(0.05, [0.8, 0.85, 1]); shake(c.tap ? 0.06 : 0.1); aberr(c.tap ? 2.5 : 4); SFX.rune('storm');
       sx = e.x; sy = e.y; hitEnemy(e, e.kind === 'boss' ? 4 : e.kind === 'heavy' ? 1 : 3, 'zap', 0, 0, { power: 5 });
       if (k === 0) burst(sx, sy - 2, 'KRA-KRZZT', 1, [...D.col2, 1], WHT);
     }));

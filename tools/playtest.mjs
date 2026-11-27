@@ -167,7 +167,7 @@ window.BOT = (() => {
       if (ch === 'a') { if (newApi()) { if (B.shT > 0.12) shift(false); } else { if (B.shT > 0.05 && B.shT < 0.1) { IN.fireP = true; } if (B.shT > 0.18) shift(false); } }
       else if (ch === 'b') { if ((near(3.2) >= 1 && B.shT > 0.25) || B.shT > 1.4 || mana < 18 || (boss && Math.hypot(P.x - boss.x, P.y - boss.y) < 4.2)) { if (!newApi()) IN.fireP = true; shift(false); } else if (tgt && tgt !== boss) moveTo(tgt.x, tgt.y); }
       else if (ch === 'c') {
-        if (newApi()) { const w = S.chargeWord && S.chargeWord(); if (w === hold || B.shT > 3 || (!w && B.shT > 0.5 && hold === 'ZAP') || (!w && B.shT > 1.2)) shift(false); }
+        if (newApi()) { const w = S.chargeWord && S.chargeWord(), I = G.inc; if (w === hold || (I && I.t > 3.2) || (!I && B.shT > 1.5) || (hold === 'ZAP' && I && I.t > 0.5 && !w)) shift(false); }   // judge by the pen's own clock (it may open late, after a cooldown)
         else shift(false);
       }
       return;

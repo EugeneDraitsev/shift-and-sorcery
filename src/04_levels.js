@@ -31,7 +31,7 @@ const LEVELS = [
     narr: 'Powder kegs, potion racks and a nest of fire imps. *Footnote: everything down here explodes.',
     teach: 'kegs chain-explode · an imp you strike down bursts on its friends; one that reaches you bursts on you',
     music: M_(132, 55, 'hm', [0, 6, 5, 4], 'x...x...x...x.x.', '....x.......x...', '..x...x...x...xx', 'xxOxxxOxxxOxxxOx', '0...2...1...3...', { lp: 2400 }) },
-  { name: 'THE TEMPLE OF HOURS', num: 'VII', mech: 'TIME FOLLOWS YOU', style: 6, void: 6, amb: [0.4, 0.36, 0.32], timeMech: true, runes: true,
+  { name: 'THE TEMPLE OF HOURS', num: 'VII', mech: 'TIME FOLLOWS YOU', style: 6, void: 6, parK: { b: 1.3 }, amb: [0.4, 0.36, 0.32], timeMech: true, runes: true,
     pal: { paper: '#0d0a0a', ink: '#030202', fa: '#9a8866', fb: '#6a5e44', wall: '#3a0e0e', wallInk: '#e85a44', acc: '#ff5a4a', acc2: '#7a4a2a', sh: '#ff3a3a', va: '#7a7a92', vb: '#e8e8f4', lamp: '#fff0c8', door: '#6a2a1a' },
     narr: 'In the Temple of Hours, high above the clouds, time only moves when you do. The wolves have learned to wait.',
     teach: 'stand still and time stops · move, strike or cast and it flows',
