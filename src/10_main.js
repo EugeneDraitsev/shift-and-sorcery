@@ -149,7 +149,7 @@ function pause(on) {
   else if (!on && G.state === 'paused') { G.state = 'play'; G.paused = false; show(null); document.body.classList.remove('paused'); }
 }
 const escH = t => String(t).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
-function tombHTML() { return 'slain by <b>' + escH(G.killer || 'a typo') + '</b>'; }
+function tombHTML() { return 'slain by <b>' + escH(G.killer || 'a typo') + '</b>' + (G.L.boss && G.char === 'c' && /letter/.test(G.killer || '') ? '<br><i style="opacity:.7;font-style:normal;font-size:.8em">ICE shatters his letters</i>' : ''); }
 function toDead() { document.body.classList.add('dead'); G.state = 'dead'; G.deadAt = G.time; G.msgT = 0; G.inc = null; padReset(); $('tomb').innerHTML = tombHTML(); show('dead'); }
 function openExit() {
   const hh0 = R.H / 2 / (G.cam.zoom || 60); G.exitOpen = true; figBurst(G.cam.x, G.cam.y + (P.y < G.cam.y ? (IN.touch ? 0.15 : 1) : -1) * hh0 * 0.42, 'CLEAR', 0.34, [1, 1, 0.75], [1, 0.6, 0.1], 1.8, 3); { const C = G.fxs[G.fxs.length - 1], cw = 29 * 0.34 * 0.4, chh = 0.34 * 3.6 + 0.35, tp = (G.cam.zoom || 60) * innerHeight / Math.max(1, R.H), lo = G.cam.y - hh0 + chh + (IN.touch ? 90 : 70) / tp, hi = G.cam.y + hh0 - chh - (IN.touch ? 130 : 30) / tp;   // CLEAR steps away from the last kill's score, toward the free edge
@@ -239,7 +239,7 @@ function gameUpdate(rdt) {
   G.flowT -= rdt; const ftx = Math.floor(P.x), fty = Math.floor(P.y);
   if (G.flowDirty || G.flowT <= 0 || ftx !== G.ftx || fty !== G.fty) { flowBuild(P.x, P.y); G.flowDirty = false; G.flowT = 0.5; G.ftx = ftx; G.fty = fty; }
   enemiesUpdate(wdt); bulletsUpdate(wdt); doorsUpdate(wdt); barrelsUpdate(wdt); shocksUpdate(wdt); delayedUpdate(wdt); partsUpdate(wdt); runesUpdate(rdt); worldTimers(wdt);
-  G.comboT -= rdt; if (G.comboT <= 0 && G.combo > 0) { G.comboFloor = G.comboSaved ? 0 : Math.floor(G.combo / 2); G.comboSaved = G.comboSaved || G.comboFloor > 0; G.combo = 0; }   // the first broken chain of a chapter keeps half its count for the next one
+  G.comboT -= rdt; if (G.comboT <= 0 && G.combo > 0) { G.comboFloor = G.comboSaved || G.combo < 4 ? 0 : Math.floor(G.combo / 2); G.comboSaved = G.comboSaved || G.comboFloor > 0; G.combo = 0; }   // the first broken chain of 4+ in a chapter keeps half its count for the next one
   if (!G.cleared && !G.L.boss && !G.enemies.some(e => !e.dead && e.kind !== 'boss')) { G.cleared = true; openExit(); }
   if (!P.alive) { G.deadT += rdt; if (G.deadT > 0.9 && G.state === 'play') toDead(); }
   if (G.endT > 0) { G.endT += rdt; if (G.endT > 2.4 && G.state === 'play') toEnding(); }
@@ -332,7 +332,7 @@ function placeMsg(force) {
 function hudUpdate(rdt) {
   if (!['play', 'dead', 'paused'].includes(G.state)) return;
   hset('score', Math.round(G.score), v => $('hScore').textContent = fmtInt(v));
-  hset('combo', G.combo >= 2 && G.comboT > 0 ? G.combo : 0, v => { const el = $('hCombo'); el.textContent = v ? `x${v}` : ''; el.classList.remove('pop'); if (v) { void el.offsetWidth; el.classList.add('pop'); el.style.color = v >= 10 ? '#ff4a5a' : v >= 5 ? '#ff9a3a' : ''; } });
+  hset('combo', G.combo >= 2 && G.comboT > 0 ? G.combo : G.comboFloor > 0 ? -G.comboFloor : 0, v => { const el = $('hCombo'); el.classList.toggle('kept', v < 0); if (v < 0) { el.textContent = `x${-v} kept`; el.style.color = ''; return; } el.textContent = v ? `x${v}` : ''; el.classList.remove('pop'); if (v) { void el.offsetWidth; el.classList.add('pop'); el.style.color = v >= 10 ? '#ff4a5a' : v >= 5 ? '#ff9a3a' : ''; } });
   const ch = CH[G.char], hexc = '#' + ch.col.map(x => Math.round(x * 255).toString(16).padStart(2, '0')).join('');
   hset('mana', Math.round(P.meter) + (P.upper ? 'U' : 'l'), () => {
     const el = $('hMana'), v = P.meter; el.firstChild.style.width = v + '%'; el.classList.toggle('up', P.upper); el.classList.toggle('low', v < upMin() && !P.upper);

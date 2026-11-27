@@ -72,7 +72,8 @@ function playerUpdate(rdt) {
   if (P.upper && G.char === 'c' && G.capsOn) cInhale(pdt);
   if (P.boom) boomUpdate(pdt);
   playerHazards(rdt * G.ts);
-  if (G.L.boss && G.boss && !G.boss.dead && G.char === 'b' && P.upper) { const b = G.boss; if (Math.abs(P.x - b.x) < b.w / 2 + P.r && Math.abs(P.y - b.y) < b.h / 2 + P.r && b.z < 0.5 && lim('bcrush', 400)) hitEnemy(b, 1, 'crush', 0, 0); }
+  if (G.L.boss && G.boss && !G.boss.dead && G.char === 'b' && P.upper) { const b = G.boss; if (Math.abs(P.x - b.x) < b.w / 2 + P.r && Math.abs(P.y - b.y) < b.h / 2 + P.r && b.z < 0.5 && (G.crushCd || 0) <= 0) { G.crushCd = 0.4; hitEnemy(b, 1, 'crush', 0, 0); } }
+  G.crushCd = (G.crushCd || 0) - rdt * G.ts;   // berserk B tramples the CAPS LORD on game time
 }
 const upMin = () => G.char === 'c' ? bookMin() : G.char === 'b' ? 20 : 18;   // the Conjurer lifts her pen only when she can pay for a spell
 function noMana() { if (lim('nomana', 500)) { burst(P.x, P.y - 1.6, 'NO MANA', 0.5, [0.6, 0.6, 0.7, 1], WHT, { dy: 0.4 }); SFX.fizzle(); } }
@@ -294,7 +295,7 @@ function boomUpdate(dt) {
     if (e.dead) continue;
     const hitIt = e.kind === 'boss' ? bossNear(e, b.x, b.y, 0.4) : dist(b.x, b.y, e.x, e.y) < b.r + e.r;
     if (!hitIt) continue; const last = b.hit.get(e); if (last !== undefined && b.t - last < 0.3) continue;
-    b.hit.set(e, b.t); hitEnemy(e, 1, 'boom', b.vx / vl, b.vy / vl, { power: 7 });
+    b.hit.set(e, b.t); hitEnemy(e, e.kind === 'boss' ? 1.6 : 1, 'boom', b.vx / vl, b.vy / vl, { power: 7 });   // the moon-blade bites the CAPS LORD harder: her fight should not run twice as long
   }
   for (const bl of G.bullets) if (bl.own === 'e' && dist(bl.x, bl.y, b.x, b.y) < 0.45) { bl.dead = true; sparks(bl.x, bl.y, 3); SFX.ping(); }
   for (const br of G.barrels) if (br.alive && dist(br.x, br.y, b.x, b.y) < 0.6) barrelBoom(br, 0.05);
