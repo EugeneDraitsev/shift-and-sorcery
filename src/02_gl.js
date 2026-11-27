@@ -8,7 +8,7 @@ const SYMS = ['♣', '♠', '♥', '♦', '☼', '†', '‡', '¥', '≈', '•
 const SLOT = { SOLID: 114, DOT: 115, RING: 116, SOFT: 117 };
 const SLOT_GOTH = 290, SLOT_SERIF = 342;   // the cast's own letters: heroes in blackletter, foes in book serif
 const sLet = (base, ch) => { const c = ch.charCodeAt(0); return c >= 65 && c <= 90 ? base + c - 65 : c >= 97 && c <= 122 ? base + 26 + c - 97 : sAct(ch); };
-const sGoth = ch => sLet(SLOT_GOTH, ch), sSerif = ch => sLet(SLOT_SERIF, ch);
+const sGoth = ch => ch === 'C' ? sLet(SLOT_SERIF, ch) : sLet(SLOT_GOTH, ch), sSerif = ch => sLet(SLOT_SERIF, ch);   // the blackletter C reads as a bracket: the CAPITAL Conjurer is set in serif
 const CAMH = 14;
 const FONTS = {
   mono: "'JetBrains Mono','DejaVu Sans Mono',Menlo,Consolas,'Segoe UI Symbol',monospace",

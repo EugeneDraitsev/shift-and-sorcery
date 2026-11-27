@@ -60,9 +60,9 @@ function onKey(c) {
 let wheelAcc = 0, wheelLast = 0, wheelDone = false, wheelNotch = 0;
 addEventListener('wheel', e => {   // the wheel turns her book, both ways: a mouse notch is one word; a trackpad swipe (momentum and all) is one word
   if (G.state !== 'play' || G.char !== 'c' || G.capsOn) return;
-  const now = performance.now(), d = Math.abs(e.deltaY) >= Math.abs(e.deltaX) ? e.deltaY : e.deltaX, wd = e.wheelDeltaY || e.wheelDeltaX || 0;   // ⇧ held turns the wheel sideways in most browsers
+  const mode = e.deltaMode, now = performance.now(), d = Math.abs(e.deltaY) >= Math.abs(e.deltaX) ? e.deltaY : e.deltaX, wd = e.wheelDeltaY || e.wheelDeltaX || 0;   // deltaMode first: reading deltaY first switches Firefox to pixels   // ⇧ held turns the wheel sideways in most browsers
   if (now - wheelLast > 160) { wheelAcc = 0; wheelDone = false; } wheelLast = now;
-  if (e.deltaMode > 0 || (Math.abs(d) >= 50 && wd && wd % 120 === 0)) { if (now - wheelNotch > 30) { wheelNotch = now; spellStep(Math.sign(d)); } wheelDone = true; return; }
+  if (mode > 0 || (wd && Math.abs(wd) % 120 === 0 && Math.abs(Math.abs(wd) - 3 * Math.abs(d)) > 1)) { if (now - wheelNotch > 30) { wheelNotch = now; spellStep(Math.sign(d)); } wheelDone = true; return; }   // a mouse notch (any size of delta); a trackpad's wheelDelta is 3x its delta
   if (wheelDone || Math.abs(d) < 4) return; wheelAcc += d; if (Math.abs(wheelAcc) >= 120) { wheelDone = true; spellStep(Math.sign(wheelAcc)); }
 }, { passive: true });
 $('gl').addEventListener('mousedown', e => {
@@ -181,7 +181,7 @@ function levelComplete() {
   // par: 10 s plus 2.4 s a foe; every second under par is worth 40, every second over costs 40. Combos are where the points are.
   const par = (10 + G.total * 2.4) * ({ a: 1, b: 1.35, c: 1.05 }[G.char] || 1) * ((G.L.parK || {})[G.char] || 1), tb = Math.round((par - G.lt) * 40), final = Math.max(0, G.score + tb);
   const ratio = final / Math.max(1, G.total * 300);
-  const gk = (G.L.gk || 1) * ((G.L.gkK || {})[G.char] || 1) * ({ a: 1.03, b: 0.84, c: 1.35 }[G.char] || 1), grade = ratio >= 2.6 * gk ? 'S' : ratio >= 2.0 * gk ? 'A' : ratio >= 1.2 * gk ? 'B' : ratio >= 0.7 * gk ? 'C' : 'D';   // gk: how many combos a chapter allows
+  const gk = (G.L.gk || 1) * ((G.L.gkK || {})[G.char] || 1) * ({ a: 1.03, b: 0.84, c: 1.2 }[G.char] || 1), grade = ratio >= 2.6 * gk ? 'S' : ratio >= 2.0 * gk ? 'A' : ratio >= 1.2 * gk ? 'B' : ratio >= 0.7 * gk ? 'C' : 'D';   // gk: how many combos a chapter allows
   $('rTitle').textContent = G.L.num + ' · ' + G.L.name.toLowerCase();
   G.resCount = { to: final, t: 0, txt: ` pts  ·  ${G.lt.toFixed(1)} s  ·  ×${G.maxCombo} combo` }; $('rStats').textContent = '0' + G.resCount.txt;   // the score counts up under the grade
   $('rGrade').textContent = grade; $('rGrade').style.color = { S: '#e8b84e', A: '#9fb86a', B: '#ece3cf', C: '#c8603f', D: '#8a8378' }[grade];
@@ -359,7 +359,7 @@ function hudUpdate(rdt) {
     if (!el.querySelector('.tk')) { const t = document.createElement('b'); t.className = 'tk'; el.append(t); }
     el.querySelector('.tk').style.left = upMin() + '%';
   });
-  hset('letter', G.char + (P.upper ? '1' : '0'), () => { const el = $('hLetter'); el.textContent = P.upper ? G.char.toUpperCase() : G.char; el.style.color = hexc; el.style.transform = P.upper ? 'scale(1.25) rotate(-4deg)' : ''; });
+  hset('letter', G.char + (P.upper ? '1' : '0'), () => { const el = $('hLetter'); el.textContent = P.upper ? G.char.toUpperCase() : G.char; el.style.fontFamily = P.upper && G.char === 'c' ? 'var(--serif)' : ''; el.style.color = hexc; el.style.transform = P.upper ? 'scale(1.25) rotate(-4deg)' : ''; });
   G.titleT -= rdt; hset('title', G.titleT > 0 && G.state === 'play', v => { const el = $('hTitle'); el.classList.toggle('on', v); document.body.classList.toggle('cardOn', v); if (v && IN.touch) { const uv = worldToUV(P.x, P.y); const port = innerHeight > innerWidth, hy = (1 - uv[1]) * innerHeight, tpp = (G.cam.zoom || 60) * innerHeight / Math.max(1, R.H); el.style.top = el.style.left = el.style.width = ''; const rc = el.getBoundingClientRect(), high = hy > rc.top - tpp * 1.2 && hy < rc.bottom + tpp * 1.2; el.style.top = port && high ? '56%' : ''; el.style.left = !port && high ? (uv[0] < 0.5 ? '66%' : '34%') : ''; el.style.width = !port && high ? '56vw' : ''; } });
   if (IN.touch && G.state === 'play') { const q = $('hSpell').getBoundingClientRect(), uv = worldToUV(P.x, P.y), hx = uv[0] * innerWidth, hy = (1 - uv[1]) * innerHeight, r = 1.2 * (G.cam.zoom || 60) * innerHeight / Math.max(1, R.H); hset('spfar', !!q.width && hx + r > q.left - 10 && hx - r < q.right + 10 && hy + r > q.top - 10 && hy - r < q.bottom + 10, v => $('hSpell').classList.toggle('far', v)); }   // the list steps aside only when it would cover the hero
   // the Conjurer's words: the ones she knows and can pay for are lit; while the pen is up, the armed one is big

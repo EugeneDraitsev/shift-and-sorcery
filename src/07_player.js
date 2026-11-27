@@ -25,7 +25,8 @@ function playerUpdate(rdt) {
   P.upCd -= rdt;
   if (IN.fresh && IN.shift && !G.capsOn) shiftTry();   // ⇧ was pressed (or is still held) during the cooldown: transform the moment it ends
   if (G.capsOn) want = !IN.shift;   // the CAPS LORD's rule: stuck CAPITAL, no spells, ⇧ makes you small
-  else if (!mage) want = IN.shift || G.linger > 0;
+  else if (!mage) { want = IN.shift || G.linger > 0;
+    if (P.tapQ && !IN.shift && P.upCd <= 0 && !P.upper) { const q = G.time - P.tapQ < 0.4; P.tapQ = 0; if (q && (P.meter >= upMin() || G.freeCaps > 0)) { goUpper(); if (G.char === 'a') { if (strikeWorth() && aDash(true)) G.linger = Math.max(G.linger, 0.2); else standDown(); } else if (quakeWorth()) bPound(true); else standDown(); } } }
   else {
     if (G.inc && !IN.shift) incCast();
     want = !!G.inc || G.linger > 0 || (IN.shift && P.upper && IN.fresh);   // still holding ⇧ between two pens: stay CAPITAL (a cancelled pen lets her down)
@@ -35,7 +36,7 @@ function playerUpdate(rdt) {
   else if (P.upper && !P.dash && (!want || (P.meter <= 0 && !free && !mage))) { goLower(P.meter <= 0 && !free && !mage); G.linger = 0; }
   if (G.linger > 0 && !G.inc) G.linger -= rdt;
   if (G.inc) chargeTick(rdt);
-  if (P.upper) { if (free) P.meter += 4 * rdt; else if (!mage) P.meter -= ch.drain * rdt; } else P.meter += (G.capsOn ? 7 : 3.2) * rdt;
+  if (P.upper) { if (free) P.meter += 4 * rdt; else if (!mage) P.meter -= ch.drain * rdt * (!G.L.boss && !G.enemies.some(e => foeLive(e) && dist(e.x, e.y, P.x, P.y) < 6) ? 0.35 : 1); } else P.meter += (G.capsOn ? 7 : 3.2) * rdt;   // CAPITAL with nobody near (a ward, a belt, a wraith hunt) costs a third
   if (P.upper && !free && !mage && P.meter < 20 && lim('lowmana', 180)) { SFX.tick(); P.pop = Math.max(P.pop, 0.3); }
   if (G.char === 'b' && P.upper && !free && IN.shift && !IN.struck && P.meter <= 20.5 && P.meter + ch.drain * rdt > 20.5 && quakeWorth()) { P.meter = 20; if (bPound(true)) { IN.struck = true; G.linger = 0; IN.shift = false; } }   // the rage runs out in a quake
   P.meter = clamp(P.meter, 0, 100);
@@ -101,7 +102,8 @@ function shiftTry(pressed) {
 function shiftRelease() {
   if (!IN.shift) return; IN.shift = false; IN.fresh = false;
   if (G.state !== 'play' || !P.alive || G.capsOn) return;
-  if (G.char === 'c') { if (G.inc) { if (G.inc.re && G.inc.t < 0.5) { incClose(false); standDown(); } else incCast(); } else if (G.time - IN.shAt < 0.25) P.tapQ = G.time; return; }   // the pen a held ⇧ re-opened after a click-cast goes down quietly
+  if (G.char === 'c') { if (G.inc) { if (G.inc.re) { incClose(false); standDown(); } else incCast(); } else if (IN.shAt > (G.castAt || -9) || G.time - IN.shAt < 0.25) P.tapQ = G.time; return; }   // the pen a held ⇧ re-opened after a click-cast goes down quietly
+  if (!P.upper && P.upCd > 0 && G.time - IN.shAt < 0.25) { P.tapQ = G.time; return; }   // a tap let go during the cooldown: unleashed the moment it ends
   if (!P.upper || IN.struck) return;   // already struck while holding (a click): letting go just lets go
   // only when there is someone to strike: ⇧ held just to pass a ward, turn a belt or see a wraith lets go quietly
   if (G.char === 'a') { if (strikeWorth() && aDash(true)) { G.linger = Math.max(G.linger, 0.2); if (G.shoutFx) G.shoutFx.life = Math.min(G.shoutFx.life, G.shoutFx.t + 0.1); } else standDown(); }
@@ -138,7 +140,7 @@ function quakeAt() { const sh = G.shoutFx && G.shoutFx.t < G.shoutFx.life && G.f
 // near the top edge (under the HUD strip) the shout goes below the hero
 function shoutLow() { const tpp = (G.cam.zoom || 60) * innerHeight / Math.max(1, R.H), camTop = G.cam.y - R.H / 2 / (G.cam.zoom || 60), hudT = (IN.touch ? (innerHeight > innerWidth ? 150 : 90) : 70) / tpp; return P.y - 3.7 < camTop + hudT; }
 function goLower(out) {
-  P.upper = false; P.upCd = out ? 0.9 : G.char === 'c' && !G.capsOn ? Math.max(P.upCd, 0) : 0.2; P.pop = 0.6; startWave(P.x, P.y, 0); if (P.quiet) P.quiet = 0; else SFX.shiftOff(); punch(0.04);
+  P.upper = false; P.upCd = out ? 0.9 : G.char === 'c' && !G.capsOn ? Math.max(P.upCd, 0) : 0.2; P.pop = 0.6; if (!(G.castT > 0)) startWave(P.x, P.y, 0); if (P.quiet) P.quiet = 0; else SFX.shiftOff(); punch(0.04);
   if (G.char === 'c' && P.mouth > 0) cSpit();   // the CAPS LORD's fight only: spit back what the maw swallowed
   if (P.dash) { const D = P.dash; P.dash = null; throughBoss(D.dx, D.dy); P.inv = Math.max(P.inv, 0.3); }
   if (out) burst(P.x, P.y - 1.1, 'OUT OF CAPS!', 0.55, WHT, WHT, { tc: [0.1, 0.1, 0.1] });
@@ -240,7 +242,7 @@ function dashUpdate(rdt) {
 function bShotgun() {
   if (P.cd > 0) return; P.cd = 0.55; const a = P.ang;
   const mx = P.x + Math.cos(a) * 0.9, my = P.y + Math.sin(a) * 0.9;
-  const vol = G.vol = (G.vol || 0) + 1; for (let i = 0; i < 5; i++) { const s = a + (i - 2) * 0.26 + rnd(-0.04, 0.04), v = rnd(17, 21), off = (i - 2) * 0.3, fw = Math.abs(i - 2) * 0.1; bullet({ x: mx - Math.sin(a) * off + Math.cos(a) * fw, y: my + Math.cos(a) * off + Math.sin(a) * fw, vx: Math.cos(s) * v, vy: Math.sin(s) * v, own: 'p', life: rnd(0.28, 0.33), r: 0.18, kind: 'pellet', dmg: 1, cause: 'shot', slot: sAct(pick(['†', '×', '*'])), vol }); }
+  const vol = G.vol = (G.vol || 0) + 1; for (let i = 0; i < 5; i++) { const s = a + (i - 2) * 0.26 + rnd(-0.04, 0.04), v = rnd(17, 21), off = (i - 2) * 0.3, fw = Math.abs(i - 2) * 0.1; bullet({ x: mx - Math.sin(a) * off + Math.cos(a) * fw, y: my + Math.cos(a) * off + Math.sin(a) * fw, vx: Math.cos(s) * v, vy: Math.sin(s) * v, own: 'p', life: rnd(0.36, 0.41), r: 0.18, kind: 'pellet', dmg: 1, cause: 'shot', slot: sAct(i === 2 ? '¶' : pick(['†', '×'])), vol }); }
   P.vx -= Math.cos(a) * 3; P.vy -= Math.sin(a) * 3;
   SFX.hurl(); kickCam(a, 0.28); shake(0.18); noise(P.x, P.y, 8); slashFx(P.x, P.y, a, 1.35, CH.b.col, P.swingDir *= -1, 0.15);
 }

@@ -28,7 +28,7 @@ function incCan() { return G.char === 'c' && G.state === 'play' && P.alive && !G
 function incOpen() {
   if (G.inc || !incCan()) return false;
   const s = selSpell(), dry = P.meter < s.cost;   // no mana for the picked word: she still goes CAPITAL (wards, wraiths), but nothing is written
-  G.inc = { t: 0, k: bookNow().indexOf(s), li: dry ? 0 : 1, lt: 0, done: null, poor: dry ? s : null, max: dry ? 99 : CHARGE_MAX, wt: -1, dry, re: IN.shift && G.time - (G.castAt || -9) < 0.6 };   // the first letter is on the page at once
+  G.inc = { t: 0, k: bookNow().indexOf(s), li: dry ? 0 : 1, lt: 0, done: null, poor: dry ? s : null, max: dry ? 99 : CHARGE_MAX, wt: -1, dry, re: IN.shift && (G.castAt || -9) > IN.shAt };   // a pen a held ⇧ re-opened after a cast: letting go of it is quiet (a click casts, as with a and b)   // the first letter is on the page at once
   SFX.inhale(); punch(-0.05); aberr(5); P.pop = 0.6;
   if (!dry) { SFX.type(1); chargeLetter(s, 1); } else { SFX.tick(); noMana(); }
   return true;
@@ -37,6 +37,8 @@ function chargeLetter(s, n) { const D = ELEMDEF[s.el]; ring(P.x, P.y, 1.6 + n * 
 function chargeTick(rdt) {   // real time: the pen writes the picked word a letter every LETTER_T; then it burns, armed, until she lets go
   const I = G.inc, s = selSpell(); I.t += rdt;
   if (!I.used && (I.t > 1.5 || G.L.flare || [[0, 0], [1.2, 0], [-1.2, 0], [0, 1.2], [0, -1.2]].some(([ox, oy]) => [T.PLO, T.PUP, T.CONV].includes(tt(Math.floor(P.x + ox), Math.floor(P.y + oy)))) || G.enemies.some(e => e.kind === 'ghost' && !e.dead && e.vis))) I.used = true;   // ⇧ held for the chapter's own trick (or long): letting go without a target stays quiet
+  if (!I.dry) { const tg = spellTargets(s); I.aimless = tg ? 0 : (I.aimless || 0) + rdt; if (I.aimless > 0.6 && !I.idle) I.idle = 'aim'; else if (tg && I.idle === 'aim') I.idle = false; }   // aimed at nothing for a while: the world runs on and the hold costs
+  if (I.idle === 'aim') P.meter = Math.max(0, P.meter - 3 * rdt);
   const dry = P.meter < s.cost;
   if (dry !== I.dry) { I.dry = dry; I.poor = dry ? s : null; I.li = 0; I.lt = LETTER_T; I.done = null; if (dry) I.max = 99; else if (I.max > 90) I.max = I.t + CHARGE_MAX; }   // mana came in (or a dearer word was picked)
   if (I.dry || I.idle) return;

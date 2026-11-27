@@ -266,7 +266,7 @@ function corpseUpdate(e, dt) {
 function addKill(e, cause) {
   G.kills++; if (G.comboT <= 0) { G.chainBase = G.comboFloor || 0; G.resumeT = G.chainBase ? G.time : -9; if (G.chainBase) G.goldT = G.time + 0.45; } G.combo = G.comboT > 0 ? G.combo + 1 : (G.comboFloor || 0) + 1; G.comboFloor = 0; G.comboT = (G.L.comboWin || 2.8) * ((G.L.comboWinK || {})[G.char] || 1); G.maxCombo = Math.max(G.maxCombo, G.combo);   // wide chapters (VIII's chasms, IX's hidden wraiths) give the chain longer to breathe
   if (cause === 'shred') { P.meter = 100; burst(P.x, P.y - 1.6, 'MANA FULL', 0.85, [1, 0.6, 0.2, 1], WHT, { life: 1.1 }); }   // feed the grinder, it feeds you
-  const bonus = { door: 200, shred: 250, squish: 250, pit: 250, explode: 150, reflect: 300, crush: 100, dash: 100, chomp: 150, spit: 100, teamkill: 300, pound: 100, fire: 120, shatter: 200, zap: 120, arcane: 100, stone: 250 }[cause] || 0;
+  const bonus = { door: 200, shred: 250, squish: 250, pit: 250, explode: 150, reflect: 300, crush: 100, dash: 100, chomp: 150, spit: 100, teamkill: 300, pound: 100, fire: 120, shatter: 200, zap: 80, arcane: 100, stone: 250 }[cause] || 0;
   const pts = Math.round((EDEF[e.kind].score + bonus) * (1 + (G.combo - 1) * 0.5));
   G.score += pts; { const sid = G.strike && G.time - G.strike.t < 0.9 ? G.strike.id : -1, m = G.fxs.find(f => f.k === 'pop' && f.sum && ((sid >= 0 && f.sid === sid && f.t < 0.7) || (f.t < 0.15 && dist(f.x, f.y, e.x, e.y) < 7))); if (m) { m.sum += pts; m.n++; m.txt = '+' + m.sum + ' ×' + m.n; m.t = Math.min(m.t, 0.05); m.life = Math.max(m.life, m.t + 0.9); m.mt = G.time; if (G.strike && G.strike.id === m.sid && (G.strike.kind === 'blink' || G.strike.kind === 'pound')) { if (G.strike.kind === 'blink') { const a = P.ang + PI / 2, sd = Math.sin(a) > 0 ? -1 : 1; m.x = P.x + Math.cos(a) * 1.9 * sd; m.y = offHero(m.x, P.y + Math.sin(a) * 1.9 * sd - 0.5, m.hw || 1, 0.3); } else { [m.x, m.y] = quakeAt(); } m.y = unstack(m.x, m.y, m.hw || 1, m); m.x += UNX; } } else { const atHero = G.strike && G.strike.kind === 'pound' && sid === G.strike.id; const qa = atHero ? quakeAt() : null; popup(atHero ? qa[0] : e.x, atHero ? qa[1] : e.y - 0.7, '+' + pts); const f = G.fxs[G.fxs.length - 1]; f.sum = pts; f.n = 1; f.sid = sid; } }   // one popup per strike
   const spell = cause === 'fire' || cause === 'zap' || cause === 'arcane' || cause === 'stone' || cause === 'shatter' || cause === 'ice';
@@ -371,7 +371,7 @@ function bulletsDraw() {
     const sp = Math.hypot(b.vx, b.vy) || 1, ux = b.vx / sp, uy = b.vy / sp, a = Math.atan2(uy, ux);
     if (b.kind === 'glyph') { gspr(1, b.slot, b.x, b.y, 1.15, Math.sin(b.t * 6) * 0.3, G.capsOn ? [0.4, 1, 0.55] : [1, 0.35, 0.4], 1, dk, 1, 1); continue; }
     if (b.kind === 'spit') { gspr(1, b.slot, b.x, b.y, 1.0, b.t * 12, CH.c.col, 1, dk, 1, 1.2); spr(1, b.x - ux * 0.5, b.y - uy * 0.5, 0.5, 0.5, 0, sAct('·'), CH.c.col, 0.6, dk, 0, 1); continue; }
-    if (b.kind === 'pellet') { const c = b.own === 'x' ? [0.6, 0.6, 0.6] : [1, 0.78, 0.45]; gspr(1, b.slot || sAct('*'), b.x - ux * 0.7, b.y - uy * 0.7, 1.0, b.t * 22 - 1.2, c, 0.25, dk, 0.15, 0.3); gspr(1, b.slot || sAct('*'), b.x - ux * 0.35, b.y - uy * 0.35, 1.3, b.t * 22 - 0.6, c, 0.5, dk, 0.3, 0.4); gspr(1, b.slot || sAct('*'), b.x, b.y, 1.6, b.t * 22, c, 1, dk, 1, 0.8); continue; }   // a spinning axe with an after-image
+    if (b.kind === 'pellet') { const c = b.own === 'x' ? [0.6, 0.6, 0.6] : [1, 0.78, 0.45]; gspr(1, b.slot || sAct('*'), b.x - ux * 0.7, b.y - uy * 0.7, 1.3, b.t * 22 - 1.2, c, 0.25, dk, 0.15, 0.3); gspr(1, b.slot || sAct('*'), b.x - ux * 0.35, b.y - uy * 0.35, 1.6, b.t * 22 - 0.6, c, 0.5, dk, 0.3, 0.4); gspr(1, b.slot || sAct('*'), b.x, b.y, 1.95, b.t * 22, c, 1, dk, 1, 0.8); continue; }   // a spinning axe with an after-image
     const col = b.own === 'e' ? (b.bolt ? [1, 0.75, 0.35] : [0.95, 0.9, 0.78]) : b.own === 'p' ? [0.6, 1, 1] : [0.55, 0.55, 0.55];
     spr(1, b.x - ux * 0.28, b.y - uy * 0.28, 0.75, 0.75, a, sAct(b.bolt ? '=' : '-'), col, 1, dk, 1, b.own === 'p' ? 1 : 0.35);
     spr(1, b.x + ux * 0.05, b.y + uy * 0.05, 0.75, 0.75, a, sAct('>'), b.own === 'e' ? [1, 0.45, 0.35] : col, 1, dk, 1, 0.6);
@@ -475,7 +475,7 @@ function bossNear(b, x, y, r) { return !b.dead && b.state !== 'dying' && Math.ab
 function bossHit(b, dmg, cause) {
   if (b.state !== 'fight') return false;
   const word = cause === 'fire' || cause === 'zap' || cause === 'arcane' || cause === 'stone' || cause === 'ice';   // it is deaf to shouting, not to spelling
-  if (G.char === 'b' && !word) dmg *= 1.4;   // axes and quakes bite deeper: the Barbarian's fight should not run twice as long as the others'
+  if (G.char === 'b' && !word) dmg *= 1.8;   // axes and quakes bite deeper: the Barbarian's fight should not run twice as long as the others'
   if (G.capsOn && P.upper && !word) { if (lim('immune', 700)) { burst(b.x, b.y - 2, 'NO SHOUTING!', 0.85, RED4, WHT); banner('hold ⇧ to be small and hurt it', [0.35, 1, 0.55, 1], 1.6); SFX.clang(); } return false; }
   b.hp -= dmg; b.flash = 0.15; SFX.thud(); shake(0.12); hitstop(0.02); popup(b.x + rnd(-1, 1), b.y - 1.6, '-' + (Math.round(dmg * 10) / 10));
   G.score += Math.round(dmg * 60);
