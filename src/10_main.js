@@ -239,7 +239,7 @@ function gameUpdate(rdt) {
   G.flowT -= rdt; const ftx = Math.floor(P.x), fty = Math.floor(P.y);
   if (G.flowDirty || G.flowT <= 0 || ftx !== G.ftx || fty !== G.fty) { flowBuild(P.x, P.y); G.flowDirty = false; G.flowT = 0.5; G.ftx = ftx; G.fty = fty; }
   enemiesUpdate(wdt); bulletsUpdate(wdt); doorsUpdate(wdt); barrelsUpdate(wdt); shocksUpdate(wdt); delayedUpdate(wdt); partsUpdate(wdt); runesUpdate(rdt); worldTimers(wdt);
-  G.comboT -= rdt; if (G.comboT <= 0 && G.combo > 0) { G.comboFloor = G.comboSaved || G.combo < 4 || G.exitOpen || (!G.L.boss && !G.enemies.some(o => !o.dead && o.kind !== 'boss')) ? 0 : Math.floor(G.combo / 2); G.comboSaved = G.comboSaved || G.comboFloor > 0; if (G.comboFloor > 0 && P.alive) { burst(P.x, P.y - 2.2, 'CHAIN KEPT ×' + G.comboFloor, 0.7, [1, 0.82, 0.3, 1], WHT, { now: true, life: 1.1 }); SFX.combo(G.comboFloor); } G.combo = 0; }   // the first broken chain of 4+ in a chapter keeps half its count for the next one
+  G.comboT -= rdt; if (G.comboT <= 0 && G.combo > 0) { G.comboFloor = G.comboSaved || G.combo < 4 || G.exitOpen || (!G.L.boss && !G.enemies.some(o => !o.dead && o.kind !== 'boss')) ? 0 : Math.floor(G.combo / 2); G.comboSaved = G.comboSaved || G.comboFloor > 0; if (G.comboFloor > 0 && P.alive) { burst(P.x, P.y - 2.2, 'CHAIN KEPT ×' + G.comboFloor, 0.7, [1, 0.82, 0.3, 1], WHT, { now: true, life: 1.1, star: false }); SFX.combo(G.comboFloor); } G.combo = 0; }   // the first broken chain of 4+ in a chapter keeps half its count for the next one
   if (!G.cleared && !G.L.boss && !G.enemies.some(e => !e.dead && e.kind !== 'boss')) { G.cleared = true; openExit(); }
   if (!P.alive) { G.deadT += rdt; if (G.deadT > 0.9 && G.state === 'play') toDead(); }
   if (G.endT > 0) { G.endT += rdt; if (G.endT > 2.4 && G.state === 'play') toEnding(); }
@@ -299,11 +299,11 @@ const HUD = {};
 function hset(k, v, fn) { if (HUD[k] !== v) { HUD[k] = v; fn(v); } }
 const ELCOL = { fire: '#ff9a3a', ice: '#7fe0ff', storm: '#b4c0ff', stone: '#d8c49a', arcane: '#e08cff' };
 // the banner takes the first slot that clears the CAPS LORD's whole body (his crown is the fight's state), the hero, the thumb buttons and the move thumb;
-// then the same without the move thumb; then boss and hero; then the boss and buttons farthest from the hero; then the boss alone
+// then the same without the move thumb; then the boss and buttons farthest from the hero; then boss and hero; then the boss alone
 function placeMsg(force) {
   const el = $('hMsg'); if (!el.textContent) return;
   const tpp = (G.cam.zoom || 60) * innerHeight / Math.max(1, R.H), hy = (1 - worldToUV(P.x, P.y)[1]) * innerHeight, B = G.boss && !G.boss.dead && !G.boss.gone ? G.boss : null;
-  const m = clamp(1.7 * tpp, 26, 60), bx = B ? worldToUV(B.x, B.y)[0] * innerWidth : 0, bw = B ? ((B.w / 2 + 0.8) * (1 + B.z * 0.05)) * tpp : 0, by = B ? (1 - worldToUV(B.x, B.y - B.z * 0.55)[1]) * innerHeight : 0, bh = B ? ((B.h / 2 + 0.8) * (1 + B.z * 0.05) + 0.2) * tpp : 0;
+  const m = clamp(1.7 * tpp, 26, 60), bx = B ? worldToUV(B.x, B.y)[0] * innerWidth : 0, bw = B ? ((B.w / 2 + 0.8) * (1 + B.z * 0.05)) * tpp : 0, by0 = B ? (1 - worldToUV(B.x, B.y - B.z * 0.55)[1]) * innerHeight : 0, bh0 = B ? ((B.h / 2 + 0.8) * (1 + B.z * 0.05) + 0.2) * tpp : 0, sl = B && B.z > 0.5 && B.atk && B.atk.k === 'slam' ? B.atk : null, byL = sl ? (1 - worldToUV(sl.tx, sl.ty)[1]) * innerHeight : 0, bhL = B ? (B.h / 2 + 1) * tpp : 0, bTop = sl ? Math.min(by0 - bh0, byL - bhL) : by0 - bh0, bBot = sl ? Math.max(by0 + bh0, byL + bhL) : by0 + bh0, by = (bTop + bBot) / 2, bh = (bBot - bTop) / 2;   // mid-slam: from where he is to where he lands
   const box = () => { const r = el.getBoundingClientRect(), c = (r.top + r.bottom) / 2, h = el.offsetHeight / 2, cx = (r.left + r.right) / 2, w = el.offsetWidth / 2; return { top: c - h, bottom: c + h, c, left: cx - w, right: cx + w }; };   // the layout box: the slam-in scale does not count
   const T = IN.touch ? ['tShift', 'tRoll'].map(id => $(id).getBoundingClientRect()).filter(q => q.width) : [], U = [];   // hard: the thumb buttons; soft: the move thumb, the word list
   if (IN.touch) {   // the move thumb and the Conjurer's word list are in the way too

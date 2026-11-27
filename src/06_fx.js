@@ -106,7 +106,8 @@ function unstack(x, y, hw = 1.1, self = null) {
 }
 function burst(x, y, txt, size = 1, c1 = YEL, c2 = WHT, o = {}) {
   const hw = (txt.length + 2) * 0.22 * Math.max(size * 0.72, minText(14)) + 0.3, hh = 0.45 * size;
-  y = unstack(x, offHero(x, y, hw, hh), hw); x += UNX; const tc = o.tc && lumOf(o.tc) > 0.3 ? o.tc : c1;
+  y = unstack(x, offHero(x, y, hw, hh), hw); x += UNX; { const zz = Math.max(G.cam.zoom || 60, G.cam.zbase || 0), half = R.W / 2 / zz, sl = G.cam.x - half + hw * 0.8, sr = G.cam.x + half - hw * 0.8; if (sl < sr) x = clamp(x, sl, sr); }   // never off the side of the screen
+  const tc = o.tc && lumOf(o.tc) > 0.3 ? o.tc : c1;
   G.fxs.push({ k: 'burst', now: o.now, hw, hh, x: x + rnd(-0.25, 0.25), y: y + rnd(-0.12, 0.12), t: 0, life: o.life || 0.85, txt, size, rot: rnd(-0.12, 0.12), c1: tc, c2, seed: Math.random(), dy: o.dy === undefined ? 0.7 : o.dy, deco: o.star !== false });
 }
 function figBurst(x, y, txt, cell = 0.26, cA = YEL, cB = RED4, life = 1.1, depth = 2) { G.fxs.push({ k: 'fig', x, y, txt, cell, cA, cB, t: 0, life, depth }); }
