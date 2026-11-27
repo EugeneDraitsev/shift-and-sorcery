@@ -303,14 +303,14 @@ const ELCOL = { fire: '#ff9a3a', ice: '#7fe0ff', storm: '#b4c0ff', stone: '#d8c4
 function placeMsg(force) {
   const el = $('hMsg'); if (!el.textContent) return;
   const tpp = (G.cam.zoom || 60) * innerHeight / Math.max(1, R.H), hy = (1 - worldToUV(P.x, P.y)[1]) * innerHeight, B = G.boss && !G.boss.dead && !G.boss.gone ? G.boss : null;
-  const m = clamp(1.7 * tpp, 26, 60), by = B ? (1 - worldToUV(B.x, B.y - B.z * 0.55)[1]) * innerHeight : 0, bh = B ? ((B.h / 2 + 0.8) * (1 + B.z * 0.05) + 0.2) * tpp : 0;
+  const m = clamp(1.7 * tpp, 26, 60), bx = B ? worldToUV(B.x, B.y)[0] * innerWidth : 0, bw = B ? ((B.w / 2 + 0.8) * (1 + B.z * 0.05)) * tpp : 0, by = B ? (1 - worldToUV(B.x, B.y - B.z * 0.55)[1]) * innerHeight : 0, bh = B ? ((B.h / 2 + 0.8) * (1 + B.z * 0.05) + 0.2) * tpp : 0;
   const box = () => { const r = el.getBoundingClientRect(), c = (r.top + r.bottom) / 2, h = el.offsetHeight / 2, cx = (r.left + r.right) / 2, w = el.offsetWidth / 2; return { top: c - h, bottom: c + h, c, left: cx - w, right: cx + w }; };   // the layout box: the slam-in scale does not count
   const T = IN.touch ? ['tShift', 'tRoll'].map(id => $(id).getBoundingClientRect()).filter(q => q.width) : [], U = [];   // hard: the thumb buttons; soft: the move thumb, the word list
   if (IN.touch) {   // the move thumb and the Conjurer's word list are in the way too
     const sr = STICK_R(), mv = PAD.move; if (mv) U.push({ left: mv.x0 - sr, right: mv.x0 + sr, top: mv.y0 - sr, bottom: mv.y0 + sr, width: 1 }); else if (innerWidth > innerHeight) U.push({ left: 0, right: innerWidth * 0.36, top: innerHeight * 0.6, bottom: innerHeight, width: 1 }); else U.push({ left: 0, right: innerWidth * 0.5, top: innerHeight * 0.55, bottom: innerHeight, width: 1 });
     const sp = $('hSpell'); if (sp.classList.contains('on') && +getComputedStyle(sp).opacity > 0.05) { const q = sp.getBoundingClientRect(); if (q.width) U.push(q); }
   }
-  const okH = (r, g) => !P.alive || hy < r.top - m + g || hy > r.bottom + m - g, okB = r => !B || by + bh < r.top || by - bh > r.bottom, free = (r, L, g = 4) => L.every(q => r.bottom < q.top - g || r.top > q.bottom + g || r.right < q.left - g || r.left > q.right + g), okT = r => free(r, T, 8), okU = r => free(r, U);
+  const okH = (r, g) => !P.alive || hy < r.top - m + g || hy > r.bottom + m - g, okB = r => !B || by + bh < r.top || by - bh > r.bottom || bx + bw < r.left || bx - bw > r.right, free = (r, L, g = 4) => L.every(q => r.bottom < q.top - g || r.top > q.bottom + g || r.right < q.left - g || r.left > q.right + g), okT = r => free(r, T, 8), okU = r => free(r, U);
   const cur = el.style.top, curL = el.style.left, S = innerHeight < 420 ? ['', '62%', '38%', '72%', '28%', '50%', '80%'] : ['', '62%', '38%', '80%', '28%', '50%', '72%'];
   const measure = () => {
     const M = []; el.style.left = ''; for (const s of S) { el.style.top = s; M.push({ s, dx: 0, r: box() }); }
@@ -326,7 +326,7 @@ function placeMsg(force) {
     const rg = document.createRange(); rg.selectNodeContents(el); const sc = el.getBoundingClientRect().width / Math.max(1, el.offsetWidth) || 1, w = Math.max(...[...rg.getClientRects()].map(q => q.width)); if (w > 0) el.style.width = Math.ceil(w / sc + 2) + 'px';
     M = measure(); if (!pick(all)) { el.textContent = t0; el.style.width = w0; M = measure(); }
   }
-  const o = pick(all) || pick(r => okH(r, 0) && okB(r) && okT(r)) || pick(r => okH(r, 0) && okB(r)) || (B && (far(r => okB(r) && okT(r)) || far(okB)));
+  const o = pick(all) || pick(r => okH(r, 0) && okB(r) && okT(r)) || (B && far(r => okB(r) && okT(r))) || pick(r => okH(r, 0) && okB(r)) || (B && far(okB));
   if (o) { el.style.top = o.s; el.style.left = o.dx ? `calc(50% + ${Math.round(o.dx)}px)` : ''; } else el.style.top = cur || '';
 }
 function hudUpdate(rdt) {
@@ -417,7 +417,7 @@ function exitArrowDraw() {
 // the last belt tile before a grinder, when it is running into it: a pulsing red arrow
 function beltWarnDraw() { for (const [x, y] of G.beltEdge || []) { const d = convDir(x + 0.5, y + 0.5); if (tt(x + 0.5 + d[0], y + 0.5 + d[1]) !== T.SHRED) continue; spr(0, x + 0.5, y + 0.5, 1.35, 1.35, Math.atan2(d[1], d[0]), sAct('>'), [1, 0.25, 0.15], 0.8 + 0.2 * Math.sin(G.time * 12), [0, 0, 0], 0.7, 1.5); } }
 function crackDraw() { if (G.L.mech !== 'CHASMS' || !P.alive) return; const x = Math.floor(P.x), y = Math.floor(P.y), s = WD.s[y * WD.w + x];
-  for (let ty = y - 2; ty <= y + 2; ty++) for (let tx = x - 2; tx <= x + 2; tx++) { if ((tx === x && ty === y) || tx < 0 || ty < 0 || tx >= WD.w || ty >= WD.h) continue; const j = ty * WD.w + tx; if (WD.t[j] === T.CRACK && WD.s[j] > 0.35) spr(1, tx + 0.5, ty + 0.5, 0.85, 0.85, 0, SLOT.RING, WD.s[j] > 0.7 ? [1, 0.6, 0.15] : [1, 0.75, 0.2], Math.min(0.55, 0.2 + 0.45 * WD.s[j]), [0, 0, 0], 0, 0.8); }   // a crack you just left still remembers you
+  for (let ty = y - 2; ty <= y + 2; ty++) for (let tx = x - 2; tx <= x + 2; tx++) { if ((tx === x && ty === y) || tx < 0 || ty < 0 || tx >= WD.w || ty >= WD.h) continue; const j = ty * WD.w + tx; if (WD.t[j] === T.CRACK && WD.s[j] > 0.35) spr(1, tx + 0.5, ty + 0.5, 0.85, 0.85, 0, SLOT.RING, WD.s[j] > 0.7 ? [1, 0.35, 0.2] : [1, 0.75, 0.2], Math.min(0.55, 0.2 + 0.45 * WD.s[j]) * (WD.s[j] > 0.85 ? 0.6 + 0.4 * Math.abs(Math.sin(G.time * 12.6)) : 1), [0, 0, 0], 0, 0.8); }   // a crack you just left still remembers you
   if (WD.t[y * WD.w + x] !== T.CRACK || s < 0.05) return; spr(0, x + 0.5, y + 0.5, 1.6, 1.3, 0, SLOT.SOFT, [1, 0.2, 0.1], Math.min(0.8, s * 0.9), [0, 0, 0], 0, 1.2); const bl = s > 0.7 && Math.floor(G.time * 14) % 2 === 0; const big = P.upper && G.char === 'b' ? 5 : 1.25; spr(2, big > 2 ? P.x : x + 0.5, big > 2 ? P.y : y + 0.5, big, big, 0, SLOT.RING, bl ? [1, 1, 1] : big > 2 ? [1, 0.85, 0.2] : [1, 0.2, 0.1], big > 2 ? 0.7 + 0.3 * s : 0.5 + 0.5 * s, [0, 0, 0], 0, 1.2); if (big > 2 && s > 0.4) text(2, '!', P.x, (() => { const zz = G.cam.zoom || 60, tp = zz * innerHeight / Math.max(1, R.H), top = G.cam.y - R.H / 2 / zz + (IN.touch ? 90 : 64) / tp; return P.y - 4.6 < top ? P.y + 2.8 : P.y - 3.4; })(), 2.4, 0, 'act', bl ? [1, 1, 1] : [1, 0.9, 0.3], 1, [0, 0, 0], 0.9); }   // it is giving way under you
 function render() {
   SBn[0] = SBn[1] = SBn[2] = 0; FBn[0] = FBn[1] = 0;
