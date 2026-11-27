@@ -49,15 +49,21 @@ function onKey(c) {
     case 'select': if (c === 'KeyA' || c === 'Digit1') choose('a'); else if (c === 'KeyB' || c === 'Digit2') choose('b'); else if (c === 'KeyC' || c === 'Digit3') choose('c'); else if (c === 'Escape') toTitle(); break;
     case 'issues': if (c === 'Enter' || c === 'Space') playNext(); else if (/^Digit\d$/.test(c)) { const n = +c.slice(5); toIntro(n === 0 ? 9 : n - 1); } else if (c === 'Escape') toTitle(); break;
     case 'intro': if (c === 'Enter' || c === 'Space') beginPlay(); else if (c === 'Escape') toIssues(); break;
-    case 'play': if (c === 'KeyR') restart(); else if (c === 'Escape' || c === 'KeyP') pause(true); else if (G.char === 'c' && /^Digit[1-5]$/.test(c)) { const s = bookNow()[+c.slice(5) - 1]; if (s) spellPick(s.w); } break;
+    case 'play': if (c === 'KeyR') restart(); else if (c === 'Escape' || c === 'KeyP') pause(true); else if (G.char === 'c' && /^(Digit|Numpad)[1-5]$/.test(c)) { const s = bookNow()[+c.slice(-1) - 1]; if (s) spellPick(s.w); } break;
     case 'dead': if (c === 'KeyR' || c === 'Enter' || c === 'Space') restart(); else if (c === 'Escape') toIssues(); break;
     case 'results': if (G.time - G.resAt < 0.9) break; if (c === 'Enter' || c === 'Space') nextIssue(); else if (c === 'KeyR') restart(); else if (c === 'Escape') toIssues(); break;
     case 'paused': if (c === 'Escape' || c === 'KeyP') pause(false); else if (c === 'KeyR') { pause(false); restart(); } break;
     case 'ending': if (c === 'Enter' || c === 'Space' || c === 'Escape') toIssues(); break;
   }
 }
-let wheelAcc = 0;
-addEventListener('wheel', e => { if (G.state !== 'play' || G.char !== 'c' || G.capsOn) return; wheelAcc += e.deltaMode ? e.deltaY * 40 : e.deltaY; if (Math.abs(wheelAcc) >= 40) { if (lim('wheel', 90)) spellStep(Math.sign(wheelAcc)); wheelAcc = 0; } }, { passive: true });   // the wheel turns her book, both ways
+let wheelAcc = 0, wheelLast = 0, wheelDone = false, wheelNotch = 0;
+addEventListener('wheel', e => {   // the wheel turns her book, both ways: a mouse notch is one word; a trackpad swipe (momentum and all) is one word
+  if (G.state !== 'play' || G.char !== 'c' || G.capsOn) return;
+  const now = performance.now(), d = Math.abs(e.deltaY) >= Math.abs(e.deltaX) ? e.deltaY : e.deltaX, wd = e.wheelDeltaY || e.wheelDeltaX || 0;   // ⇧ held turns the wheel sideways in most browsers
+  if (now - wheelLast > 160) { wheelAcc = 0; wheelDone = false; } wheelLast = now;
+  if (e.deltaMode > 0 || (Math.abs(d) >= 50 && wd && wd % 120 === 0)) { if (now - wheelNotch > 30) { wheelNotch = now; spellStep(Math.sign(d)); } wheelDone = true; return; }
+  if (wheelDone || Math.abs(d) < 4) return; wheelAcc += d; if (Math.abs(wheelAcc) >= 120) { wheelDone = true; spellStep(Math.sign(wheelAcc)); }
+}, { passive: true });
 $('gl').addEventListener('mousedown', e => {
   if (G.state !== 'play') return;
   if (e.button === 0) { const w = spellHit(e.clientX, e.clientY); if (w) { spellPick(w); return; } }   // a click on a word in the list picks it
@@ -206,7 +212,7 @@ function loadLevel(i) {
   glUpload(R.mapTex, WD.w, WD.h, WD.u8); glUpload(R.decalTex, WD.dW, WD.dH, WD.dec); WD.mapDirty = WD.decDirty = false;
   if (G.L.boss) G.total = 0;
   const learnt = G.char === 'c' ? bookNew() : [];   // the Conjurer learns a spell in some chapters: it is announced with the chapter's name, and picked
-  if (learnt.length && G.char === 'c') spellPick(learnt[learnt.length - 1].w, true); else if (G.char === 'c' && !bookWord(G.selW)) G.selW = bookNow()[0].w;
+  if (learnt.length && G.char === 'c' && G.autoPick !== G.lvl) { G.autoPick = G.lvl; spellPick(G.lvl === 0 ? 'ZAP' : learnt[learnt.length - 1].w, true); } else if (G.char === 'c' && !bookWord(G.selW)) G.selW = bookNow()[0].w;   // the word a chapter teaches is picked only the first time in: a restart keeps her pick
   $('hTitle').innerHTML = `<span class="n">${escH(G.L.num)}</span><span class="t">${escH(G.L.name.toLowerCase())}</span><span class="m">${escH(G.L.teach)}</span>` + learnt.map(s => `<span class="ns">new word ▸ ${s.w} · ${escH(s.tag)}</span>`).join('');
   G.titleT = 0; for (const k in HUD) delete HUD[k];
 }
@@ -227,7 +233,7 @@ function gameUpdate(rdt) {
   G.lt += G.inc && !G.inc.dry && !G.inc.idle ? rdt * 0.15 : rdt;   // the clock follows the world: the Conjurer's held pen barely counts
   let ts = 1, ps = 1;
   if (P.alive && P.upper && G.char === 'a' && !G.capsOn) { ts = 0.3; ps = 0.92; }   // CAPS LOCK's forced capitals get no slow-motion
-  else if (P.alive && P.upper && G.char === 'c' && !G.capsOn && !(G.inc && G.inc.dry)) { ts = 0.6; ps = 0.92; }   // a dry pen gets no slow-motion
+  else if (P.alive && P.upper && G.char === 'c' && !G.capsOn && (G.linger > 0 || (G.inc && !G.inc.dry && !G.inc.idle))) { ts = 0.6; ps = 0.92; }   // slow-motion only while a word is in hand or landing: a dry, idle or cancelled pen gets none
   if (G.L.timeMech && P.alive && !P.upper) {
     const sp = Math.hypot(P.vx, P.vy) / CH[G.char].speed, act = G.castT > 0 ? 1 : (P.cd > 0 || P.dash || P.roll > 0 || P.bite || (P.boom && P.boom.out)) ? 0.6 : 0;
     ts *= clamp(0.05 + Math.max(sp, act), 0.05, 1);
@@ -361,7 +367,7 @@ function hudUpdate(rdt) {
     el.innerHTML = book.map(s => {
       const ok = P.meter >= s.cost, sel = s === selS, wr = I && sel && !I.poor && !I.done ? I.li : 0;
       const w = wr ? `${s.w.slice(0, wr)}<u>${s.w.slice(wr)}</u>` : s.w;
-      return `<span class="sp${ok ? ' ok' : ''}${sel ? ' sel' : ''}${sel && I ? ' arm' : ''}" data-w="${s.w}" style="color:${ELCOL[s.el]}">${w}<i>${s.cost}</i>${s.ch === G.lvl ? '<em>new</em>' : ''}</span>`;
+      return `<span class="sp${ok ? ' ok' : ''}${sel ? ' sel' : ''}${sel && I ? ' arm' : ''}" data-w="${s.w}" style="color:${s.hc || ELCOL[s.el]}"><b class="n">${book.indexOf(s) + 1}</b>${w}<i>${s.cost}</i>${s.ch === G.lvl ? '<em>new</em>' : ''}</span>`;
     }).join('');
   });
   hset('selT', G.selT, () => { const el = $('hSpell').querySelector('.sel'); if (el && G.time - G.selT < 0.3) { el.classList.remove('pick'); void el.offsetWidth; el.classList.add('pick'); } });   // a fresh pick kicks
@@ -381,9 +387,9 @@ function hudUpdate(rdt) {
   if (G.state === 'play' && P.alive && G.rollHint && !G.tutRoll && G.time - G.rollHint < 3) hint = IN.touch ? '» rolls through arrows' : 'space · roll through arrows';
   else if (G.state === 'play' && P.alive && !G.inc && !P.upper) {
     const done = G.char === 'c' ? G.castN >= 1 && (G.tutSel || bookNow().length < 2) : G.tutUp;
-    if (!done) hint = G.lvl === 0 && G.kills === 0 && G.lt < 8 ? (IN.touch ? (innerWidth <= 360 ? 'left: move\nright: strike' : 'left: move · right: strike') : 'WASD · click') : IN.touch ? (G.char === 'c' && G.castN >= 1 ? 'tap a word · pick a spell' : innerWidth <= 360 ? '⇧ hold · drag\nlet go' : 'hold ⇧ · drag to aim · let go') : G.char === 'c' ? (G.castN >= 1 ? 'wheel or 1–5 · pick a spell' : 'hold ⇧ · let go to cast') : 'hold ⇧ · let go';
+    if (!done) hint = G.lvl === 0 && G.kills === 0 && G.lt < 8 ? (IN.touch ? (innerWidth <= 360 ? 'left: move\nright: strike' : 'left: move · right: strike') : 'WASD · click') : IN.touch ? (G.char === 'c' && G.castN >= 1 ? 'tap a word: change spell' : innerWidth <= 360 ? '⇧ hold · drag\nlet go' : 'hold ⇧ · drag to aim · let go') : G.char === 'c' ? (G.castN >= 1 ? 'wheel / 1–5: change spell' : 'hold ⇧ · let go to cast') : 'hold ⇧ · let go';
   }
-  if (G.state === 'play' && P.alive && G.char === 'c' && G.inc && G.inc.done && G.castN < 6) hint = (IN.touch ? 'let go = ' : 'let go ⇧ = ') + G.inc.done.w + (G.tutSel || bookNow().length < 2 ? '' : IN.touch ? ' · tap a word' : ' · wheel: other');   // while the pen is up: what letting go will do
+  if (G.state === 'play' && P.alive && G.char === 'c' && G.inc && G.inc.done && G.castN < 6) hint = (IN.touch ? 'let go = ' : 'let go ⇧ = ') + G.inc.done.w + (G.tutSel || bookNow().length < 2 ? '' : IN.touch ? ' · tap a word' : ' · wheel: change');   // while the pen is up: what letting go will do
   if (G.capsOn || (G.titleT > 0 && IN.touch) || G.msgT > 0 || (G.boss && !G.boss.dead) || G.fxs.some(f => f.k === 'fig' && f.txt === 'CLEAR')) hint = '';   // one thing at a time
   hset('hint', hint, v => $('hHint').textContent = v);
 }
@@ -420,6 +426,7 @@ function cursorDraw() {
   gspr(hl ? 1 : 2, sAct(up ? '{' : '['), AIM.lx, AIM.ly, AIM.s, AIM.rot, bc, hl ? 0.35 : 1, dk, hl ? 0.3 : 1, glow, 0, AIM.sx, 1);
   gspr(hr ? 1 : 2, sAct(up ? '}' : ']'), AIM.rx, AIM.ry, AIM.s, AIM.rot, bc, hr ? 0.35 : 1, dk, hr ? 0.3 : 1, glow, 0, AIM.sx, 1);
   spr(2, IN.wx, IN.wy, 0.6, 0.6, 0, sAct(up ? '+' : '·'), [1, 1, 1], 1, dk, 1, 0.6);
+  if (G.char === 'c' && !G.inc && !G.capsOn && !IN.touch && bookNow().length) { const s = selSpell(), ok = P.meter >= s.cost, pk = clamp(1 - (G.time - G.selT) / 0.3, 0, 1); text(2, s.w, IN.wx, IN.wy + (foe ? AIM.s / 2 + 0.75 : 1.15), 0.5 * (1 + pk * 0.5), 0, 'act', ok ? ELEMDEF[s.el].col2 : [0.55, 0.55, 0.6], (ok ? 0.65 : 0.4) + pk * 0.35, dk, 0.5, { glow: 0.5 }); }
   if (up && !G.inc && !IN.touch) for (let i = 0; i < 4; i++) { const an = G.time * 2 + i * PI / 2; spr(2, IN.wx + Math.cos(an) * 1.1, IN.wy + Math.sin(an) * 1.1, 0.4, 0.4, 0, sRune(i * 5 + Math.floor(G.time * 3)), G.L.P.c.Sh, 0.7, [0, 0, 0], 0.5, 1); }
 }
 function exitArrowDraw() {

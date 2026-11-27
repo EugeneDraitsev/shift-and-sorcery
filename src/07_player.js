@@ -28,7 +28,8 @@ function playerUpdate(rdt) {
   else if (!mage) want = IN.shift || G.linger > 0;
   else {
     if (G.inc && !IN.shift) incCast();
-    want = !!G.inc || G.linger > 0 || (IN.shift && P.upper);   // still holding ⇧ between two pens: stay CAPITAL
+    want = !!G.inc || G.linger > 0 || (IN.shift && P.upper && IN.fresh);   // still holding ⇧ between two pens: stay CAPITAL (a cancelled pen lets her down)
+    if (P.tapQ && !IN.shift && !G.inc && P.upCd <= 0) { const q = G.time - P.tapQ < 0.4; P.tapQ = 0; if (q && incCan()) { if (!P.upper) goUpper(); if (incOpen()) incCast(); } }   // a tap let go during the cooldown is cast the moment it ends
   }
   if (want && !P.upper && P.upCd <= 0 && (P.meter >= upMin() || free) && (!mage || G.capsOn)) goUpper();
   else if (P.upper && !P.dash && (!want || (P.meter <= 0 && !free && !mage))) { goLower(P.meter <= 0 && !free && !mage); G.linger = 0; }
@@ -100,7 +101,7 @@ function shiftTry(pressed) {
 function shiftRelease() {
   if (!IN.shift) return; IN.shift = false; IN.fresh = false;
   if (G.state !== 'play' || !P.alive || G.capsOn) return;
-  if (G.char === 'c') { if (G.inc) incCast(); return; }
+  if (G.char === 'c') { if (G.inc) { if (G.inc.re && G.inc.t < 0.5) { incClose(false); standDown(); } else incCast(); } else if (G.time - IN.shAt < 0.25) P.tapQ = G.time; return; }   // the pen a held ⇧ re-opened after a click-cast goes down quietly
   if (!P.upper || IN.struck) return;   // already struck while holding (a click): letting go just lets go
   // only when there is someone to strike: ⇧ held just to pass a ward, turn a belt or see a wraith lets go quietly
   if (G.char === 'a') { if (strikeWorth() && aDash(true)) { G.linger = Math.max(G.linger, 0.2); if (G.shoutFx) G.shoutFx.life = Math.min(G.shoutFx.life, G.shoutFx.t + 0.1); } else standDown(); }

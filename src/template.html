@@ -125,9 +125,9 @@ body:not(.touch) .tc{display:none!important}body.touch .kb{display:none!importan
 #hMana.gain{animation:mgain .3s ease-out}@keyframes mgain{0%{transform:scaleY(3);filter:brightness(2)}100%{transform:none}}
 #hMana .tk{position:absolute;top:-3px;bottom:-3px;width:1px;background:rgba(255,255,255,.35)}
 #hSpell{position:absolute;left:50%;bottom:calc(20px + var(--sab));transform:translateX(-50%);display:none;white-space:nowrap;font-size:13px;font-weight:800;letter-spacing:.16em;text-shadow:0 0 6px #000,0 0 2px #000}
-#hSpell.on{display:flex;gap:16px;align-items:baseline}
+#hSpell.on{display:flex;gap:22px;align-items:baseline}#hSpell{background:rgba(6,5,9,.6);padding:5px 16px 7px;border-radius:8px}#hSpell .sp.sel{margin:0 6px}body.touch #hSpell{padding:4px 8px 4px 4px}body.touch #hSpell .sp.sel{margin:0}
 #hSpell .sp{opacity:.28;transition:opacity .1s,transform .12s;display:inline-flex;gap:5px;align-items:baseline}
-#hSpell .sp i{font-style:normal;font-size:11px;color:var(--dim);letter-spacing:0}
+#hSpell .sp i{font-style:normal;font-size:11px;color:var(--dim);letter-spacing:0}#hSpell .sp b.n{font-size:9px;color:var(--dim);letter-spacing:0;margin-right:1px;opacity:.8;align-self:flex-start}body.touch #hSpell .sp b.n{display:none}
 #hSpell .sp.ok{opacity:.7}#hSpell.open .sp.ok{opacity:.95}
 #hSpell .sp u{text-decoration:none;opacity:.3}
 #hSpell .sp.sel{opacity:1;transform:scale(1.18) translateY(-1px);text-shadow:0 0 10px currentColor}#hSpell .sp.sel::before{content:'';position:absolute;left:-2px;right:-2px;bottom:-5px;height:2px;background:currentColor;box-shadow:0 0 8px currentColor}#hSpell .sp{position:relative}

@@ -12,10 +12,10 @@ const ELEMDEF = {
 // The whole book, in the order the pen writes it. A spell is learnt in its chapter (ch, 0-based) and stays learnt.
 const BOOK = [
   { w: 'ZAP', fx: 'bolt', el: 'storm', cost: 15, ch: 0, tag: 'lightning, foe to foe' },
-  { w: 'FIRE', fx: 'inferno', el: 'fire', cost: 25, ch: 0, tag: 'a ring of fire around you' },
-  { w: 'ICE', fx: 'frost', el: 'ice', cost: 30, ch: 1, tag: 'freezes every foe in sight' },
-  { w: 'BOOM', fx: 'meteor', el: 'fire', cost: 24, ch: 3, tag: 'a falling star at the aim' },
-  { w: 'VOID', fx: 'vortex', el: 'arcane', cost: 34, ch: 7, tag: 'a black hole at the aim' }
+  { w: 'FIRE', fx: 'inferno', el: 'fire', cost: 22, ch: 0, tag: 'a ring of fire around you' },
+  { w: 'ICE', fx: 'frost', el: 'ice', cost: 26, ch: 1, tag: 'freezes every foe in sight' },
+  { w: 'BOOM', fx: 'meteor', el: 'fire', cost: 30, ch: 3, tag: 'a falling star at the aim', hc: '#ff5a3a' },
+  { w: 'VOID', fx: 'vortex', el: 'arcane', cost: 38, ch: 7, tag: 'a black hole at the aim' }
 ];
 const LETTER_T = 0.06, WORD_GAP = 0.2, CHARGE_MAX = 4.5, CHARGE_TS = 0.12, CHARGE_PS = 0.55, CHARGE_DRAIN = 5, SPELL_N = 4, AFTERCAST = 0.4;
 const bookNow = () => BOOK.filter(s => s.ch <= G.lvl);
@@ -28,7 +28,7 @@ function incCan() { return G.char === 'c' && G.state === 'play' && P.alive && !G
 function incOpen() {
   if (G.inc || !incCan()) return false;
   const s = selSpell(), dry = P.meter < s.cost;   // no mana for the picked word: she still goes CAPITAL (wards, wraiths), but nothing is written
-  G.inc = { t: 0, k: bookNow().indexOf(s), li: dry ? 0 : 1, lt: 0, done: null, poor: dry ? s : null, max: dry ? 99 : CHARGE_MAX, wt: -1, dry };   // the first letter is on the page at once
+  G.inc = { t: 0, k: bookNow().indexOf(s), li: dry ? 0 : 1, lt: 0, done: null, poor: dry ? s : null, max: dry ? 99 : CHARGE_MAX, wt: -1, dry, re: IN.shift && G.time - (G.castAt || -9) < 0.6 };   // the first letter is on the page at once
   SFX.inhale(); punch(-0.05); aberr(5); P.pop = 0.6;
   if (!dry) { SFX.type(1); chargeLetter(s, 1); } else { SFX.tick(); noMana(); }
   return true;
@@ -36,6 +36,7 @@ function incOpen() {
 function chargeLetter(s, n) { const D = ELEMDEF[s.el]; ring(P.x, P.y, 1.6 + n * 0.25, 0.12, [...D.col, 1], 0.22, { chars: [s.w[n - 1]] }); }
 function chargeTick(rdt) {   // real time: the pen writes the picked word a letter every LETTER_T; then it burns, armed, until she lets go
   const I = G.inc, s = selSpell(); I.t += rdt;
+  if (!I.used && (I.t > 1.5 || G.L.flare || [[0, 0], [1.2, 0], [-1.2, 0], [0, 1.2], [0, -1.2]].some(([ox, oy]) => [T.PLO, T.PUP, T.CONV].includes(tt(Math.floor(P.x + ox), Math.floor(P.y + oy)))) || G.enemies.some(e => e.kind === 'ghost' && !e.dead && e.vis))) I.used = true;   // ⇧ held for the chapter's own trick (or long): letting go without a target stays quiet
   const dry = P.meter < s.cost;
   if (dry !== I.dry) { I.dry = dry; I.poor = dry ? s : null; I.li = 0; I.lt = LETTER_T; I.done = null; if (dry) I.max = 99; else if (I.max > 90) I.max = I.t + CHARGE_MAX; }   // mana came in (or a dearer word was picked)
   if (I.dry || I.idle) return;
@@ -57,15 +58,21 @@ function spellPick(w, quiet) {
   if (!G.tutSel && !quiet) { G.tutSel = true; store.set('tutSel', true); }
   if (s.w === G.selW && selSpell() === s) { if (!quiet) P.pop = Math.max(P.pop, 0.2); return; }
   G.selW = s.w; G.selT = G.time; if (quiet) return;
-  const D = ELEMDEF[s.el]; SFX.ui(); buzz(8); P.pop = Math.max(P.pop, 0.45); ring(P.x, P.y, 1.5, 0.1, [...D.col, 1], 0.2, { chars: [s.w[0]] });
+  const D = ELEMDEF[s.el]; SFX.ui(); buzz(8); P.pop = Math.max(P.pop, 0.45); ring(P.x, P.y, 2.2, 0.1, [...D.col, 1], 0.35, { chars: [...s.w] });
   const I = G.inc; if (I) { I.k = book.indexOf(s); I.li = 0; I.lt = LETTER_T; I.done = null; I.dry = P.meter < s.cost; I.poor = I.dry ? s : null; if (I.dry) { SFX.tick(); noMana(); } else if (I.max > 90) I.max = I.t + CHARGE_MAX; }   // mid-hold: the pen rubs out and writes the new word
 }
-function spellStep(d) { const book = bookNow(); if (book.length < 2) return; const i = book.indexOf(selSpell()); spellPick(book[(i + d + book.length) % book.length].w); }
+function spellStep(d) {
+  const book = bookNow(); if (book.length < 2) return; let i = book.indexOf(selSpell());
+  for (let k = 0; k < book.length; k++) { i = (i + d + book.length) % book.length; if (!G.inc || P.meter >= book[i].cost || !book.some(o => P.meter >= o.cost)) break; }   // while the pen is up the wheel skips words she cannot pay for
+  spellPick(book[i].w);
+}
 // a word in the HUD list under a finger or the mouse (the list is drawn over the canvas, which takes every touch)
 function spellHit(x, y) {
   const el = $('hSpell'); if (G.char !== 'c' || G.state !== 'play' || !el.classList.contains('on') || +getComputedStyle(el).opacity < 0.1) return null;
-  const px = IN.touch ? 12 : 4; let best = null, bd = 1e9;
-  for (const sp of el.querySelectorAll('.sp')) { const r = sp.getBoundingClientRect(), py = IN.touch ? 7 : 4; if (x < r.left - px || x > r.right + px || y < r.top - py || y > r.bottom + py) continue; const d = Math.abs(y - (r.top + r.bottom) / 2) + Math.abs(x - (r.left + r.right) / 2) * 0.2; if (d < bd) { bd = d; best = sp.dataset.w; } }
+  if (!IN.touch && G.enemies.some(e => foeLive(e) && dist(e.x, e.y, IN.wx, IN.wy) < 1.2)) return null;   // a foe under the cursor: the click is a strike
+  if (!IN.touch) { const r = el.getBoundingClientRect(); if (x < r.left - 4 || x > r.right + 4 || y < r.top - 6 || y > r.bottom + 6) return null; let best = null, bd = 1e9; for (const sp of el.querySelectorAll('.sp')) { const q = sp.getBoundingClientRect(), d = x < q.left ? q.left - x : x > q.right ? x - q.right : 0; if (d < bd) { bd = d; best = sp.dataset.w; } } return best; }
+  const px = 12; let best = null, bd = 1e9;
+  for (const sp of el.querySelectorAll('.sp')) { const r = sp.getBoundingClientRect(), py = 7; if (x < r.left - px || x > r.right + px || y < r.top - py || y > r.bottom + py) continue; const d = Math.abs(y - (r.top + r.bottom) / 2) + Math.abs(x - (r.left + r.right) / 2) * 0.2; if (d < bd) { bd = d; best = sp.dataset.w; } }
   return best;
 }
 // what a let-go would cast right now: the last word finished, or (a tap) the first word she can pay for
@@ -81,9 +88,9 @@ function incCast() {
   const I = G.inc; if (!I) return false;
   if (I.dry && P.meter < bookMin()) { incClose(false); standDown(); return false; }   // a dry pen just goes down
   const S = chargeSpell();
-  if (!S) { incClose(false); standDown(); if (G.enemies.some(foeLive)) fizzle(selSpell().w + ' · no mana'); return false; }   // the picked word costs more than she has: says so, casts nothing
-  if (!spellTargets(S)) { const self = S.fx === 'inferno' || S.fx === 'frost'; incClose(false); standDown(); if (G.enemies.some(foeLive)) fizzle(self ? S.w + ' · too far' : 'no target'); return false; }   // nothing the spell would touch: the pen goes down for free, and says why
-  incClose(true); P.upCd = IN.shift ? 0.25 : I.t < 0.25 && !I.done ? 0.2 : 0.6; newStrike();
+  if (!S) { incClose(false); standDown(); if (!I.used && G.enemies.some(foeLive)) fizzle(selSpell().w + ' · no mana'); return false; }   // the picked word costs more than she has: says so, casts nothing
+  if (!spellTargets(S)) { const self = S.fx === 'inferno' || S.fx === 'frost'; incClose(false); standDown(); if (!I.used && G.enemies.some(foeLive)) fizzle(self ? S.w + ' · too far' : 'no target'); return false; }   // nothing the spell would touch: the pen goes down for free, and says why
+  const tap = I.t < 0.25 && !I.done; incClose(true); P.upCd = IN.shift ? 0.25 : tap ? 0.2 : 0.35; newStrike(); G.castAt = G.time;
   P.meter -= S.cost;
   const D = ELEMDEF[S.el], word = S.w, ang = Math.atan2(IN.wy - P.y, IN.wx - P.x), col = CH[G.char].col;
   G.casts++; G.lastWord = word; G.castT = 1.4; if (!G.tutCast) { G.tutCast = true; store.set('tutCast', true); } if (G.castN < 9) store.set('castN', ++G.castN);
@@ -95,7 +102,7 @@ function incCast() {
   speedLines(P.x, P.y, 14, D.col2, 3.2);
   SFX.cast(word.length); SFX.power(1); noise(P.x, P.y, 9);
   if (!G.grim[word]) { G.grim[word] = 1; store.set('grim', G.grim); G.score += 500; { const away = Math.cos(ang) > 0 ? -1 : 1, beside = lowW && Math.sin(ang) >= -0.5; popup(P.x + roomSide(away, beside ? 3.4 : 2.7, 1.5), beside ? P.y + 2.2 : P.y - 0.2, 'NEW +500', [1, 0.9, 0.5]); } }   // NEW +500 beside her, away from the aim where her kills and their scores are
-  SPELL_FX[S.fx]({ x: IN.wx, y: IN.wy, ang, n: SPELL_N, col, tap: I.t < 0.25 && !I.done });
+  SPELL_FX[S.fx]({ x: IN.wx, y: IN.wy, ang, n: tap ? 2 : SPELL_N, col, tap });
   return true;
 }
 
@@ -209,14 +216,14 @@ function spellPreview() {
   const I = G.inc; if (!I || !P.alive) return;
   const S = chargeSpell(); if (!S) return;
   const D = ELEMDEF[S.el], dk = [0, 0, 0], armed = !!I.done, fresh = armed && G.time - I.wt < 0.25;
-  const a = armed ? 0.62 + 0.3 * Math.sin(G.time * 12) : 0.4, col = armed ? D.col2 : D.col, n = SPELL_N;
+  const a = armed ? 0.62 + 0.3 * Math.sin(G.time * 12) : 0.4, col = armed ? D.col2 : D.col, n = armed ? SPELL_N : 2;   // until the word is written, a let-go casts the small one: the preview grows when it is armed
   const aimLine = (x, y) => glyphLine(0, P.x, P.y, x, y, D.col, a * 0.8, 0.4, 'dot', 0, 0.6);
   const mark = e => { const s = e.kind === 'boss' ? 4 : e.size; spr(2, e.x, e.y - s * 0.62, 0.9, 0.9, G.time * 4, sAct('*'), col, Math.min(1, a + 0.25), dk, 0.8, 1.4); };
   const grow = fresh ? 1 + (1 - (G.time - I.wt) / 0.25) * 0.25 : 1;
   if (S.fx === 'inferno') { dotRing(P.x, P.y, INFERNO_R(n) * grow, col, a, '^'); dotRing(P.x, P.y, 1.7, col, a * 0.6, '^'); for (const e of foesNear(P.x, P.y, INFERNO_R(n) + 0.5)) if (e.kind === 'boss' || los(P.x, P.y, e.x, e.y)) mark(e); }
   else if (S.fx === 'frost') { for (const e of G.enemies) if (!e.dead && !e.gone && !(e.kind === 'ghost' && !e.vis) && dist(e.x, e.y, P.x, P.y) <= FROST_R && (e.kind === 'boss' || los(P.x, P.y, e.x, e.y))) mark(e); dotRing(P.x, P.y, 2.2 * grow, col, a, '*'); }
   else if (S.fx === 'bolt') {
-    const ch = boltChain(IN.wx, IN.wy, 3); let px = P.x, py = P.y;
+    const ch = boltChain(IN.wx, IN.wy, armed ? 3 : 2); let px = P.x, py = P.y;
     if (!ch.length) aimLine(IN.wx, IN.wy);
     for (const e of ch) { glyphLine(0, px, py, e.x, e.y, D.col2, a, 0.45, 'dot', 0, 1); mark(e); px = e.x; py = e.y; }
   }
@@ -232,8 +239,9 @@ function chargeDraw() {
   if (S && I.idle) { text(2, S.w, P.x + side, y0, 0.9, 0, 'act', [0.6, 0.6, 0.65], 0.4, dk, 0.3); return; }   // out of breath: the word greys out
   if (S) {
     const D = ELEMDEF[S.el], cell = 0.34 * (1 + (1 - outBack(fresh)) * 0.6 + 0.03 * Math.sin(G.time * 14));
-    spr(2, P.x + side, y0, S.w.length * 1.6, 3, 0, SLOT.SOFT, dk, 0.6, dk, 0, 0);   // a dark plate, so the word reads over anything
-    figText(2, S.w, P.x + side, y0, cell, Math.sin(G.time * 3) * 0.03, (r, i) => mix3(D.col2, D.col, r * 0.6), 1, { jit: 0.02, t: G.time, glow: 1.2, depth: 2 });
+    const over = Math.abs(IN.wx - P.x - side) < S.w.length * 0.85 + 0.6 && Math.abs(IN.wy - y0) < 1.9, wa = over ? 0.35 : 1;   // over the aim it fades: the target stays visible
+    spr(2, P.x + side, y0, S.w.length * 1.6, 3, 0, SLOT.SOFT, dk, 0.6 * wa, dk, 0, 0);   // a dark plate, so the word reads over anything
+    figText(2, S.w, P.x + side, y0, cell, Math.sin(G.time * 3) * 0.03, (r, i) => mix3(D.col2, D.col, r * 0.6), wa, { jit: 0.02, t: G.time, glow: 1.2, depth: 2 });
   }
   const s = I.done ? null : selSpell();
   if (s) {
