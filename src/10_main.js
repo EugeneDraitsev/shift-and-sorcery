@@ -152,7 +152,10 @@ const escH = t => String(t).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;
 function tombHTML() { return 'slain by <b>' + escH(G.killer || 'a typo') + '</b>'; }
 function toDead() { document.body.classList.add('dead'); G.state = 'dead'; G.deadAt = G.time; G.msgT = 0; G.inc = null; padReset(); $('tomb').innerHTML = tombHTML(); show('dead'); }
 function openExit() {
-  const hh0 = R.H / 2 / (G.cam.zoom || 60); G.exitOpen = true; figBurst(G.cam.x, G.cam.y + (P.y < G.cam.y ? (IN.touch ? 0.15 : 1) : -1) * hh0 * 0.42, 'CLEAR', 0.34, [1, 1, 0.75], [1, 0.6, 0.1], 1.8, 3); SFX.clear(); G.slowT = Math.max(G.slowT, 1.1); flash(0.12, [1, 1, 0.8]); G.inv = 0.4;
+  const hh0 = R.H / 2 / (G.cam.zoom || 60); G.exitOpen = true; figBurst(G.cam.x, G.cam.y + (P.y < G.cam.y ? (IN.touch ? 0.15 : 1) : -1) * hh0 * 0.42, 'CLEAR', 0.34, [1, 1, 0.75], [1, 0.6, 0.1], 1.8, 3); { const C = G.fxs[G.fxs.length - 1], cw = 29 * 0.34 * 0.4, chh = 0.34 * 3.6 + 0.35, tp = (G.cam.zoom || 60) * innerHeight / Math.max(1, R.H), lo = G.cam.y - hh0 + chh + (IN.touch ? 90 : 70) / tp, hi = G.cam.y + hh0 - chh - (IN.touch ? 130 : 30) / tp;   // CLEAR steps away from the last kill's score, toward the free edge
+    const hit = f => f.k === 'pop' && Math.abs(f.x - C.x) < cw + f.hw && Math.abs(f.y - C.y) < chh + f.hh;
+    for (const f of G.fxs) if (hit(f)) C.y = C.y < P.y ? Math.max(lo, f.y - f.hh - chh - 0.05) : Math.min(hi, f.y + f.hh + chh + 0.05);
+    for (const f of G.fxs) if (hit(f)) f.y = C.y + (f.y < C.y ? -1 : 1) * (chh + f.hh + 0.05); } SFX.clear(); G.slowT = Math.max(G.slowT, 1.1); flash(0.12, [1, 1, 0.8]); G.inv = 0.4;
   punch(0.16); shake(0.5); aberr(8); ripple(P.x, P.y, 0.04); speedLines(P.x, P.y, 26, G.L.P.c.Acc, 5); later(1.0, () => banner('the way out is open', G.L.P.c.Acc.concat(1), 1.8));
   if (G.inc) incClose(false);
   if (P.upper) goLower(false);
@@ -162,7 +165,7 @@ function levelComplete() {
   // par: 10 s plus 2.4 s a foe; every second under par is worth 40, every second over costs 40. Combos are where the points are.
   const par = (10 + G.total * 2.4) * ({ a: 1, b: 1.35, c: 1.05 }[G.char] || 1) * ((G.L.parK || {})[G.char] || 1), tb = Math.round((par - G.lt) * 40), final = Math.max(0, G.score + tb);
   const ratio = final / Math.max(1, G.total * 300);
-  const gk = (G.L.gk || 1) * ({ a: 1, b: 0.95, c: 1 }[G.char] || 1), grade = ratio >= 2.6 * gk ? 'S' : ratio >= 1.8 * gk ? 'A' : ratio >= 1.2 * gk ? 'B' : ratio >= 0.7 * gk ? 'C' : 'D';   // gk: how many combos a chapter allows
+  const gk = (G.L.gk || 1) * ({ a: 1.03, b: 0.84, c: 1.35 }[G.char] || 1), grade = ratio >= 2.6 * gk ? 'S' : ratio >= 1.8 * gk ? 'A' : ratio >= 1.2 * gk ? 'B' : ratio >= 0.7 * gk ? 'C' : 'D';   // gk: how many combos a chapter allows
   $('rTitle').textContent = G.L.num + ' · ' + G.L.name.toLowerCase();
   G.resCount = { to: final, t: 0, txt: ` pts  ·  ${G.lt.toFixed(1)} s  ·  ×${G.maxCombo} combo` }; $('rStats').textContent = '0' + G.resCount.txt;   // the score counts up under the grade
   $('rGrade').textContent = grade; $('rGrade').style.color = { S: '#ffcf5a', A: '#7fe07a', B: '#5fd7ff', C: '#c08cff', D: '#ff4a5a' }[grade];
@@ -211,7 +214,7 @@ function playerLit() {
 
 // --- update
 function gameUpdate(rdt) {
-  if (G.hitstop > 0) { G.hitstop -= rdt; return; }
+  if (G.hitstop > 0) { G.hitstop -= rdt; P.upCd -= rdt; return; }   // the ⇧ cooldown keeps running through a freeze: a re-press is never eaten by a kill
   G.lt += G.inc && !G.inc.dry && !G.inc.idle ? rdt * 0.15 : rdt;   // the clock follows the world: the Conjurer's held pen barely counts
   let ts = 1, ps = 1;
   if (P.alive && P.upper && G.char === 'a' && !G.capsOn) { ts = 0.3; ps = 0.92; }   // CAPS LOCK's forced capitals get no slow-motion

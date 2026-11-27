@@ -77,10 +77,10 @@ function incCast() {
   ring(P.x, P.y, 2.8, 0.3, [...D.col, 1], 0.35, { chars: [word[0], '·', '*', '·'] });
   if (!['inferno', 'frost'].includes(S.fx)) beam(P.x, P.y, IN.wx, IN.wy, 0.5, [...D.col2, 1], [...D.col, 1], 0.25, 1, 'dot');
   const camTop = G.cam.y - R.H / 2 / (G.cam.zoom || 60), tpp = (G.cam.zoom || 60) * innerHeight / Math.max(1, R.H), lowW = P.y - 5 < camTop + (IN.touch ? (innerHeight > innerWidth ? 150 : 90) : 70) / tpp;
-  figBurst(lowW && Math.sin(ang) >= -0.5 ? P.x + (IN.wx < P.x ? 3.6 : -3.6) : P.x - Math.cos(ang) * 1.2, Math.sin(ang) < -0.5 ? P.y + 3.4 : lowW ? P.y : P.y - 3.2, word, 0.22 + 0.025 * S.cost / 5, [1, 1, 0.85], D.col, S.cost < 20 ? 0.6 : 1.2, 4);
+  figBurst(lowW && Math.sin(ang) >= -0.5 ? P.x + roomSide(IN.wx < P.x ? 1 : -1, 3.6, word.length * (0.22 + 0.025 * S.cost / 5) * 3.2) : P.x - Math.cos(ang) * 1.2, Math.sin(ang) < -0.5 ? P.y + 3.4 : lowW ? P.y : P.y - 3.2, word, 0.22 + 0.025 * S.cost / 5, [1, 1, 0.85], D.col, S.cost < 20 ? 0.6 : 1.2, 4);
   speedLines(P.x, P.y, 14, D.col2, 3.2);
   SFX.cast(word.length); SFX.power(1); noise(P.x, P.y, 9);
-  if (!G.grim[word]) { G.grim[word] = 1; store.set('grim', G.grim); G.score += 500; popup(P.x, P.y - 2.2, 'NEW +500', [1, 0.9, 0.5]); }
+  if (!G.grim[word]) { G.grim[word] = 1; store.set('grim', G.grim); G.score += 500; later(0.3, () => { if (P.alive) popup(P.x, Math.sin(ang) < -0.5 ? P.y - 2.4 : P.y + 2.4, 'NEW +500', [1, 0.9, 0.5]); }); }
   SPELL_FX[S.fx]({ x: IN.wx, y: IN.wy, ang, n: SPELL_N, col, tap: I.t < 0.25 && !I.done });
   return true;
 }
@@ -106,7 +106,7 @@ function freeSpot(x, y) {
 function boltChain(x, y, hops) {
   const out = [], seen = new Set(); let sx = P.x, sy = P.y;
   for (let k = 0; k < hops; k++) {
-    let best = null, bd = k === 0 ? 4.5 : 6; const ox = k === 0 ? x : sx, oy = k === 0 ? y : sy, aa = Math.atan2(y - P.y, x - P.x), far = dist(x, y, P.x, P.y) > 1.5;
+    let best = null, bd = k === 0 ? 4.5 : 4.2; const ox = k === 0 ? x : sx, oy = k === 0 ? y : sy, aa = Math.atan2(y - P.y, x - P.x), far = dist(x, y, P.x, P.y) > 1.5;
     for (const e of G.enemies) { if (e.dead || e.gone || seen.has(e) || (e.kind === 'ghost' && !e.vis)) continue; if (k === 0 && ((far && e.kind !== 'boss' && Math.abs(angN(Math.atan2(e.y - P.y, e.x - P.x) - aa)) > 1.05) || (e.kind !== 'boss' && dist(e.x, e.y, P.x, P.y) > 7.5))) continue; const d = dist(e.x, e.y, ox, oy); if (d < bd && (e.kind === 'boss' || los(sx, sy, e.x, e.y))) { bd = d; best = e; } }
     if (!best) break; seen.add(best); out.push(best); sx = best.x; sy = best.y;
   }
@@ -123,7 +123,7 @@ const SPELL_FX = {
       beam(sx, sy, e.x, e.y, 1, [1, 1, 1, 1], [...D.col2, 1], 0.32, 1, 'zap');
       dyn(e.x, e.y, 10, D.col, 3.2, 0.3); flash(0.05, [0.8, 0.85, 1]); shake(c.tap ? 0.06 : 0.1); aberr(c.tap ? 2.5 : 4); SFX.rune('storm');
       sx = e.x; sy = e.y; hitEnemy(e, e.kind === 'boss' ? 4 : e.kind === 'heavy' ? 1 : 3, 'zap', 0, 0, { power: 5 });
-      if (k === 0) burst(sx, sy - 2, 'KRA-KRZZT', 1, [...D.col2, 1], WHT);
+      if (k === 0) burst(sx, e.kind === 'boss' ? sy + e.h / 2 + 1.3 : sy - 2, 'KRA-KRZZT', 1, [...D.col2, 1], WHT);   // never on the CAPS LORD's crown: that plate is the fight's state
     }));
   },
   meteor(c) {
@@ -209,9 +209,11 @@ function spellPreview() {
   else if (S.fx === 'meteor') { const sp = freeSpot(IN.wx, IN.wy) || [IN.wx, IN.wy]; aimLine(sp[0], sp[1]); dotRing(sp[0], sp[1], METEOR_R(n) * grow, col, a, '!'); for (const e of foesNear(sp[0], sp[1], METEOR_R(n))) mark(e); }
   else if (S.fx === 'vortex') { const sp = freeSpot(IN.wx, IN.wy) || [IN.wx, IN.wy]; aimLine(sp[0], sp[1]); dotRing(sp[0], sp[1], VORTEX_R(n) * grow, col, a, '@'); dotRing(sp[0], sp[1], 10, D.col, a * 0.3, '·', 1.6); }
 }
+// a word beside her goes to the side the aim is not on, unless the screen edge is there
+function roomSide(pref, d, hw) { const zz = G.cam.zoom || 60, L = G.cam.x - R.W / 2 / zz + 0.4, Rr = G.cam.x + R.W / 2 / zz - 0.4; if (P.x + pref * d - hw < L || P.x + pref * d + hw > Rr) { const o = -pref; if (P.x + o * d - hw >= L && P.x + o * d + hw <= Rr) return o * d; return clamp(P.x + pref * d, L + hw, Rr - hw) - P.x; } return pref * d; }
 // the pen over her head: the armed word big and burning, the next one being written beside it, ghost-letters still to come
 function chargeDraw() {
-  const I = G.inc, book = bookNow(), dk = [0, 0, 0], S = I.done, camTop = G.cam.y - R.H / 2 / (G.cam.zoom || 60), tpp = (G.cam.zoom || 60) * innerHeight / Math.max(1, R.H), hudT = (IN.touch ? (innerHeight > innerWidth ? 150 : 90) : 70) / tpp, low = P.y - 6 < camTop + hudT, y0 = low ? P.y + 3.4 : P.y - 3.8, aa = Math.atan2(IN.wy - P.y, IN.wx - P.x), side = low && Math.sin(aa) > 0.5 ? -Math.sign(Math.cos(aa) || 1) * 3 : 0;
+  const I = G.inc, book = bookNow(), dk = [0, 0, 0], S = I.done, camTop = G.cam.y - R.H / 2 / (G.cam.zoom || 60), tpp = (G.cam.zoom || 60) * innerHeight / Math.max(1, R.H), hudT = (IN.touch ? (innerHeight > innerWidth ? 150 : 90) : 70) / tpp, low = P.y - 6 < camTop + hudT, y0 = low ? P.y + 3.4 : P.y - 3.8, aa = Math.atan2(IN.wy - P.y, IN.wx - P.x), side = low && Math.sin(aa) > 0.5 ? roomSide(-Math.sign(Math.cos(aa) || 1), 3, 2.6) : 0;
   const fresh = S ? clamp((G.time - I.wt) / 0.3, 0, 1) : 1;
   if (S && I.idle) { text(2, S.w, P.x + side, y0, 0.9, 0, 'act', [0.6, 0.6, 0.65], 0.4, dk, 0.3); return; }   // out of breath: the word greys out
   if (S) {
@@ -227,7 +229,7 @@ function chargeDraw() {
       if (on) gspr(2, sAct(txt[i]), x, yy + Math.sin(G.time * 20 + i) * 0.04, 1.5, 0, D.col2, 1, dk, 1, 1.4);
       else gspr(2, sAct(txt[i]), x, yy, 1.3, 0, poor ? [0.6, 0.32, 0.32] : [0.6, 0.6, 0.7], poor ? 0.65 : 0.55, dk, 0.6, 0);
     }
-    if (poor) text(2, 'no mana', P.x, yy + 0.7, 0.42, 0, 'act', [1, 0.4, 0.4], 0.8, dk, 0.6);
+    if (poor) text(2, 'no mana', P.x + side, yy + 0.7, 0.42, 0, 'act', [1, 0.4, 0.4], 0.8, dk, 0.6);
     if (!poor && I.li < txt.length) { const x = x0 + I.li * 0.84; gspr(2, sAct('_'), x, yy + 0.1, 0.9, 0, [1, 1, 1], 0.5 + 0.5 * Math.sin(G.time * 30), dk, 0.6, 1); }
   }
 }

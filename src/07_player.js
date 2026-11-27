@@ -130,7 +130,7 @@ function shoveNova() {
 // near the top edge (under the HUD strip) the shout goes below the hero
 function shoutLow() { const tpp = (G.cam.zoom || 60) * innerHeight / Math.max(1, R.H), camTop = G.cam.y - R.H / 2 / (G.cam.zoom || 60), hudT = (IN.touch ? (innerHeight > innerWidth ? 150 : 90) : 70) / tpp; return P.y - 3.7 < camTop + hudT; }
 function goLower(out) {
-  P.upper = false; P.upCd = out ? 0.9 : 0.2; P.pop = 0.6; startWave(P.x, P.y, 0); if (P.quiet) P.quiet = 0; else SFX.shiftOff(); punch(0.04);
+  P.upper = false; P.upCd = out ? 0.9 : G.char === 'c' && !G.capsOn ? Math.max(P.upCd, 0) : 0.2; P.pop = 0.6; startWave(P.x, P.y, 0); if (P.quiet) P.quiet = 0; else SFX.shiftOff(); punch(0.04);
   if (G.char === 'c' && P.mouth > 0) cSpit();   // the CAPS LORD's fight only: spit back what the maw swallowed
   if (P.dash) { const D = P.dash; P.dash = null; throughBoss(D.dx, D.dy); P.inv = Math.max(P.inv, 0.3); }
   if (out) burst(P.x, P.y - 1.1, 'OUT OF CAPS!', 0.55, WHT, WHT, { tc: [0.1, 0.1, 0.1] });
@@ -202,7 +202,7 @@ function reflect(b, a) {
 }
 function aDash(release) {
   if ((P.cd > 0 && !release) || P.dash || P.meter < 12) { if (P.meter < 12 && !P.dash) noMana(); return false; }
-  P.meter -= 12; P.cd = 0.12; IN.struck = !release; newStrike();
+  P.meter -= 12; P.cd = 0.12; IN.struck = !release; newStrike('blink');
   const a = Math.atan2(IN.wy - P.y, IN.wx - P.x), L = clamp(Math.hypot(IN.wx - P.x, IN.wy - P.y) + 0.8, 2.5, 7); P.ang = a;
   P.dash = { t: 0, dur: 0.11, dx: Math.cos(a), dy: Math.sin(a), L, done: 0, hit: new Set() };
   P.inv = Math.max(P.inv, 0.25); SFX.dash(); shake(0.15); kickCam(a, 0.35); punch(0.04); speedLines(P.x, P.y, 10, CH.a.col, 2.5, a + PI, 0.5);

@@ -6,7 +6,7 @@ const LEVELS = [
     narr: 'Once upon a lowercase time, the Symbol Horde marched out of the CAPS LORD\'s tower and took the hamlet. Tonight one small letter has had enough.',
     teach: 'burst through a door: it knocks goblins flat',
     music: M_(112, 50, 'dor', [0, 3, 0, 4], 'x.......x.......', '....x.......x...', '..x...x...x...x.', 'x...x...x...x.x.', '0.2.1.2.0.2.1.3.', { lp: 2000, pad: 0.03 }) },
-  { name: 'THE CRYSTAL SPIRE', num: 'II', mech: 'CRYSTAL', style: 1, void: 1, amb: [0.2, 0.22, 0.32], runes: true,
+  { name: 'THE CRYSTAL SPIRE', num: 'II', mech: 'CRYSTAL', style: 1, void: 1, parK: { b: 1.3 }, amb: [0.2, 0.22, 0.32], runes: true,
     pal: { paper: '#06070e', ink: '#020206', fa: '#c4ceee', fb: '#6a7aaa', wall: '#111a32', wallInk: '#86b2ff', acc: '#7ff0ff', acc2: '#7a6ab8', sh: '#ffd35a', va: '#4a5aa0', vb: '#f0f4ff', lamp: '#9ad8ff', door: '#6a7ab8' },
     narr: 'The Crystal Spire hums with stolen starlight. Skeleton archers line its glass halls, and somewhere up there the old runes still answer to CAPITALS.',
     teach: 'crystal shatters · archers draw a red line, then loose',

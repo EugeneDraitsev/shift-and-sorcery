@@ -85,8 +85,8 @@ const YEL = [1, 0.82, 0.3, 1], WHT = [1, 1, 1, 1], RED4 = [1, 0.25, 0.3, 1], CYN
 // text never sits on the hero and never on other text: boxes, not points
 const heroR = () => P.upper && G.char === 'b' ? 1.7 : 0.9;
 function offHero(x, y, hw, hh) { if (!P.alive) return y; const r = heroR(); if (Math.abs(x - P.x) < hw + r && Math.abs(y - P.y) < hh + r) y = P.y - r - hh - 0.25; return y; }
-function unstack(x, y, hw = 1.1) {
-  const clash = yy => G.fxs.some(f => (f.k === 'burst' || f.k === 'pop') && f.t < 0.5 && Math.abs(f.x - x) < (f.hw || 1.1) + hw && Math.abs(f.y - yy) < 0.7);
+function unstack(x, y, hw = 1.1, self = null) {
+  const clash = yy => G.fxs.some(f => f !== self && (((f.k === 'burst' || f.k === 'pop') && f.t < 0.5 && Math.abs(f.x - x) < (f.hw || 1.1) + hw && Math.abs(f.y - yy) < 0.7) || (f.k === 'fig' && f.t < f.life - 0.15 && Math.abs(f.x - x) < ([...f.txt].length * 6 - 1) * f.cell * 0.4 + hw && Math.abs(f.y - yy) < f.cell * 3.6 + 0.35)));   // big words count too
   for (let k = 0; k < 4 && clash(y); k++) y -= 0.8;
   const tpp = (G.cam.zoom || 60) * innerHeight / Math.max(1, R.H), camTop = G.cam.y - R.H / 2 / (G.cam.zoom || 60);
   const top = IN.touch ? camTop + (innerHeight > innerWidth ? 150 : 90) / tpp : G.msgT > 0 ? camTop + 110 / tpp : -1e9;
@@ -184,7 +184,7 @@ function fxDraw1(f, ink) {
     } else if (f.k === 'aft') {
       spr(1, f.x, f.y, f.size, f.size, f.rot, f.slot, f.col, (1 - k) * 0.5, ink, (1 - k) * 0.3, 0.6);
     } else if (f.k === 'pop') {
-      const big = Math.min(1.6, 1 + 0.15 * ((f.n || 1) - 1)), fl = f.mt !== undefined && G.time - f.mt < 0.08; text(2, f.txt, f.x, f.y - k * 1.2, Math.max(0.55, minText(12)) * big, 0, 'act', fl ? [1, 1, 1] : f.col, 1 - k * k, [0, 0, 0], 1 - k * k, { pop: f.n > 1 ? f.t * 2.5 : f.t, glow: fl ? 1.2 : 0.4 });
+      const big = Math.min(1.6, 1 + 0.15 * ((f.n || 1) - 1)), fl = f.mt !== undefined && G.time - f.mt < 0.12, flc = G.flash > 0.25 ? [1, 0.25, 0.1] : [1, 1, 1]; text(2, f.txt, f.x, f.y - k * 1.2, Math.max(0.55, minText(12)) * big, 0, 'act', fl ? flc : f.col, 1 - k * k, [0, 0, 0], 1 - k * k, { pop: f.n > 1 ? f.t * 2.5 : f.t, glow: fl ? 1.2 : 0.4 });
     } else if (f.k === 'bub') {
       const s = f.t < 0.12 ? outBack(f.t / 0.12) : k > 0.8 ? (1 - (k - 0.8) / 0.2) : 1, by = f.y - 1.05 - Math.abs(Math.sin(f.t * 10)) * 0.12;
       gspr(2, sAct(f.txt[0]), f.x, by, 1.25 * s, 0, f.col, 1, [0, 0, 0], 1, 1);
