@@ -264,7 +264,7 @@ function corpseUpdate(e, dt) {
   if (e.pool && e.deadT < 1.6 && lim('pool' + e.id, 100)) stamp(e.x, e.y, 0.22 + e.deadT * 0.3, blood(), 0.22);
 }
 function addKill(e, cause) {
-  G.kills++; G.combo = G.comboT > 0 ? G.combo + 1 : (G.comboFloor || 0) + 1; G.comboFloor = 0; G.comboT = 2.8; G.maxCombo = Math.max(G.maxCombo, G.combo);
+  G.kills++; if (G.comboT <= 0) G.chainBase = G.comboFloor || 0; G.combo = G.comboT > 0 ? G.combo + 1 : (G.comboFloor || 0) + 1; G.comboFloor = 0; G.comboT = 2.8; G.maxCombo = Math.max(G.maxCombo, G.combo);
   if (cause === 'shred') { P.meter = 100; burst(P.x, P.y - 1.6, 'MANA FULL', 0.85, [1, 0.6, 0.2, 1], WHT, { life: 1.1 }); }   // feed the grinder, it feeds you
   const bonus = { door: 200, shred: 250, squish: 250, pit: 250, explode: 150, reflect: 300, crush: 100, dash: 100, chomp: 150, spit: 100, teamkill: 300, pound: 100, fire: 120, shatter: 200, zap: 120, arcane: 100, stone: 250 }[cause] || 0;
   const pts = Math.round((EDEF[e.kind].score + bonus) * (1 + (G.combo - 1) * 0.5));
@@ -300,7 +300,7 @@ function killEnemy(e, cause, dx = 0, dy = 0, power = 6) {
   if (!G.L.boss && !G.enemies.some(o => !o.dead && o !== e && o.kind !== 'boss')) { G.slowT = Math.max(G.slowT, 0.9); hitstop(0.12); punch(0.14); flash(0.12, [1, 1, 1]); }   // the last one: freeze-frame and slow-mo
   const special = ['door', 'shred', 'squish', 'pit', 'reflect', 'explode', 'teamkill', 'pound'].includes(cause);
   if (WORDS[cause] && cause !== 'pit' && cause !== 'pound' && cause !== 'explode' && !(G.combo >= 5 && G.combo % 5 === 0) && !(IN.touch && G.fxs.filter(f => f.k === 'burst' && f.t < 0.5).length >= 2) && (chance(0.55) || G.combo >= 3 || special)) burst(e.x, e.y - 0.3, pick(WORDS[cause]), 0.75 + Math.min(0.45, G.combo * 0.05), pick([YEL, RED4, CYN, MAG]), WHT);
-  if (G.combo >= 5 && G.combo % 5 === 0 && !G.exitOpen && (G.L.boss || G.enemies.some(o => !o.dead && o !== e && o.kind !== 'boss'))) { G.inv = 0.38; hitstop(0.1); shake(0.45); punch(0.12); speedLines(P.x, P.y, 30, YEL, 5); banner(G.combo + 'x ' + pick(['RAMPAGE!', 'TYPHOON!', 'ALL CAPS!', 'UNSTOPPABLE!', 'MASSACRE!']), YEL, 1.2); }
+  if (G.combo >= 5 && G.combo % 5 === 0 && G.combo - (G.chainBase || 0) >= 2 && !G.exitOpen && (G.L.boss || G.enemies.some(o => !o.dead && o !== e && o.kind !== 'boss'))) { G.inv = 0.38; hitstop(0.1); shake(0.45); punch(0.12); speedLines(P.x, P.y, 30, YEL, 5); banner(G.combo + 'x ' + pick(['RAMPAGE!', 'TYPHOON!', 'ALL CAPS!', 'UNSTOPPABLE!', 'MASSACRE!']), YEL, 1.2); }
 }
 function hitEnemy(e, dmg, cause, dx, dy, o = {}) {
   if (e.dead) return false;
@@ -491,6 +491,7 @@ function bossDie(b) {
 function bossWordY(b, up) { const zz = G.cam.zoom || 60, tpp = zz * innerHeight / Math.max(1, R.H), camTop = G.cam.y - R.H / 2 / zz; return up - 1 < camTop + (IN.touch ? 90 : 120) / tpp || (P.alive && P.y < b.y - b.h / 2) ? b.y + b.h / 2 + 2.2 : up; }
 function bossUpdate(b, dt) {
   b.t += dt; b.flash = Math.max(0, b.flash - dt * 4);
+  if (b.reshove && b.state === 'fight') { if (P.inv <= 0) b.reshove = 0; else if (P.inv < 0.12 && bossBody(b, P.x, P.y, P.r * 0.5 + 0.15)) { b.reshove = 0; const ax = P.x - b.x, ay = (P.y - b.y) || 0.01, l = Math.max(Math.abs(ax) / (b.w / 2 + P.r + 0.6), Math.abs(ay) / Math.max(b.h / 2 + P.r + 0.6, 3.7)) || 1, nx = b.x + ax / l, ny = b.y + ay / l; if (!solid(nx, ny)) { P.x = nx; P.y = ny; } P.vx = P.vy = 0; P.inv = Math.max(P.inv, 0.5); shake(0.2); b.flash = 0.2; } }   // MOVE!'s grace: still in him as it runs out? one more shove
   if (b.state === 'intro') {
     b.z = Math.max(0, 9 - b.t * 9);
     if (b.z <= 0 && !b.landed) { b.landed = true; shake(0.85); SFX.pound(); ring(b.x, b.y, 6, 0.5, RED4, 0.6); figBurst(b.x, IN.touch ? b.y + 3.4 : bossWordY(b, b.y - 3.6), 'CAPS LORD', IN.touch && innerHeight > innerWidth ? 0.16 : 0.22, [1, 0.9, 0.5], [1, 0.2, 0.2], 1.6); hitstop(0.08); debris(b.x, b.y, ['A', 'B', 'C', 'Q', 'W', 'E'], 10, G.L.P.c.Ink, 8); }
@@ -498,7 +499,7 @@ function bossUpdate(b, dt) {
       const ax = P.x - b.x, ay = (P.y - b.y) || 0.01, l = Math.max(Math.abs(ax) / (b.w / 2 + P.r + 0.4), Math.abs(ay) / Math.max(b.h / 2 + P.r + 0.4, 3.6)) || 1, nx = b.x + ax / l, ny = b.y + ay / l;
       if (!solid(nx, ny)) { P.x = nx; P.y = ny; } P.vx = P.vy = 0; P.inv = Math.max(P.inv, 0.5); b.shoveT = G.time;
     }
-    if (b.t > 2.4) { b.state = 'fight'; b.t = 0; if (bossBody(b, P.x, P.y, P.r + 0.5) || G.time - (b.shoveT || -9) < 0.25) { const ax = P.x - b.x, ay = (P.y - b.y) || 0.01, l = Math.max(Math.abs(ax) / (b.w / 2 + P.r + 0.6), Math.abs(ay) / Math.max(b.h / 2 + P.r + 0.6, 3.7)) || 1, nx = b.x + ax / l, ny = b.y + ay / l; if (!solid(nx, ny)) { P.x = nx; P.y = ny; } P.vx = P.vy = 0; P.inv = Math.max(P.inv, 0.9); b.flash = 0.3; { const dx = P.x - b.x, dy = P.y - b.y, dl = Math.hypot(dx, dy) || 1; burst(P.x + dx / dl * 1.7, P.y + dy / dl * 1.7, 'MOVE!', 1.3, WHT, RED4, { tc: WHT, now: true }); } } }   // from now on his touch kills: say so
+    if (b.t > 2.4) { b.state = 'fight'; b.t = 0; if (bossBody(b, P.x, P.y, P.r + 0.5) || G.time - (b.shoveT || -9) < 0.25) { const ax = P.x - b.x, ay = (P.y - b.y) || 0.01, l = Math.max(Math.abs(ax) / (b.w / 2 + P.r + 0.6), Math.abs(ay) / Math.max(b.h / 2 + P.r + 0.6, 3.7)) || 1, nx = b.x + ax / l, ny = b.y + ay / l; if (!solid(nx, ny)) { P.x = nx; P.y = ny; } P.vx = P.vy = 0; P.inv = Math.max(P.inv, 0.9); b.reshove = 1; b.flash = 0.3; { const dx = P.x - b.x, dy = P.y - b.y, dl = Math.hypot(dx, dy) || 1; burst(P.x + dx / dl * 1.7, P.y + dy / dl * 1.7, 'MOVE!', 1.3, WHT, RED4, { tc: WHT, now: true }); } } }   // from now on his touch kills: say so
     return;
   }
   if (b.state === 'dying') {
