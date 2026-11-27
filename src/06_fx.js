@@ -53,7 +53,7 @@ function partsDraw() {
 function gore(x, y, dx, dy, n, col, power = 1) {
   for (let i = 0; i < n; i++) {
     const s = rnd(2.2, 9.5) * power, a = Math.atan2(dy, dx) + rnd(-0.9, 0.9) * (dx || dy ? 1 : 3.5);
-    const sl = i % 3 === 0 ? HER.SPLAT : i % 3 === 1 ? HER.SHARD : sAct(pick(['✦', ',', "'", '.']));
+    const sl = sAct(pick(['•', '.', ',', '°', '*', "'"]));
     part({ x, y, z: rnd(0.2, 0.75), vx: Math.cos(a) * s, vy: Math.sin(a) * s, vz: rnd(1.2, 5.2), sz: rnd(0.32, 0.62), slot: sl, c: col, life: 3, k: 'blood', vr: rnd(-11, 11), ol: 1 });
   }
   splat(x, y, dx, dy, 3 + (n >> 2), col, power);
@@ -61,22 +61,21 @@ function gore(x, y, dx, dy, n, col, power = 1) {
 function debris(x, y, chars, n, col, sp = 6, o = {}) {
   for (let i = 0; i < n; i++) {
     const a = rnd(0, TAU), s = rnd(1, sp);
-    const sl = (i % 2 === 0 && !o.exact) ? HER.SHARD : sAct(pick(chars));
-    part(Object.assign({ x, y, z: rnd(0.2, 0.9), vx: Math.cos(a) * s + (o.vx || 0), vy: Math.sin(a) * s + (o.vy || 0), vz: rnd(1.5, 6), sz: rnd(0.3, 0.56), slot: sl, c: col, life: rnd(1.5, 3.5), k: 'deb', vr: rnd(-14, 14), ol: o.ol === undefined ? 0.85 : o.ol, glow: o.glow || 0 }, o.extra || {}));
+    part(Object.assign({ x, y, z: rnd(0.2, 0.9), vx: Math.cos(a) * s + (o.vx || 0), vy: Math.sin(a) * s + (o.vy || 0), vz: rnd(1.5, 6), sz: rnd(0.3, 0.56), slot: sAct(pick(chars)), c: col, life: rnd(1.5, 3.5), k: 'deb', vr: rnd(-14, 14), ol: o.ol === undefined ? 0.85 : o.ol, glow: o.glow || 0 }, o.extra || {}));
   }
 }
 function sparks(x, y, n, col = [0.94, 0.76, 0.36], sp = 9.5) {
   for (let i = 0; i < n; i++) {
     const a = rnd(0, TAU), s = rnd(2.2, sp);
-    const sl = i < 2 ? HER.SUNBURST : i % 3 === 0 ? sAct('✦') : sMono(pick(['+', '*', '·', "'"]));
-    part({ x, y, vx: Math.cos(a) * s, vy: Math.sin(a) * s, sz: i < 2 ? rnd(0.45, 0.7) : rnd(0.22, 0.42), slot: sl, c: col, life: rnd(0.16, 0.42), k: 'spark', drag: 5.5, glow: 1.1, ol: 0.7, vr: rnd(-8, 8) });
+    const sl = i % 3 === 0 ? sAct('✦') : sMono(pick(['+', '*', '·', "'"]));
+    part({ x, y, vx: Math.cos(a) * s, vy: Math.sin(a) * s, sz: i < 2 ? rnd(0.45, 0.68) : rnd(0.24, 0.44), slot: sl, c: col, life: rnd(0.16, 0.42), k: 'spark', drag: 5.5, glow: 1.1, ol: 0.7, vr: rnd(-8, 8) });
   }
 }
 function smokeAt(x, y, n, col = [0.24, 0.27, 0.23]) {
-  for (let i = 0; i < n; i++) part({ x: x + rnd(-0.6, 0.6), y: y + rnd(-0.6, 0.6), vx: rnd(-1.2, 1.2), vy: rnd(-1.2, 1.2), sz: rnd(0.55, 1.15), slot: i & 1 ? HER.SPLAT : sMono(pick(['░', '▒', '~'])), c: col, life: rnd(0.8, 1.6), k: 'smoke', drag: 1.5, vr: rnd(-1.5, 1.5) });
+  for (let i = 0; i < n; i++) part({ x: x + rnd(-0.6, 0.6), y: y + rnd(-0.6, 0.6), vx: rnd(-1.2, 1.2), vy: rnd(-1.2, 1.2), sz: rnd(0.55, 1.15), slot: sMono(pick(['░', '▒', '~', '°'])), c: col, life: rnd(0.8, 1.6), k: 'smoke', drag: 1.5, vr: rnd(-1.5, 1.5) });
 }
 function flames(x, y, n, spread = 0.5, col1 = [0.96, 0.78, 0.34], col2 = [0.86, 0.28, 0.14]) {
-  for (let i = 0; i < n; i++) part({ x: x + rnd(-spread, spread), y: y + rnd(-spread, spread), vx: rnd(-0.6, 0.6), vy: rnd(-2.0, -0.5), sz: rnd(0.45, 0.85), slot: i % 3 ? HER.FLAME : HER.SUNBURST, c: mix3(col1, col2, Math.random()), life: rnd(0.35, 0.8), k: 'fire', drag: 1, glow: 1.0, ol: 0.85, rot: rnd(-0.25, 0.25) });
+  for (let i = 0; i < n; i++) part({ x: x + rnd(-spread, spread), y: y + rnd(-spread, spread), vx: rnd(-0.6, 0.6), vy: rnd(-2.0, -0.5), sz: rnd(0.45, 0.82), slot: sAct(pick(['^', '*', '&', '✦', '~'])), c: mix3(col1, col2, Math.random()), life: rnd(0.35, 0.8), k: 'fire', drag: 1, glow: 1.0, ol: 0.85, rot: rnd(-0.25, 0.25) });
 }
 function dust(x, y, n = 3) { for (let i = 0; i < n; i++) part({ x: x + rnd(-0.2, 0.2), y: y + rnd(-0.2, 0.2), vx: rnd(-1, 1), vy: rnd(-1, 1), sz: rnd(0.24, 0.42), slot: sMono(pick(['.', ',', "'", '░'])), c: mix3(G.L.P.c.FB, [0.55, 0.58, 0.48], 0.45), life: rnd(0.3, 0.6), k: 'smoke', drag: 4 }); }
 
@@ -92,7 +91,7 @@ function burst(x, y, txt, size = 1, c1 = YEL, c2 = WHT, o = {}) {
   G.fxs.push({ k: 'burst', x: x + rnd(-0.25, 0.25), y: y + rnd(-0.25, 0.25), t: 0, life: o.life || 0.85, txt, size, rot: rnd(-0.1, 0.1), c1: tc, c2, seed: Math.random(), dy: o.dy === undefined ? 0.75 : o.dy, deco: o.star !== false });
 }
 function figBurst(x, y, txt, cell = 0.26, cA = YEL, cB = RED4, life = 1.1, depth = 2) { G.fxs.push({ k: 'fig', x, y, txt, cell, cA, cB, t: 0, life, depth }); }
-function ring(x, y, r1, th, col, life = 0.4, o = {}) { G.fxs.push({ k: 'ring', x, y, t: 0, life, r1, th, col, chars: o.chars || ['✦', '·', '*', '·'], low: o.low }); }
+function ring(x, y, r1, th, col, life = 0.4, o = {}) { G.fxs.push({ k: 'ring', x, y, t: 0, life, r1, th, col, chars: o.chars || ['*', '·', '✦', '°'], low: o.low }); }
 function popup(x, y, txt, col = [0.92, 0.76, 0.38]) { G.fxs.push({ k: 'pop', x, y, t: 0, life: 0.9, txt, col }); }
 function bubble(e, txt, col = WHT, life = 0.9) { G.fxs.push({ k: 'bub', e, x: e.x, y: e.y, t: 0, life, txt, col }); }
 function slashFx(x, y, ang, r, col, dir, life = 0.19) { G.fxs.push({ k: 'slash', x, y, ang, r, col, dir, t: 0, life }); }
@@ -123,9 +122,9 @@ function glyphLine(l, x, y, x2, y2, col, a, size, style, seed, glow = 0.8) {
   const n = Math.max(1, Math.floor(L / (size * 0.55))), ang = Math.atan2(dy, dx), nx = -dy / L, ny = dx / L;
   for (let i = 0; i <= n; i++) {
     const u = i / n; let px = x + dx * u, py = y + dy * u, sl;
-    if (style === 'zap') { const j = Math.sin(seed * 50 + i * 2.7 + G.time * 40) * 0.34 * Math.sin(u * PI); px += nx * j; py += ny * j; sl = i % 3 === 0 ? HER.SUNBURST : sRune(i + Math.floor(G.time * 24)); }
-    else if (style === 'dot') sl = sAct('·'); else if (style === 'dash') sl = (i & 1) ? sAct('-') : sAct('✦'); else sl = sAct(dirChar(ang));
-    spr(l, px, py, size, size, style === 'zap' ? u * 6 : 0, sl, col, a, INK, a * 0.7, glow);
+    if (style === 'zap') { const j = Math.sin(seed * 50 + i * 2.7 + G.time * 40) * 0.34 * Math.sin(u * PI); px += nx * j; py += ny * j; sl = i % 3 === 0 ? sRune(i + Math.floor(G.time * 24)) : sAct(pick(['/', '\\', '|', '-', '~', '+', '✦'])); }
+    else if (style === 'dot') sl = sAct('·'); else if (style === 'dash') sl = (i & 1) ? sAct('-') : sAct('='); else sl = sAct(dirChar(ang));
+    spr(l, px, py, size, size, 0, sl, col, a, INK, a * 0.7, glow);
   }
 }
 function fxDraw() {
@@ -134,52 +133,42 @@ function fxDraw() {
     const k = f.t / f.life;
     if (f.k === 'burst') {
       const sA = f.t < 0.08 ? outBack(f.t / 0.08) : k > 0.75 ? Math.max(0, 1 - (k - 0.75) / 0.25) : 1;
-      const y = f.y - f.dy * outCubic(k), sz = f.size * 0.76 * sA;
-      if (f.deco) {
-        const hw = (f.txt.length * 0.26 + 0.45) * sz;
-        spr(2, f.x - Math.cos(f.rot) * hw, y - Math.sin(f.rot) * hw, sz * 0.65, sz * 0.65, f.t * 4, HER.SUNBURST, f.c2, sA * 0.9, [0, 0, 0], sA * 0.85, 0.8);
-        spr(2, f.x + Math.cos(f.rot) * hw, y + Math.sin(f.rot) * hw, sz * 0.65, sz * 0.65, -f.t * 4, HER.SUNBURST, f.c2, sA * 0.9, [0, 0, 0], sA * 0.85, 0.8);
-      }
-      text(2, f.txt, f.x, y, sz, f.rot, 'act', f.c1, sA, [0.02, 0.02, 0.02], sA * 0.96, { pop: f.t, glow: 0.75 });
+      const y = f.y - f.dy * outCubic(k), sz = f.size * 0.76 * sA, txt = f.deco ? '*' + f.txt + '*' : f.txt;
+      text(2, txt, f.x, y, sz, f.rot, 'act', f.c1, sA, [0.02, 0.02, 0.02], sA * 0.96, { pop: f.t, glow: 0.8 });
     } else if (f.k === 'fig') {
       const fa = k > 0.8 ? 1 - (k - 0.8) / 0.2 : 1;
-      figText(2, f.txt, f.x, f.y - k * 0.55, f.cell, 0, (r, i) => mix3(f.cA, f.cB, r), fa, { pop: f.t, jit: 0.04, t: f.t, glow: 0.65, depth: f.depth });
+      figText(2, f.txt, f.x, f.y - k * 0.55, f.cell, 0, (r, i) => mix3(f.cA, f.cB, r), fa, { pop: f.t, jit: 0.04, t: f.t, glow: 0.7, depth: f.depth });
     } else if (f.k === 'ring') {
-      const r = Math.max(0.05, f.r1 * outCubic(k)), n = clamp(Math.round(TAU * r / 0.52), 8, 72), a = (1 - k) * (f.col[3] || 1);
+      const r = Math.max(0.05, f.r1 * outCubic(k)), n = clamp(Math.round(TAU * r / 0.44), 8, 86), a = (1 - k) * (f.col[3] || 1);
       for (let i = 0; i < n; i++) {
         const an = i / n * TAU + f.t * 1.6;
-        const sl = i % 4 === 0 ? HER.ROSETTE : i % 4 === 2 ? sRune(i) : sAct(f.chars[i % f.chars.length]);
-        spr(f.low ? 0 : 1, f.x + Math.cos(an) * r, f.y + Math.sin(an) * r, 0.58 + f.th, 0.58 + f.th, an, sl, f.col, a, ink, a * 0.75, 0.85);
+        const sl = i % 4 === 2 ? sRune(i) : sAct(f.chars[i % f.chars.length]);
+        spr(f.low ? 0 : 1, f.x + Math.cos(an) * r, f.y + Math.sin(an) * r, 0.58 + f.th, 0.58 + f.th, an, sl, f.col, a, ink, a * 0.75, 0.9);
       }
     } else if (f.k === 'disc') {
-      // Oakfrogs blazing heraldic sunburst explosion!
-      const R_ = f.r * (0.5 + 0.78 * outCubic(Math.min(1, k * 1.6))), a = 1 - k * k, N = 22;
-      spr(1, f.x, f.y, R_ * 2.1, R_ * 2.1, f.t * 2.4, HER.SUNBURST, mix3([0.98, 0.94, 0.76], f.c1, Math.min(1, k * 1.5)), a * 0.95, ink, a * 0.85, 1.15);
+      // Blazing ASCII sunburst explosion tinted in Oakfrogs mineral pigments!
+      const R_ = f.r * (0.48 + 0.78 * outCubic(Math.min(1, k * 1.6))), a = 1 - k * k, N = 30;
       for (let i = 0; i < N; i++) {
         const h1 = Math.sin(f.seed + i * 12.9898) * 43758.5453, u = h1 - Math.floor(h1), h2 = Math.sin(f.seed + i * 78.233) * 12543.123, v = h2 - Math.floor(h2);
         const rr = Math.sqrt(u) * R_, an = v * TAU + f.t * (i & 1 ? 2.2 : -2.2), d = rr / Math.max(R_, 0.01);
         const col = mix3(mix3([0.98, 0.93, 0.76], f.c1, Math.min(1, d * 1.6)), f.c2, Math.max(0, d * 1.4 - 0.4));
-        const sl = i % 3 === 0 ? HER.FLAME : i % 3 === 1 ? HER.SUNBURST : HER.SHARD;
-        spr(1, f.x + Math.cos(an) * rr, f.y + Math.sin(an) * rr, 0.75 + (1 - d) * 0.65, 0.75 + (1 - d) * 0.65, an, sl, col, a, ink, a * 0.65, 0.9);
+        spr(1, f.x + Math.cos(an) * rr, f.y + Math.sin(an) * rr, 0.66 + (1 - d) * 0.58, 0.66 + (1 - d) * 0.58, an, sAct(['@', '#', '%', '*', '&', '✦'][i % 6]), col, a, ink, a * 0.65, 1.0);
       }
     } else if (f.k === 'slash') {
-      // Sweeping Oakfrogs woodcut crescent slash arc + steel trail + thorn sparks!
-      const a = 1 - k, sw = outCubic(Math.min(1, k * 2.4));
-      const arcRot = f.ang + f.dir * (sw - 0.45) * 0.65;
-      const arcSz = f.r * (1.75 + sw * 0.35);
-      spr(1, f.x + Math.cos(f.ang) * f.r * 0.28, f.y + Math.sin(f.ang) * f.r * 0.28, arcSz, arcSz * (f.dir > 0 ? 1 : -1), arcRot, HER.THORN, mix3(f.col, [0.98, 0.94, 0.82], (1 - k) * 0.55), a * 0.95, ink, a * 0.9, 1.0);
-      const span = 1.05, n = 6;
+      // Sweeping ASCII blade arc + shimmering outer sparks!
+      const span = 1.08, n = 10, sw = Math.min(1, k * 2.6), a = 1 - k;
       for (let i = 0; i < n; i++) {
-        const u = i / (n - 1); if ((f.dir > 0 ? u : 1 - u) > Math.min(1, k * 2.8)) continue;
-        const an = f.ang + (u - 0.5) * 2 * span, px = f.x + Math.cos(an) * f.r * 0.82, py = f.y + Math.sin(an) * f.r * 0.82;
-        spr(1, px, py, 0.46, 0.46, an, i & 1 ? sAct('✦') : HER.SHARD, mix3(f.col, WHT, 0.4), a * 0.85, ink, a * 0.6, 0.9);
+        const u = i / (n - 1); if ((f.dir > 0 ? u : 1 - u) > sw) continue;
+        const an = f.ang + (u - 0.5) * 2 * span, px = f.x + Math.cos(an) * f.r * 0.76, py = f.y + Math.sin(an) * f.r * 0.76;
+        spr(1, px, py, 0.84, 0.84, 0, sAct(dirChar(an + PI / 2)), mix3(f.col, [0.98, 0.94, 0.82], (1 - k) * 0.45), a, ink, a * 0.85, 1.05);
+        if (i & 1) spr(1, f.x + Math.cos(an) * f.r * 0.92, f.y + Math.sin(an) * f.r * 0.92, 0.46, 0.46, an, sAct('✦'), WHT, a * 0.75, ink, a * 0.5, 0.9);
       }
     } else if (f.k === 'beam') {
       const a = 1 - k;
       if (f.add) { const dx = f.x2 - f.x, dy = f.y2 - f.y, L = Math.hypot(dx, dy); if (L > 0.01) fx(1, (f.x + f.x2) / 2, (f.y + f.y2) / 2, L, f.w * 1.6, Math.atan2(dy, dx), 4, f.t, 0, [f.c1[0], f.c1[1], f.c1[2], a * 0.35], [f.c2[0], f.c2[1], f.c2[2], a * 0.35], 40, 4, 0.9); }
       glyphLine(1, f.x, f.y, f.x2, f.y2, f.c2, a, Math.max(0.45, f.w * 0.65), f.style, f.seed);
     } else if (f.k === 'aft') {
-      spr(1, f.x, f.y, f.size, f.size, f.rot, f.slot, f.col, (1 - k) * 0.52, ink, (1 - k) * 0.35, 0.5);
+      spr(1, f.x, f.y, f.size, f.size, f.rot, f.slot, f.col, (1 - k) * 0.52, ink, (1 - k) * 0.35, 0.55);
     } else if (f.k === 'pop') {
       text(2, f.txt, f.x, f.y - k * 1.2, 0.58, 0, 'act', f.col, 1 - k * k, [0.02, 0.02, 0.02], 1 - k * k, { pop: f.t, glow: 0.4 });
     } else if (f.k === 'bub') {
@@ -187,22 +176,22 @@ function fxDraw() {
       gspr(2, sAct(f.txt[0]), f.x, by, 1.25 * s, 0, f.col, 1, [0.02, 0.02, 0.02], 1, 0.9);
       if (f.txt.length > 1) gspr(2, sAct(f.txt[1]), f.x + 0.38, by, 1.25 * s, 0, f.col, 1, [0.02, 0.02, 0.02], 1, 0.9);
     } else if (f.k === 'tele') {
-      const n = clamp(Math.round(TAU * f.r / 0.6), 8, 48), pu = 0.5 + 0.5 * Math.sin(G.time * 20);
-      for (let i = 0; i < n; i++) { const an = i / n * TAU + G.time * 0.6; spr(0, f.x + Math.cos(an) * f.r, f.y + Math.sin(an) * f.r, 0.52, 0.52, an, i & 1 ? HER.SUNBURST : sAct('×'), f.col, 0.4 + 0.6 * k * pu, ink, 0.7, 0.7); }
+      const n = clamp(Math.round(TAU * f.r / 0.52), 8, 56), pu = 0.5 + 0.5 * Math.sin(G.time * 20);
+      for (let i = 0; i < n; i++) { const an = i / n * TAU + G.time * 0.6; spr(0, f.x + Math.cos(an) * f.r, f.y + Math.sin(an) * f.r, 0.58, 0.58, 0, sAct(i & 1 ? '×' : '*'), f.col, 0.4 + 0.6 * k * pu, ink, 0.7, 0.8); }
     }
   }
 }
-// Oakfrogs chalice-braziers topped with flickering woodcut flames
+// ASCII chalice-braziers (¥) topped with flickering ^ / * / & flames
 function lampsDraw() {
   const lc = G.L.P.lamp, dk = [0.02, 0.02, 0.02];
   for (const l of G.lamps) {
     const fl = Math.sin(G.time * 13 + l.x * 7) * Math.sin(G.time * 7.3 + l.y);
     const beat = 1 + MUS.beat * 0.08;
-    spr(0, l.x + 0.08, l.y + 0.36, 0.95, 0.45, 0, SLOT.SOFT, dk, 0.65, dk, 0, 0);
-    spr(1, l.x, l.y + 0.14, 1.05, 1.05, 0, HER.BRAZIER, [0.76, 0.58, 0.34], 1, dk, 1, 0.18);
-    spr(1, l.x + fl * 0.04, l.y - 0.36, (0.95 + fl * 0.1) * beat, (1.05 + fl * 0.12) * beat, fl * 0.12, HER.FLAME, mix3([0.96, 0.74, 0.28], lc, 0.5), 0.96, dk, 0.85, 1.25);
-    spr(1, l.x + fl * 0.03, l.y - 0.28, 0.52 * beat, 0.58 * beat, -fl * 0.15, HER.FLAME, [0.98, 0.94, 0.74], 0.9, dk, 0, 1.4);
-    if (chance(0.035)) part({ x: l.x + rnd(-0.14, 0.14), y: l.y - 0.45, vx: rnd(-0.35, 0.35), vy: rnd(-1.5, -0.6), sz: 0.26, slot: sAct(pick(['✦', '·', "'"])), c: lc, life: rnd(0.45, 0.95), k: 'spark', drag: 0.5, glow: 1 });
+    spr(0, l.x + 0.08, l.y + 0.32, 0.85, 0.4, 0, SLOT.SOFT, dk, 0.62, dk, 0, 0);
+    gspr(1, sAct('¥'), l.x, l.y + 0.14, 1.05, 0, [0.76, 0.6, 0.38], 1, dk, 1, 0.2);
+    const ch = ['^', '*', '^', '&'][Math.floor(G.time * 9 + l.x) & 3];
+    gspr(1, sAct(ch), l.x + fl * 0.05, l.y - 0.34, (0.94 + fl * 0.09) * beat, 0, mix3([0.98, 0.92, 0.64], lc, 0.5 + fl * 0.25), 1, dk, 0.75, 1.38);
+    if (chance(0.035)) part({ x: l.x + rnd(-0.14, 0.14), y: l.y - 0.45, vx: rnd(-0.35, 0.35), vy: rnd(-1.5, -0.6), sz: 0.26, slot: sMono(pick(["'", '.', '*'])), c: lc, life: rnd(0.45, 0.95), k: 'spark', drag: 0.5, glow: 1 });
   }
 }
 function collectLights() {

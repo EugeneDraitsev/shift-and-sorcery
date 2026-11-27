@@ -176,7 +176,7 @@ function dashUpdate(rdt) {
 function bShotgun() {
   if (P.cd > 0) return; P.cd = 0.55; const a = P.ang;
   const mx = P.x + Math.cos(a) * 0.6, my = P.y + Math.sin(a) * 0.6;
-  for (let i = 0; i < 5; i++) { const s = a + (i - 2) * 0.13 + rnd(-0.05, 0.05), v = rnd(17, 21); bullet({ x: mx, y: my, vx: Math.cos(s) * v, vy: Math.sin(s) * v, own: 'p', life: rnd(0.38, 0.46), r: 0.18, kind: 'pellet', dmg: 1, cause: 'shot', slot: HER.AXE }); }
+  for (let i = 0; i < 5; i++) { const s = a + (i - 2) * 0.13 + rnd(-0.05, 0.05), v = rnd(17, 21); bullet({ x: mx, y: my, vx: Math.cos(s) * v, vy: Math.sin(s) * v, own: 'p', life: rnd(0.38, 0.46), r: 0.18, kind: 'pellet', dmg: 1, cause: 'shot', slot: sAct(pick(['†', '×', '*'])) }); }
   P.vx -= Math.cos(a) * 3; P.vy -= Math.sin(a) * 3;
   SFX.hurl(); kickCam(a, 0.28); shake(0.18); noise(P.x, P.y, 8); slashFx(P.x, P.y, a, 1.35, CH.b.col, P.swingDir *= -1, 0.15);
 }
@@ -312,27 +312,21 @@ function playerDraw() {
   if (P.roll > 0) rot += (1 - P.roll / 0.24) * TAU * (P.rdx >= 0 ? 1 : -1);
   if (!P.alive) rot += P.deadT * 8;
   const blink = P.inv > 0 && P.roll <= 0 && !P.dash && Math.floor(G.time * 20) % 2 === 0 ? 0.45 : 1;
-  // Illuminated manuscript medallion / sunburst mandorla behind the letter!
-  if (P.alive) {
-    const sc = G.L.P.c.Sh;
-    if (P.up > 0.08) {
-      const msz = size * (0.95 + P.up * 0.26);
-      spr(1, P.x, P.y, msz, msz, G.time * 1.15, HER.CREST_HI, mix3(ch.trim, sc, 0.45), P.up * 0.78 * blink, dk, P.up * 0.9 * blink, 0.75 * P.up);
-    }
-    const csz = size * lerp(0.78, 0.66, P.up);
-    spr(1, P.x, P.y + 0.02, csz * sx, csz * sy, rot * 0.4, HER.CREST_LO, mix3(ch.col, [0.12, 0.14, 0.12], 0.56), 0.94 * blink, dk, 0.98 * blink, 0.24);
-  }
-  if (P.upper && P.alive) { // orbiting Elder Futhark runes
+  // ASCII aura when ascending into illuminated MAJUSCULE (CAPITAL form!)
+  if (P.upper && P.alive) {
     const sc = G.L.P.c.Sh, n = 8, R_ = 1.05 + P.up * 0.55;
-    for (let i = 0; i < n; i++) { const an = G.time * 2.2 + i / n * TAU; spr(1, P.x + Math.cos(an) * R_, P.y + Math.sin(an) * R_ * 0.85, 0.56, 0.56, 0, sRune(i * 3 + Math.floor(G.time * 2)), mix3(sc, [0.95, 0.9, 0.72], 0.35), 0.9, dk, 0.8, 0.95); }
+    for (let i = 0; i < n; i++) {
+      const an = G.time * 2.2 + i / n * TAU;
+      spr(1, P.x + Math.cos(an) * R_, P.y + Math.sin(an) * R_ * 0.85, 0.56, 0.56, 0, i % 4 === 0 ? sAct('✦') : sRune(i * 3 + Math.floor(G.time * 2)), mix3(sc, [0.95, 0.9, 0.72], 0.35), 0.92 * blink, dk, 0.85 * blink, 0.95);
+    }
   }
-  // The Illuminated Drop-Cap Hero Letter (Blankenburg blackletter!)
+  // The Illuminated Drop-Cap Hero Letter (Blankenburg blackletter with Oakfrogs gouache & obsidian woodcut outline!)
   gspr(1, slot, P.x, P.y, size, rot, mix3(ch.col, [0.98, 0.94, 0.82], P.up * 0.18), blink, dk, blink, 0.55 + P.up * 0.65, P.flash, sx, sy);
   if (!P.alive) return;
   const a = P.ang, wr = 0.72 + P.up * 0.48, wx = P.x + Math.cos(a) * wr, wy = P.y + Math.sin(a) * wr;
-  if (G.char === 'a' && !P.upper) spr(1, wx, wy, 1.05, 1.05, a + PI / 2 + P.swing * P.swingDir * 1.25, HER.DAGGER, [0.84, 0.88, 0.84], 1, dk, 1, 0.4);
-  else if (G.char === 'b' && !P.upper && P.cd < 0.25) spr(1, wx, wy, 1.15, 1.15, a + PI / 2, HER.AXE, [0.88, 0.78, 0.6], 1, dk, 1, 0.3);
-  else if (G.char === 'c' && !(P.upper && G.capsOn) && !P.boom) spr(1, wx, wy, 1.08, 1.08, a, HER.MOON, ch.col, 1, dk, 1, 0.75);
-  else if (G.char === 'c' && P.upper && G.capsOn) { spr(1, P.x + Math.cos(a) * 1.18, P.y + Math.sin(a) * 1.18, 1.25, 1.25, a, HER.MAW, ch.col, 0.95, dk, 0.95, 0.9); if (P.mouth > 0) text(2, '' + P.mouth, P.x, P.y - 1.65, 0.64, 0, 'act', YEL, 1, dk, 1, { glow: 0.55 }); }
-  if (P.boom) { const b = P.boom; spr(1, b.x, b.y, 1.25, 1.25, b.spin, HER.MOON, ch.col, 1, dk, 1, 1.0); after(b.x, b.y, HER.MOON, 1.12, b.spin - 0.6, ch.col, 0.14); }
+  if (G.char === 'a' && !P.upper) gspr(1, sAct('†'), wx, wy, 1.05, a + PI / 2 + P.swing * P.swingDir * 1.25, [0.88, 0.9, 0.86], 1, dk, 1, 0.45);
+  else if (G.char === 'b' && !P.upper && P.cd < 0.25) gspr(1, sAct('¶'), wx, wy, 1.05, a + PI / 2, [0.9, 0.78, 0.58], 1, dk, 1, 0.35);
+  else if (G.char === 'c' && !(P.upper && G.capsOn) && !P.boom) gspr(1, sAct(')'), wx, wy, 1.05, a, ch.col, 1, dk, 1, 0.8);
+  else if (G.char === 'c' && P.upper && G.capsOn) { gspr(1, sAct('<'), P.x + Math.cos(a) * 1.15, P.y + Math.sin(a) * 1.15, 1.15, a + PI, ch.col, 0.95, dk, 0.95, 1.0); if (P.mouth > 0) text(2, '' + P.mouth, P.x, P.y - 1.65, 0.64, 0, 'act', YEL, 1, dk, 1, { glow: 0.55 }); }
+  if (P.boom) { const b = P.boom; gspr(1, sAct(')'), b.x, b.y, 1.45, b.spin, ch.col, 1, dk, 1, 1.1); after(b.x, b.y, sAct(')'), 1.25, b.spin - 0.6, ch.col, 0.14); }
 }

@@ -353,18 +353,14 @@ function cursorDraw() {
   const glow = foe ? 0.4 : 1.05, bc = foe ? mix3(ch.col, [0.96, 0.92, 0.78], 0.35 + 0.15 * Math.sin(G.time * 9)) : cc;
   gspr(2, sAct(up ? '{' : '['), AIM.lx, AIM.ly, AIM.s, AIM.rot, bc, 1, dk, 1, glow, 0, AIM.sx, 1);
   gspr(2, sAct(up ? '}' : ']'), AIM.rx, AIM.ry, AIM.s, AIM.rot, bc, 1, dk, 1, glow, 0, AIM.sx, 1);
-  if (foe && foe.kind !== 'boss') {
-    const D = EDEF[foe.kind];
-    gspr(2, sAct(foe.g), foe.x, foe.y - foe.size * 0.48, 0.72, 0, D.col, 0.95, dk, 1, 0.45);
-  }
-  spr(2, IN.wx, IN.wy, 0.42, 0.42, G.time * 1.5, up ? HER.ROSETTE : sAct('✦'), [0.96, 0.92, 0.78], 1, dk, 1, 0.55);
+  spr(2, IN.wx, IN.wy, 0.42, 0.42, G.time * 1.5, sAct(up ? '✦' : '·'), [0.96, 0.92, 0.78], 1, dk, 1, 0.55);
   if (up && !G.inc) for (let i = 0; i < 4; i++) { const an = G.time * 2 + i * PI / 2; spr(2, IN.wx + Math.cos(an) * 1.1, IN.wy + Math.sin(an) * 1.1, 0.42, 0.42, 0, sRune(i * 5 + Math.floor(G.time * 3)), G.L.P.c.Sh, 0.75, dk, 0.7, 0.85); }
 }
 function exitArrowDraw() {
   if (!G.cleared || G.L.boss || !P.alive || G.state !== 'play' || !G.info.exits.length) return;
   let best = null, bd = 1e9; for (const x of G.info.exits) { const d = dist(x.x, x.y, P.x, P.y); if (d < bd) { bd = d; best = x; } }
   if (bd < 1.5) return; const a = Math.atan2(best.y - P.y, best.x - P.x), k = 1.65 + Math.sin(G.time * 7) * 0.2;
-  spr(2, P.x + Math.cos(a) * k, P.y + Math.sin(a) * k, 1.05, 1.05, a, HER.KEY, G.L.P.c.Acc, 1, [0.02, 0.02, 0.02], 1, 0.9);
+  gspr(2, sAct('»'), P.x + Math.cos(a) * k, P.y + Math.sin(a) * k, 1.25, a, G.L.P.c.Acc, 1, [0.02, 0.02, 0.02], 1, 1.0);
 }
 function render() {
   SBn[0] = SBn[1] = SBn[2] = 0; FBn[0] = FBn[1] = 0;
