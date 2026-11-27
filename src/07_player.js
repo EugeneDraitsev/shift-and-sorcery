@@ -169,7 +169,7 @@ function pushOut(e) {
 }
 function attack() {
   const c = G.char, up = P.upper;
-  if (c === 'a') { if (!up) aSlash(); else if (IN.fireP && !(G.capsOn && G.L.boss)) aDash(false); else if (IN.fireP && lim('capsHint', 600)) { for (const id of ['hCaps', 'tShift']) { const el = $(id); if (el) { el.classList.remove('ping'); void el.offsetWidth; el.classList.add('ping'); } } if ($('hCaps').style.display === 'none') banner('hold ⇧, then slash', [0.35, 1, 0.55, 1], 1.2); SFX.tick(); popup(P.x, P.y - 1.4, '⇧', [0.35, 1, 0.55]); } }   // the CAPS line itself pings: no copy of it
+  if (c === 'a') { if (!up) aSlash(); else if (IN.fireP && !(G.capsOn && G.L.boss)) aDash(false); else if (IN.fireP && lim('capsHint', 600)) { for (const id of ['hCaps', 'tShift']) { const el = $(id); if (el) { el.classList.remove('ping'); void el.offsetWidth; el.classList.add('ping'); } } if ($('hCaps').style.display === 'none') banner('hold ⇧, then slash', [0.35, 1, 0.55, 1], 1.2); SFX.tick(); bubble(P, '⇧', [0.35, 1, 0.55, 1], 0.5); } }   // the CAPS line itself pings: no copy of it
   else if (c === 'b') { if (!up) bShotgun(); else if (IN.fireP) bPound(false); }
   else { if (!up || !G.capsOn) cThrow(); else if (IN.fireP) cBite(); }   // the maw bites only while CAPS LOCK holds her CAPITAL
 }
@@ -187,7 +187,7 @@ function aSlash() {
   }
   for (const b of G.bullets) {
     if (b.own === 'p' || b.dead) continue; const dx = b.x - P.x, dy = b.y - P.y, d = Math.hypot(dx, dy);
-    if (d > R_ + 0.4 || Math.abs(angN(Math.atan2(dy, dx) - a)) > 1.25) continue;
+    const wide = b.kind === 'glyph' && G.L.boss; if (d > R_ + (wide ? 0.9 : 0.4) || Math.abs(angN(Math.atan2(dy, dx) - a)) > (wide ? 2.0 : 1.25)) continue;   // her cut sweeps his letters wide
     reflect(b, a);
   }
   for (const br of G.barrels) if (br.alive && dist(br.x, br.y, P.x + Math.cos(a), P.y + Math.sin(a)) < 0.9) barrelBoom(br, 0.05);

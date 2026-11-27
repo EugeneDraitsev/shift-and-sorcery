@@ -474,7 +474,7 @@ function bossNear(b, x, y, r) { return !b.dead && b.state !== 'dying' && Math.ab
 function bossHit(b, dmg, cause) {
   if (b.state !== 'fight') return false;
   const word = cause === 'fire' || cause === 'zap' || cause === 'arcane' || cause === 'stone' || cause === 'ice';   // it is deaf to shouting, not to spelling
-  if (G.char === 'b' && !word) dmg *= 1.6;   // axes and quakes bite deeper: the Barbarian's fight should not run twice as long as the others'
+  if (G.char === 'b' && !word) dmg *= 1.4;   // axes and quakes bite deeper: the Barbarian's fight should not run twice as long as the others'
   if (G.capsOn && P.upper && !word) { if (lim('immune', 700)) { burst(b.x, b.y - 2, 'NO SHOUTING!', 0.85, RED4, WHT); banner('hold ⇧ to be small and hurt it', [0.35, 1, 0.55, 1], 1.6); SFX.clang(); } return false; }
   b.hp -= dmg; b.flash = 0.15; SFX.thud(); shake(0.12); hitstop(0.02); popup(b.x + rnd(-1, 1), b.y - 1.6, '-' + (Math.round(dmg * 10) / 10));
   G.score += Math.round(dmg * 60);
@@ -521,7 +521,7 @@ function bossUpdate(b, dt) {
       const alive = G.enemies.filter(e => !e.dead && e.kind !== 'boss').length, r = Math.random();
       const first = b.phase === 1 && !b.opened; b.opened = true;   // he never opens with a slam: the first beat of the fight is for learning CAPS LOCK
       if (!first && r < (b.phase === 2 ? 0.38 : 0.3)) b.atk = { k: 'slam', t: 0, tx: P.x, ty: P.y };
-      else if (r < 0.74 || alive >= 4) b.atk = { k: 'spiral', t: 0, et: 0, base: rnd(0, TAU) };
+      else if (r < 0.74 || alive >= 4) b.atk = { k: 'spiral', t: 0, et: 0, base: rnd(0, TAU), first };
       else b.atk = { k: 'summon', t: 0 };
     }
   } else {
@@ -532,14 +532,14 @@ function bossUpdate(b, dt) {
       else if (A.t < 1.06) b.z = 5 * (1 - (A.t - 0.92) / 0.14);
       else {
         b.z = 0; shake(0.75); SFX.pound(); hitstop(0.06); punch(0.08); ripple(b.x, b.y, 0.06);
-        G.shocks.push({ x: b.x, y: b.y, r: Math.max(b.w, b.h) / 2 + 0.3, speed: b.phase === 2 ? 8.8 : 7, th: 0.35, max: 13 }); b.landT = G.time; P.rollCd = Math.min(P.rollCd, Math.max(0, P.inv));   // a roll spent just before he lands is back for his ring
+        G.shocks.push({ x: b.x, y: b.y, r: Math.max(b.w, b.h) / 2 + 0.3, speed: b.phase === 2 ? 8.8 : 7, th: 0.35, max: 13 }); b.landT = G.time; if (P.rollCd > 0.2) P.rollCd = Math.min(P.rollCd, Math.max(0, P.inv));   // a roll spent just before he lands (in the last ~0.3 s) is back for his ring
         if (!G.tutShock) { G.tutShock = true; banner(IN.touch ? 'roll » INTO the wave' : 'roll (space) INTO the wave', [1, 0.5, 0.4, 1], 2.2); }
         burst(b.x, b.y + b.h / 2 + 1.8, 'KA-CHUNK!', 1.2, YEL, WHT); debris(b.x, b.y, ['.', ',', "'"], 14, G.L.P.c.FB, 8);
         if (P.alive && bossBody(b, P.x, P.y, P.r + 0.3)) killPlayer('boss');
         b.atk = null; b.atkT = b.phase === 2 ? 1.0 : 1.6;
       }
     } else if (A.k === 'spiral') {
-      const arms = b.phase === 2 ? 4 : (G.capsOn ? 2 : 3), wu = b.phase === 2 ? 0.3 : 0.38;
+      const arms = b.phase === 2 ? 4 : (G.capsOn || A.first ? 2 : 3), wu = b.phase === 2 ? 0.3 : 0.38;
       A.wu = wu; if (A.t < wu) { if (lim('wind', 70)) SFX.key(); }   // the wind-up (drawn in bossDraw)
       else A.et -= dt;
       if (A.t >= wu && A.et <= 0) {
@@ -582,7 +582,7 @@ function bossDraw(b) {
   const z = b.z, oy = -z * 0.55, s = 1 + z * 0.05, dk = [0, 0, 0], cw = 0.46 * s, rh = 0.6 * s;
   for (const sh of G.shocks) { const n = clamp(Math.round(TAU * sh.r / 0.5), 10, 120), al = (sh.age || 0) < 0.12 ? 0.35 : 0.95; for (let i = 0; i < n; i++) { const an = i / n * TAU; spr(0, sh.x + Math.cos(an) * sh.r, sh.y + Math.sin(an) * sh.r, 0.7, 0.7, an, sAct(i & 1 ? '#' : '%'), [1, 0.3, 0.25], al, dk, 0.6 * al, 1); } const r2 = sh.r + sh.speed * 0.25; if (r2 < sh.max) { const pu = 0.5 + 0.5 * Math.sin(G.time * 24); dotRing(sh.x, sh.y, r2, mix3([1, 1, 1], [1, 0.3, 0.25], pu), 0.75, '-', 0.3); } }   // a faint ring where the wave will be in a quarter second: when to roll
   if (b.gone) return;
-  const A = b.atk; if (A && A.k === 'spiral' && A.wu && A.t < A.wu) { const arms = b.phase === 2 ? 4 : (G.capsOn ? 2 : 3); for (let i = 0; i < arms; i++) { const a = A.base + i * TAU / arms; glyphLine(0, b.x + Math.cos(a) * 1.8, b.y + Math.sin(a) * 1.4, b.x + Math.cos(a) * 9, b.y + Math.sin(a) * 9, [1, 0.3, 0.3], 0.35 + 0.6 * A.t / A.wu, 0.55, 'dot', 0, 1); } }   // the spiral's wind-up: where its arms start
+  const A = b.atk; if (A && A.k === 'spiral' && A.wu && A.t < A.wu) { const arms = b.phase === 2 ? 4 : (G.capsOn || A.first ? 2 : 3); for (let i = 0; i < arms; i++) { const a = A.base + i * TAU / arms; glyphLine(0, b.x + Math.cos(a) * 1.8, b.y + Math.sin(a) * 1.4, b.x + Math.cos(a) * 9, b.y + Math.sin(a) * 9, [1, 0.3, 0.3], 0.35 + 0.6 * A.t / A.wu, 0.55, 'dot', 0, 1); } }   // the spiral's wind-up: where its arms start
   { const ex = Math.max(0, Math.abs(P.x - b.x) - b.w / 2), ey = Math.max(0, Math.abs(P.y - b.y) - b.h / 2); if (P.alive && b.state === 'fight' && b.z < 0.6 && Math.hypot(ex, ey) < 1.5) { const n = 40; for (let i = 0; i < n; i++) { const an = i / n * TAU; spr(0, b.x + Math.cos(an) * (b.w / 2 + 0.2), b.y + Math.sin(an) * (b.h / 2 + 0.2), 0.8, 0.8, 0, sAct('·'), [1, 0.35, 0.3], 0.9, dk, 0.5, 0.8); } } }   // his body, when you are close enough to touch it
   const hit = b.flash > 0, caps = G.capsOn, x0 = b.x - 5 * cw, y0 = b.y + oy - 3.5 * rh;
   for (let r = 0; r < LICH.length; r++) for (let c = 0; c < LICH[r].length; c++) {

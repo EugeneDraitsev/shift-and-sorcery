@@ -217,7 +217,7 @@ function playerLit() {
 
 // --- update
 function gameUpdate(rdt) {
-  if (G.hitstop > 0) { G.hitstop -= rdt; P.upCd -= rdt; G.hsF = G.hsF || IN.fireP; G.hsR = G.hsR || IN.rollP; return; }   // the ⇧ cooldown keeps running through a freeze, and a click or roll pressed in it is kept for the first frame after
+  if (G.hitstop > 0) { G.hitstop -= rdt; P.upCd -= rdt; P.cd -= rdt; G.hsF = G.hsF || IN.fireP; G.hsR = G.hsR || IN.rollP; return; }   // the ⇧ cooldown keeps running through a freeze, and a click or roll pressed in it is kept for the first frame after
   if (G.hsF) { IN.fireP = true; G.hsF = false; } if (G.hsR) { IN.rollP = true; G.hsR = false; }
   G.lt += G.inc && !G.inc.dry && !G.inc.idle ? rdt * 0.15 : rdt;   // the clock follows the world: the Conjurer's held pen barely counts
   let ts = 1, ps = 1;
