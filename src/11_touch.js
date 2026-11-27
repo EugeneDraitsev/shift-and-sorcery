@@ -92,6 +92,7 @@ function padUpdate() {
 // where the touch aim is: ⇧ while held (drag = direction and reach), else the right stick, else the last aim carried along with you
 // a lock is sticky: thumb jitter never knocks it off, only a clear turn toward another foe (or losing it) does; with no thumb on the glass the aim keeps following it for a while
 const lockOk = (e, reach) => e && G.enemies.includes(e) && !e.dead && !e.gone && !(e.kind === 'ghost' && !e.vis) && !(e.kind === 'boss' && e.state !== 'fight') && dist(e.x, e.y, P.x, P.y) < reach && (e.kind === 'boss' || los(P.x, P.y, e.x, e.y));
+const lineReach = e => { const a = Math.atan2(e.y - P.y, e.x - P.x), ax = Math.cos(a), ay = Math.sin(a); let r = dist(e.x, e.y, P.x, P.y) + 0.3; for (const f of G.enemies) if (foeLive(f) && f.kind !== 'boss' && dist(f.x, f.y, P.x, P.y) < 6.2 && segDist(f.x, f.y, P.x, P.y, P.x + ax * 7, P.y + ay * 7) < f.r + 0.45 && los(P.x, P.y, f.x, f.y)) r = Math.max(r, dist(f.x, f.y, P.x, P.y) + 0.3); return r; };   // the blink at a locked foe reaches through every foe behind it
 const angOf = (e, ux, uy) => { const ex = e.x - P.x, ey = e.y - P.y, d = Math.hypot(ex, ey) || 1; return Math.acos(clamp((ex * ux + ey * uy) / d, -1, 1)); };
 function padAim() {
   const R = STICK_R(), s = PAD.sh || PAD.aim;
@@ -108,12 +109,13 @@ function padAim() {
       if (lockOk(L, Math.min(cap, far + 1.5))) { const aL = angOf(L, ux, uy); if (aL < (s === PAD.sh ? 0.8 : 0.55) && !(best && best !== L && angOf(best, ux, uy) + Math.min(0.3, 0.5 * aL) < aL)) e = L; }   // keep the lock unless the stick turns nearer another foe (pointing straight at one always takes it)
       if (e && !e.kind) { tx = e.x; ty = e.y; }   // a keg: aimed at, never locked
       else if (e) { [tx, ty] = lead(e); PAD.target = e; if (e !== PAD.lock && PAD.lock && lim('lockTick', 150)) { buzz(8); SFX.tick(); AIM.s *= 1.25; } PAD.lock = e; PAD.lockT = G.time; } else { tx = P.x + ux * reach; ty = P.y + uy * reach; }   // a detent when the lock moves
-      if (s === PAD.sh && G.char === 'a' && e && e.kind) { const ax = Math.cos(Math.atan2(e.y - P.y, e.x - P.x)), ay = Math.sin(Math.atan2(e.y - P.y, e.x - P.x)); for (const f of G.enemies) if (foeLive(f) && f.kind !== 'boss' && dist(f.x, f.y, P.x, P.y) < 6.2 && segDist(f.x, f.y, P.x, P.y, P.x + ax * 7, P.y + ay * 7) < f.r + 0.45 && los(P.x, P.y, f.x, f.y)) PAD.reach = Math.max(PAD.reach, dist(f.x, f.y, P.x, P.y) + 0.3); }   // the drag at a foe reaches through every foe on its line
+      if (s === PAD.sh && G.char === 'a' && e && e.kind) PAD.reach = Math.max(PAD.reach, lineReach(e));   // the drag at a foe reaches through every foe on its line
     } else if (!s.drag) {   // a tap or a held ⇧ without a drag: the foe already locked, else the nearest in reach
       const far = s === PAD.sh ? Math.min(cap, 9) : 11, near = padAssist(0, 0, 0, far), L = lockOk(PAD.lock, far) && G.time - (PAD.lockT || -9) < 2.5 ? PAD.lock : null;
       const dN = near ? dist(near.x, near.y, P.x, P.y) : 99, dL = L ? dist(L.x, L.y, P.x, P.y) : 99;
       const e = L && !(near && near !== L && dN < 2.6) ? L : near;   // a tap keeps the lock, unless a foe is clearly closer (it strikes the one at her side)
       if (e) { [tx, ty] = lead(e); PAD.target = e; if (e !== PAD.lock) { PAD.lock = e; PAD.lockT = G.time; } }   // a tap never stretches an old lock's life
+      if (s === PAD.sh) PAD.reach = G.char === 'a' && e && e.kind ? lineReach(e) : 0;   // ⇧ held without a drag: the blink still runs through the whole line
     }
     PAD.ox = tx - P.x; PAD.oy = ty - P.y; PAD.aimT = G.time;
   } else if ((PAD.side = (n => n && n !== PAD.lock ? n : null)(padAssist(0, 0, 0, PAD.side ? 3.0 : 2.6)))) {   // a little hysteresis: a foe circling at the edge does not flip the brackets   // a foe at her side: what a tap would strike, and the brackets show it

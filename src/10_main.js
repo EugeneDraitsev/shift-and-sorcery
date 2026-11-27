@@ -169,12 +169,14 @@ function openExit() {
     for (const f of G.fxs) if (f.k === 'pop' && !f.nd && Math.abs(f.x - C.x) < cw + f.hw * bigOf(f) + 1) { f.y -= f.t / f.life * 1.2; f.nd = 1; }   // scores near it stop drifting into it
     const hit = f => f.k === 'pop' && Math.abs(f.x - C.x) < cw + f.hw * bigOf(f) && Math.abs(f.y - C.y) < chh + f.hh * bigOf(f) + 0.1;
     for (const f of G.fxs) if (hit(f)) C.y = C.y < P.y ? Math.max(lo, f.y - f.hh * bigOf(f) - chh - 0.15) : Math.min(hi, f.y + f.hh * bigOf(f) + chh + 0.15);
+    if (Math.abs(C.x - P.x) < cw + 1 && Math.abs(C.y - P.y) < chh + 1) { const s = P.y < G.cam.y ? 1 : -1; C.y = clamp(P.y + s * (chh + 1.1), lo, hi); if (Math.abs(C.y - P.y) < chh + 1) C.y = clamp(P.y - s * (chh + 1.1), lo, hi); }   // never on the hero
+    for (const f of G.fxs) if (f.k === 'fig' && f !== C && /^(DOUBLE|TRIPLE|×\d+)$/.test(f.txt) && Math.abs(f.y - C.y) < chh + f.cell * 3.6 + 0.4) f.y = C.y + (f.y < C.y ? -1 : 1) * (chh + f.cell * 3.6 + 0.45);   // the multi-kill callout keeps its own line
     for (const f of G.fxs) if (hit(f)) f.y = C.y + (f.y < C.y ? -1 : 1) * (chh + f.hh * bigOf(f) + 0.15);
     for (const f of G.fxs) if ((f.k === 'fig' && f !== C && !/^(DOUBLE|TRIPLE|×\d+)$/.test(f.txt)) || (f.k === 'burst' && Math.abs(f.x - C.x) < cw + f.hw && Math.abs(f.y - C.y) < chh + f.hh)) f.life = Math.min(f.life, f.t + 0.12);   // the cast word, the shout and any sound-word under it bow out: CLEAR is the moment
     if (G.msgT > 0 && /^\d+x /.test(G.msg)) G.msgT = Math.min(G.msgT, 0.12); } SFX.clear(); G.slowT = Math.max(G.slowT, 1.1); flash(0.12, [1, 1, 0.8]); G.inv = 0.4;
   punch(0.16); shake(0.5); aberr(8); ripple(P.x, P.y, 0.04); speedLines(P.x, P.y, 26, G.L.P.c.Acc, 5); later(1.0, () => banner('the way out is open', G.L.P.c.Acc.concat(1), 1.8));
   if (G.inc) incClose(false);
-  if (P.upper && P.dash) P.lowerAfter = true; else if (P.upper) goLower(false);   // mid-blink: CAPITAL ends when she lands, never over the lava
+  if (P.upper && P.dash) P.lowerAfter = true; else if (P.upper) { goLower(false); G.linger = 0; IN.fresh = false; }   // mid-blink: CAPITAL ends when she lands, never over the lava
   P.inv = Math.max(P.inv, ...G.barrels.filter(b => b.alive && b.fuse >= 0).map(b => b.fuse + 0.1));   // a keg her last kill lit cannot kill her after CLEAR
 }
 function levelComplete() {
@@ -365,13 +367,15 @@ function hudUpdate(rdt) {
   G.titleT -= rdt; hset('title', G.titleT > 0 && G.state === 'play', v => { const el = $('hTitle'); el.classList.toggle('on', v); document.body.classList.toggle('cardOn', v); if (v && IN.touch) { const uv = worldToUV(P.x, P.y); const port = innerHeight > innerWidth, hy = (1 - uv[1]) * innerHeight, tpp = (G.cam.zoom || 60) * innerHeight / Math.max(1, R.H); el.style.top = el.style.left = el.style.width = ''; const rc = el.getBoundingClientRect(), high = hy > rc.top - tpp * 1.2 && hy < rc.bottom + tpp * 1.2; el.style.top = port && high ? '56%' : ''; el.style.left = !port && high ? (uv[0] < 0.5 ? '66%' : '34%') : ''; el.style.width = !port && high ? '56vw' : ''; } });
   if (IN.touch && G.state === 'play') { const q = $('hSpell').getBoundingClientRect(), uv = worldToUV(P.x, P.y), hx = uv[0] * innerWidth, hy = (1 - uv[1]) * innerHeight, r = 1.2 * (G.cam.zoom || 60) * innerHeight / Math.max(1, R.H); const under = (x, y, rr) => x + rr > q.left - 10 && x - rr < q.right + 10 && y + rr > q.top - 10 && y - rr < q.bottom + 10, foe = !!q.width && G.enemies.some(e => !e.dead && !e.gone && !(e.kind === 'ghost' && !e.vis) && (() => { const u = worldToUV(e.x, e.y); return under(u[0] * innerWidth, (1 - u[1]) * innerHeight, (e.kind === 'boss' ? 3 : 0.8) * r / 1.2); })()); hset('spfar', !!q.width && (under(hx, hy, r) || foe), v => $('hSpell').classList.toggle('far', v));
     for (const id of ['tShift', 'tRoll']) { const b = $(id).getBoundingClientRect(), hit = G.enemies.some(e => !e.dead && !e.gone && !(e.kind === 'ghost' && !e.vis) && (() => { const u = worldToUV(e.x, e.y), x = u[0] * innerWidth, y = (1 - u[1]) * innerHeight; return x > b.left - 8 && x < b.right + 8 && y > b.top - 8 && y < b.bottom + 8; })()); hset('thin' + id, hit, v => $(id).classList.toggle('thin', v)); } }   // a foe under ⇧ or » shows through   // the list fades when the hero or a foe is under it   // the list steps aside only when it would cover the hero
+  if (G.state === 'play') { const hb = $('hHint').getBoundingClientRect(), on = (x, y) => x > hb.left - 12 && x < hb.right + 12 && y > hb.top - 12 && y < hb.bottom + 12, sc = (x, y) => { const u = worldToUV(x, y); return [u[0] * innerWidth, (1 - u[1]) * innerHeight]; };
+    hset('hintOver', !!hb.width && (on(...sc(P.x, P.y)) || G.enemies.some(e => !e.dead && !e.gone && !(e.kind === 'ghost' && !e.vis) && on(...sc(e.x, e.y)))), v => $('hHint').classList.toggle('over', v)); }   // a hint over a foe or the hero steps back
   // the Conjurer's words: the ones she knows and can pay for are lit; while the pen is up, the armed one is big
   const I = G.inc, book = G.char === 'c' && !G.capsOn && G.state === 'play' && P.alive ? bookNow() : [];
   const selS = book.length ? selSpell() : null;
   hset('spell', book.map(s => s.w + (P.meter >= s.cost ? 1 : 0) + (s === selS ? '*' : '') + (I && s === selS && !I.poor && !I.done ? I.li : '') + (I && I.done && I.loud && s === selS && G.time - I.wt < 0.25 ? 'F' : '')).join(',') + (I ? 'o' : '') + innerHeight + (IN.touch ? 't' : 'm'), v => {
     const el = $('hSpell'); el.classList.toggle('on', !!book.length); el.classList.toggle('open', !!I); if (!book.length) return;
     let two = false;
-    if (IN.touch) { const q = $('tShift').getBoundingClientRect(), top = $('hScoreBox').getBoundingClientRect().bottom + 8; if (q.height) { el.style.bottom = Math.round(innerHeight - q.top + 14) + 'px'; el.style.right = Math.round(innerWidth - (q.left + q.width / 2 + 31)) + 'px'; } const bot = q.height ? q.top - 14 : el.getBoundingClientRect().bottom; two = book.length >= 4 || (book.length > 2 && (bot - top) / book.length - 6 < 40); el.classList.toggle('two', two); el.style.setProperty('--row', clamp((bot - top) / (two ? Math.ceil(book.length / 2) : book.length) - 6, 26, 44) + 'px'); } else { el.style.bottom = el.style.right = ''; el.classList.remove('two'); }   // a hybrid device back on the mouse gets the desktop bar   // anchored 14 px above ⇧ whatever the layout, so the choice of one or two columns never flips on a rebuild; thumb-sized rows
+    if (IN.touch) { const q = $('tShift').getBoundingClientRect(), top = $('hScoreBox').getBoundingClientRect().bottom + 8; if (q.height) { el.style.bottom = Math.round(innerHeight - q.top + 14) + 'px'; el.style.right = Math.round(innerWidth - (q.left + q.width / 2 + 31)) + 'px'; } const bot = q.height ? q.top - 14 : el.getBoundingClientRect().bottom; two = book.length >= 4 || (book.length > 2 && (bot - top) / book.length - 6 < 40); const three = two && book.length >= 5 && (bot - top) / Math.ceil(book.length / 2) - 6 < 40, rows = Math.ceil(book.length / (three ? 3 : two ? 2 : 1)); el.classList.toggle('two', two); el.classList.toggle('three', three); el.style.setProperty('--row', clamp((bot - top) / rows - 6, 26, 44) + 'px'); } else { el.style.bottom = el.style.right = ''; el.classList.remove('two', 'three'); }   // a hybrid device back on the mouse gets the desktop bar   // anchored 14 px above ⇧ whatever the layout, so the choice of one or two columns never flips on a rebuild; thumb-sized rows
     el.innerHTML = (IN.touch && !two ? book.slice().reverse() : book).map(s => {   // on a phone the first word sits nearest the thumb
       const ok = P.meter >= s.cost, sel = s === selS, wr = I && sel && !I.poor && !I.done ? I.li : 0;
       const w = wr ? `${s.w.slice(0, wr)}<u>${s.w.slice(wr)}</u>` : s.w;
@@ -435,27 +439,34 @@ function cursorDraw() {
   const glow = foe ? 0.45 : 1.3, bc = foe ? mix3(ch.col, [1, 1, 1], 0.3 + 0.15 * Math.sin(G.time * 9)) : cc;   // big brackets glow less, or the bloom melts them
   const onHero = (bx, by) => P.alive && Math.abs(P.x - bx) < 1.2 && Math.abs(P.y - by) < AIM.s / 2 + 0.5, hl = onHero(AIM.lx, AIM.ly), hr = onHero(AIM.rx, AIM.ry);   // a bracket never covers the hero
   const mem = IN.touch && !PAD.sh && !PAD.aim && PAD.target ? 0.7 * (PAD.target === PAD.lock ? clamp((2.5 - (G.time - (PAD.lockT || -9))) / 0.5, 0, 1) : 1) : 1;   // a remembered lock (no thumb down) reads as memory and fades out
-  gspr(hl ? 1 : 2, sAct(up ? '{' : '['), AIM.lx, AIM.ly, AIM.s, AIM.rot, bc, (hl ? 0.35 : 1) * mem, dk, (hl ? 0.3 : 1) * mem, glow, 0, AIM.sx, 1);
-  gspr(hr ? 1 : 2, sAct(up ? '}' : ']'), AIM.rx, AIM.ry, AIM.s, AIM.rot, bc, (hr ? 0.35 : 1) * mem, dk, (hr ? 0.3 : 1) * mem, glow, 0, AIM.sx, 1);
+  const pv = G.char === 'a' && up && IN.shift && !(G.linger > 0) && !P.dash && !G.capsOn && !IN.struck, pa = pv ? 0.4 : 1;   // the blink's preview is up: the lock brackets step back for its marks
+  gspr(hl ? 1 : 2, sAct(up ? '{' : '['), AIM.lx, AIM.ly, AIM.s, AIM.rot, bc, (hl ? 0.35 : 1) * mem * pa, dk, (hl ? 0.3 : 1) * mem * pa, glow, 0, AIM.sx, 1);
+  gspr(hr ? 1 : 2, sAct(up ? '}' : ']'), AIM.rx, AIM.ry, AIM.s, AIM.rot, bc, (hr ? 0.35 : 1) * mem * pa, dk, (hr ? 0.3 : 1) * mem * pa, glow, 0, AIM.sx, 1);
   spr(2, IN.touch && foe ? foe.x : IN.wx, IN.touch && foe ? foe.y : IN.wy, 0.6, 0.6, 0, sAct(up ? '+' : '·'), [1, 1, 1], 1, dk, 1, 0.6);
-  if (G.char === 'a' && up && IN.shift && !(G.linger > 0) && !P.dash && !G.capsOn) {   // the blink's line while ⇧ is held: where she lands, who dies on the line, ×N for a multi-kill
-    G.vault = true; const ba = Math.atan2(IN.wy - P.y, IN.wx - P.x), bl = blinkLen(ba), L = Math.min(bl, rayLen(P.x, P.y, ba, bl)); G.vault = false;   // she vaults tables, so does the preview
-    const ex = P.x + Math.cos(ba) * L, ey = P.y + Math.sin(ba) * L, gold = [1, 0.85, 0.35], grey = [0.55, 0.55, 0.6], k = IN.touch ? 1.4 : 1;
-    let n = 0; const live = strikeWorth();
+  if (pv) {   // the blink's line while ⇧ is held: where she lands, who dies on it (one pair of brackets per cluster), ×N for a multi-kill
+    G.vault = true; const ba = blinkA(), bl = blinkLen(ba), L = Math.min(bl, rayLen(P.x, P.y, ba, bl)); G.vault = false;   // she vaults tables, so does the preview
+    const ex = P.x + Math.cos(ba) * L, ey = P.y + Math.sin(ba) * L, gold = [1, 0.85, 0.35], grey = [0.55, 0.55, 0.6], k = IN.touch ? 1.4 : 1, live = strikeWorth(), die = [];
     if (live) for (const e of G.enemies) if (foeLive(e) && e.kind !== 'boss' && segDist(e.x, e.y, P.x, P.y, ex, ey) < e.r + 0.55) {
-      const dies = e.hp <= 2, o = e.size * 0.42 + 0.25; if (dies) n++; if (e === foe && dies) continue;
-      spr(2, e.x - o, e.y, 0.8 * k, 0.8 * k, 0, sAct(dies ? '[' : '('), dies ? gold : grey, 0.9, dk, 0.8, dies ? 0.9 : 0); spr(2, e.x + o, e.y, 0.8 * k, 0.8 * k, 0, sAct(dies ? ']' : ')'), dies ? gold : grey, 0.9, dk, 0.8, dies ? 0.9 : 0);   // grey ( ) on a foe she hits but does not kill
+      const o = e.size * 0.42 + 0.25; if (e.hp <= 2 || e.state === 'stun') { die.push(e); continue; }
+      spr(2, e.x - o, e.y, 0.8 * k, 0.8 * k, 0, sAct('('), grey, 0.9, dk, 0.8, 0); spr(2, e.x + o, e.y, 0.8 * k, 0.8 * k, 0, sAct(')'), grey, 0.9, dk, 0.8, 0);   // grey ( ) on a foe she hits but does not kill
     }
-    if (n > (AIM.lineN || 0)) { SFX.tick(); buzz(8); AIM.lineT = G.time; } AIM.lineN = n;
-    if (!live || !n) { glyphLine(1, P.x + Math.cos(ba) * 1.2, P.y + Math.sin(ba) * 1.2, ex, ey, grey, 0.25, 0.5, 'line', 0, 0); spr(1, ex, ey, 0.9, 0.9, 0, SLOT.RING, grey, 0.3, dk, 0, 0); }   // letting go would whiff (or do nothing): grey
+    const gs = []; for (const e of die) { const g = gs.find(g => g.some(f => dist(f.x, f.y, e.x, e.y) < (f.size + e.size) * 0.42 + 0.5 + 0.8 * k)); if (g) g.push(e); else gs.push([e]); }   // foes close together share one pair of brackets
+    for (const g of gs) { let x0 = 1e9, x1 = -1e9, y0 = 1e9, y1 = -1e9; for (const e of g) { const o = e.size * 0.42 + 0.25; x0 = Math.min(x0, e.x - o); x1 = Math.max(x1, e.x + o); y0 = Math.min(y0, e.y); y1 = Math.max(y1, e.y); } const h = Math.max(0.8 * k, y1 - y0 + 0.8 * k), cy = (y0 + y1) / 2;
+      spr(2, x0, cy, 0.8 * k, h, 0, sAct('['), gold, 0.95, dk, 0.8, 0.9); spr(2, x1, cy, 0.8 * k, h, 0, sAct(']'), gold, 0.95, dk, 0.8, 0.9); }
+    const n = die.length; if (n > (AIM.lineMax || 0)) { if (G.time - (AIM.lineT || -9) > 0.12) { SFX.tick(); buzz(8); } AIM.lineT = G.time; AIM.lineMax = n; }   // a tick when the line gains a kill (once per new best in this hold)
+    if (!live || !n) { glyphLine(2, P.x + Math.cos(ba) * 1.2, P.y + Math.sin(ba) * 1.2, ex, ey, grey, 0.45, 0.5 * k, 'line', 0, 0); spr(2, ex, ey, 0.9 * k, 0.9 * k, 0, SLOT.RING, grey, 0.55, dk, 0, 0); }   // letting go would kill nobody: grey
     else {
       glyphLine(2, P.x + Math.cos(ba) * 1.2, P.y + Math.sin(ba) * 1.2, ex, ey, mix3(CH.a.col, gold, 0.5), 0.8, 0.6 * k, 'line', 0, 0.9);
       const keg = G.barrels.find(b => (b.alive || b.fuse >= 0) && dist(b.x, b.y, ex, ey) < 2.9), pu = 0.5 + 0.5 * Math.sin(G.time * 50);
-      spr(1, ex, ey, 0.9 * k, 0.9 * k, 0, SLOT.RING, keg ? [1, 0.55 + 0.15 * pu, 0.2] : CH.a.col, keg ? 0.6 + 0.4 * pu : 0.75, dk, 0, 0.6);   // a keg at the landing: orange, she rides its blast out
+      spr(2, ex, ey, 1.1 * k, 1.1 * k, 0, SLOT.RING, keg ? [1, 0.55 + 0.15 * pu, 0.2] : CH.a.col, keg ? 0.6 + 0.4 * pu : 0.8, dk, 0, 0.9);   // a keg at the landing: orange, she rides its blast out
       if (keg) dotRing(keg.x, keg.y, 2.7, [1, 0.6, 0.25], 0.2 + 0.15 * pu, '·', 0.9);
-      if (n >= 2) { const pk = clamp(1 - (G.time - (AIM.lineT || -9)) / 0.15, 0, 1); text(2, '×' + n, ex, ey - (foe ? AIM.s / 2 : 0) - 0.9 * k, (1 + 0.3 * pk) * k, 0, 'act', gold, 1, dk, 1, { glow: 0.9 }); }
+      if (n >= 2) { const pk = clamp(1 - (G.time - (AIM.lineT || -9)) / 0.15, 0, 1); text(2, '×' + n, ex, ey - 0.9 * k - 0.5, (1 + 0.3 * pk) * k, 0, 'act', gold, 1, dk, 1, { glow: 0.9 }); }
     }
-  }   // on a phone the dot sits on the held foe (the throw still leads)
+  } else AIM.lineMax = 0;
+  if (G.char === 'b' && up && IN.shift && !G.capsOn && !IN.struck) {   // the quake's reach while B is held: small for a tap, full once held 0.2 s; gold when someone is in it
+    const r = quakeR(), ok = quakeWorth(r); if (AIM.qr && r > AIM.qr + 0.5) { SFX.tick(); P.pop = Math.max(P.pop, 0.3); } AIM.qr = r;
+    dotRing(P.x, P.y, r, ok ? [1, 0.85, 0.35] : [0.55, 0.55, 0.6], ok ? 0.4 : 0.22, '·', IN.touch ? 0.75 : 0.9);
+  } else AIM.qr = 0;
   if (G.char === 'c' && !G.inc && !G.capsOn && !IN.touch && bookNow().length) { const s = selSpell(), ok = P.meter >= s.cost, pk = clamp(1 - (G.time - G.selT) / 0.3, 0, 1); text(2, s.w, IN.wx, IN.wy + (foe ? AIM.s / 2 + 0.75 : 1.15), 0.5 * (1 + pk * 0.5), 0, 'act', ok ? ELEMDEF[s.el].col2 : [0.55, 0.55, 0.6], (ok ? 0.65 : 0.4) + pk * 0.35, dk, 0.5, { glow: 0.5 }); }
   if (up && !G.inc && !IN.touch && G.char !== 'a') for (let i = 0; i < 4; i++) { const an = G.time * 2 + i * PI / 2; spr(2, IN.wx + Math.cos(an) * 1.1, IN.wy + Math.sin(an) * 1.1, 0.4, 0.4, 0, sRune(i * 5 + Math.floor(G.time * 3)), G.L.P.c.Sh, 0.7, [0, 0, 0], 0.5, 1); }
 }
@@ -483,7 +494,7 @@ function render() {
   const c = G.cam, f = worldToUV(P.x, P.y);
   glFrame({
     cx: c.vx, cy: c.vy, zoom: c.zoom, rot: c.rot, time: G.time, beat: MUS.beat, exit: G.cleared && !G.L.boss ? 1 : 0,
-    wave: [WAVE.x, WAVE.y, WAVE.r, WAVE.state, WAVE.prev], cut: [WAVE.cx || 0, WAVE.cy || 0, WAVE.cut || 0, WAVE.cin || 0], amb: G.L.amb, pal: G.L.P, sky: G.sky, air: G.L.air || 0.026,
+    wave: [WAVE.x, WAVE.y, WAVE.r, WAVE.state, WAVE.prev], fr: (() => { const a = new Float32Array(12); WAVE.fr.slice(-3).reverse().forEach((f, i) => a.set([f.x, f.y, f.r, f.s], i * 4)); return a; })(), amb: G.L.amb, pal: G.L.P, sky: G.sky, air: G.L.air || 0.026,
     post: { ab: (0.25 + Math.min(G.ab, 8)) * FXQ.k, flash: G.flash * FXQ.k, flashCol: G.flashCol, inv: G.inv > 0.3 && FXQ.k > 0.5 ? 1 : 0,   /* a crisp negative for a few frames, never a grey fade */ speed: G.speed, fx: f[0], fy: f[1], desat: G.desat, vig: G.vig, bloom: 0.9, thr: 0.46, scan: 0.09 }
   });
 }

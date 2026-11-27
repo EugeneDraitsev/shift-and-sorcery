@@ -1,7 +1,7 @@
 // ===== world: tiles, collision, LOS, flow field, decals =====
 const T = { VOID: 0, FLOOR: 1, WALL: 2, GLASS: 3, GLASSB: 4, TABLE: 5, CONV: 6, SHRED: 7, PLO: 8, PUP: 9, CRACK: 10, PIT: 11, EXIT: 12, DOORW: 13, LAMP: 14, STONE: 15 };
 const WD = { w: 0, h: 0, t: null, p: null, s: null, brk: null, u8: null, dec: null, dW: 0, dH: 0, flow: null, q: null, mapDirty: false, decDirty: false, stone: new Map(), burn: new Map() };
-const WAVE = { x: 0, y: 0, r: 999, state: 0, prev: 0, speed: 85 };
+const WAVE = { x: 0, y: 0, r: 999, state: 0, prev: 0, speed: 85, fr: [], q: null };
 
 function parseLevel(idx) {
   const rows = MAPS[idx], H = rows.length, W = Math.max(...rows.map(r => r.length));
@@ -38,7 +38,7 @@ function parseLevel(idx) {
   WD.u8 = new Uint8Array(W * H * 4);
   WD.dW = W * CPTX; WD.dH = H * CPTY; WD.dec = new Uint8Array(WD.dW * WD.dH * 4);
   WD.flow = new Int16Array(W * H); WD.q = new Int32Array(W * H); WD.stone = new Map(); WD.burn = new Map();
-  WAVE.r = 999; WAVE.state = 0; WAVE.prev = 0; WAVE.cut = 0; WAVE.cin = 0;
+  WAVE.r = 999; WAVE.state = 0; WAVE.prev = 0; WAVE.fr = []; WAVE.q = null;
   refreshMap(); WD.decDirty = true;
   return info;
 }
@@ -49,9 +49,26 @@ function refreshMap() {
 }
 const tt = (x, y) => { x = Math.floor(x); y = Math.floor(y); return (x < 0 || y < 0 || x >= WD.w || y >= WD.h) ? T.VOID : WD.t[y * WD.w + x]; };
 function setT(x, y, t) { x = Math.floor(x); y = Math.floor(y); if (x < 0 || y < 0 || x >= WD.w || y >= WD.h) return; WD.t[y * WD.w + x] = t; refreshMap(); G.flowDirty = true; }
-function tileSh(x, y) { const cx = Math.floor(x) + 0.5, cy = Math.floor(y) + 0.5, d = Math.hypot(cx - WAVE.x, cy - WAVE.y); if (d < WAVE.r) return WAVE.state; if (WAVE.cut) { const dc = Math.hypot(cx - WAVE.cx, cy - WAVE.cy); if (dc < WAVE.cut && dc >= WAVE.cin) return 1 - WAVE.prev; } return WAVE.prev; }
-function startWave(x, y, state) { if (WAVE.r >= 999) { WAVE.prev = WAVE.state; WAVE.cut = 0; } else if (WAVE.state !== WAVE.prev) { WAVE.cx = WAVE.x; WAVE.cy = WAVE.y; WAVE.cut = WAVE.r; WAVE.cin = 0; } else if (WAVE.cut) WAVE.cin = Math.max(WAVE.cin, WAVE.r);   /* a wave cut short keeps the far tiles' state (no strobe sight) and the disc it flipped: the next ring takes that back tile by tile */ WAVE.x = x; WAVE.y = y; WAVE.r = 0; WAVE.state = state; WAVE.boost = 1; }
-function waveUpdate(dt) { if (WAVE.r < 999) { WAVE.r += WAVE.speed * (WAVE.boost || 1) * dt; if (WAVE.cut && WAVE.r > WAVE.cut + Math.hypot(WAVE.cx - WAVE.x, WAVE.cy - WAVE.y)) WAVE.cut = 0; if (WAVE.r > 150) { WAVE.r = 999; WAVE.prev = WAVE.state; WAVE.cut = 0; } } }
+// The ⇧ wave: the newest ring (WAVE.x/y/r/state) over up to WAVE_N older rings still travelling (WAVE.fr, oldest first) over the settled world (WAVE.prev).
+// A ring cut short keeps travelling: tiles flip only when a ring passes them, never at once (no strobe sight, no far ward flips). Full: the next state waits.
+const WAVE_N = 3;
+function waveAt(px, py) { if (Math.hypot(px - WAVE.x, py - WAVE.y) < WAVE.r) return WAVE.state; for (let i = WAVE.fr.length - 1; i >= 0; i--) { const f = WAVE.fr[i]; if (Math.hypot(px - f.x, py - f.y) < f.r) return f.s; } return WAVE.prev; }
+function tileSh(x, y) { return waveAt(Math.floor(x) + 0.5, Math.floor(y) + 0.5); }
+function startWave(x, y, state) {
+  if (WAVE.r >= 999) { WAVE.prev = WAVE.state; WAVE.fr.length = 0; }
+  else if (WAVE.fr.length >= WAVE_N) { WAVE.q = state === WAVE.state ? null : { x, y, state }; WAVE.fr[0].b = 5; return; }   // every ring is busy: this state starts when the oldest lands (sped up)
+  else WAVE.fr.push({ x: WAVE.x, y: WAVE.y, r: WAVE.r, s: WAVE.state, b: WAVE.boost || 1 });
+  WAVE.x = x; WAVE.y = y; WAVE.r = 0; WAVE.state = state; WAVE.boost = 1; WAVE.q = null;
+}
+function waveUpdate(dt) {
+  if (WAVE.r >= 999) return;
+  WAVE.r += WAVE.speed * (WAVE.boost || 1) * dt;
+  for (const f of WAVE.fr) f.r += WAVE.speed * f.b * dt;
+  while (WAVE.fr.length && WAVE.fr[0].r > 150) WAVE.prev = WAVE.fr.shift().s;   // the oldest ring has crossed the map: the world settles
+  for (let i = WAVE.fr.length - 1; i >= 0; i--) { const f = WAVE.fr[i]; if ([WAVE, ...WAVE.fr.slice(i + 1)].some(n => (n === WAVE ? WAVE.r : n.r) > f.r + Math.hypot(n.x - f.x, n.y - f.y))) WAVE.fr.splice(i, 1); }   // a ring a newer one swallowed is gone
+  if (WAVE.r > 150) { WAVE.r = 999; WAVE.prev = WAVE.state; WAVE.fr.length = 0; }
+  if (WAVE.q && WAVE.fr.length < WAVE_N) { const q = WAVE.q; WAVE.q = null; startWave(q.x, q.y, q.state); }
+}
 function solidT(t, x, y) {
   if (t === T.TABLE) return !G.vault;   // the Assassin's blink vaults furniture
   if (t === T.VOID || t === T.WALL || t === T.GLASS || t === T.STONE) return true;
