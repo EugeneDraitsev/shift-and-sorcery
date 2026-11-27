@@ -532,7 +532,7 @@ function bossUpdate(b, dt) {
       else if (A.t < 1.06) b.z = 5 * (1 - (A.t - 0.92) / 0.14);
       else {
         b.z = 0; shake(0.75); SFX.pound(); hitstop(0.06); punch(0.08); ripple(b.x, b.y, 0.06);
-        G.shocks.push({ x: b.x, y: b.y, r: Math.max(b.w, b.h) / 2 + 0.3, speed: b.phase === 2 ? 8.8 : 7, th: 0.35, max: 13 }); b.landT = G.time;
+        G.shocks.push({ x: b.x, y: b.y, r: Math.max(b.w, b.h) / 2 + 0.3, speed: b.phase === 2 ? 8.8 : 7, th: 0.35, max: 13 }); b.landT = G.time; P.rollCd = Math.min(P.rollCd, Math.max(0, P.inv));   // a roll spent just before he lands is back for his ring
         if (!G.tutShock) { G.tutShock = true; banner(IN.touch ? 'roll » INTO the wave' : 'roll (space) INTO the wave', [1, 0.5, 0.4, 1], 2.2); }
         burst(b.x, b.y + b.h / 2 + 1.8, 'KA-CHUNK!', 1.2, YEL, WHT); debris(b.x, b.y, ['.', ',', "'"], 14, G.L.P.c.FB, 8);
         if (P.alive && bossBody(b, P.x, P.y, P.r + 0.3)) killPlayer('boss');

@@ -180,7 +180,7 @@ function aSlash() {
   slashFx(P.x, P.y, a, R_, ch.col, P.swingDir); SFX.slash(); kickCam(a, 0.12); { const Bz = G.boss && !G.boss.dead && G.boss.state === 'fight' ? G.boss : null; if (!(Bz && bossNear(Bz, P.x + Math.cos(a) * 1.4, P.y + Math.sin(a) * 1.4, P.r + 0.4))) { P.vx += Math.cos(a) * 2.5; P.vy += Math.sin(a) * 2.5; } }   // no lunge into the CAPS LORD
   for (const e of G.enemies) {
     if (e.dead) continue; const dx = e.x - P.x, dy = e.y - P.y, d = Math.hypot(dx, dy);
-    if (e.kind === 'boss') { if (bossNear(e, P.x + Math.cos(a) * 1.5, P.y + Math.sin(a) * 1.5, 1.6) && hitEnemy(e, 1.6, 'slash', Math.cos(a), Math.sin(a))) { const nx = clamp(P.x, e.x - e.w / 2, e.x + e.w / 2), ny = clamp(P.y, e.y - e.h / 2, e.y + e.h / 2); sparks(nx, ny, 14, ch.col); sparks(nx, ny, 5, [1, 1, 1]); part({ x: nx, y: ny, vx: 0, vy: 0, sz: 0.55, slot: sMono('*'), c: [1, 1, 1], life: 0.12, k: 'ink', glow: 1 }); beam(P.x + Math.cos(a) * 1.2, P.y + Math.sin(a) * 1.2, nx, ny, 0.5, [...ch.col, 1], [1, 1, 1, 1], 0.12, 1, 'dot'); P.vx -= Math.cos(a) * 1.5; P.vy -= Math.sin(a) * 1.5; } continue; }   // the cut lands on him where you can see it, and you bounce off
+    if (e.kind === 'boss') { if (bossNear(e, P.x + Math.cos(a) * 1.5, P.y + Math.sin(a) * 1.5, 1.6) && hitEnemy(e, 1.6, 'slash', Math.cos(a), Math.sin(a))) { const nx = clamp(P.x, e.x - e.w / 2, e.x + e.w / 2), ny = clamp(P.y, e.y - e.h / 2, e.y + e.h / 2); sparks(nx, ny, 14, ch.col); sparks(nx, ny, 5, [1, 1, 1]); part({ x: nx, y: ny, vx: 0, vy: 0, sz: 0.9, slot: sMono('*'), c: [1, 0.95, 0.5], life: 0.16, k: 'ink', glow: 1, vr: 9 }); beam(P.x + Math.cos(a) * 1.2, P.y + Math.sin(a) * 1.2, nx, ny, 0.5, [...ch.col, 1], [1, 1, 1, 1], 0.12, 1, 'dot'); P.vx -= Math.cos(a) * 1.5; P.vy -= Math.sin(a) * 1.5; } continue; }   // the cut lands on him where you can see it, and you bounce off
     if (d - e.r > R_) continue;
     if (Math.abs(angN(Math.atan2(dy, dx) - a)) > 1.1 && d > 0.6) continue;
     hitEnemy(e, 1, 'slash', dx / (d || 1), dy / (d || 1), { power: 5 });
@@ -298,7 +298,7 @@ function boomUpdate(dt) {
     if (!hitIt) continue; const last = b.hit.get(e); if (last !== undefined && b.t - last < 0.3) continue;
     b.hit.set(e, b.t); hitEnemy(e, e.kind === 'boss' ? 2 : 1, 'boom', b.vx / vl, b.vy / vl, { power: 7 });   // the moon-blade bites the CAPS LORD a little harder; it cuts arrows, not his letters
   }
-  for (const bl of G.bullets) if (bl.own === 'e' && (bl.kind !== 'glyph' || G.capsOn) && dist(bl.x, bl.y, b.x, b.y) < 0.45) { bl.dead = true; sparks(bl.x, bl.y, 3); SFX.ping(); }
+  for (const bl of G.bullets) if (bl.own === 'e' && (bl.kind !== 'glyph' || G.capsOn) && dist(bl.x, bl.y, b.x, b.y) < (bl.kind === 'glyph' ? 0.65 : 0.45)) { bl.dead = true; sparks(bl.x, bl.y, 3); SFX.ping(); }
   for (const br of G.barrels) if (br.alive && dist(br.x, br.y, b.x, b.y) < 0.6) barrelBoom(br, 0.05);
 }
 function cInhale(dt) {
