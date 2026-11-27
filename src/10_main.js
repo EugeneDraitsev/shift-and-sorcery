@@ -239,7 +239,7 @@ function gameUpdate(rdt) {
   G.flowT -= rdt; const ftx = Math.floor(P.x), fty = Math.floor(P.y);
   if (G.flowDirty || G.flowT <= 0 || ftx !== G.ftx || fty !== G.fty) { flowBuild(P.x, P.y); G.flowDirty = false; G.flowT = 0.5; G.ftx = ftx; G.fty = fty; }
   enemiesUpdate(wdt); bulletsUpdate(wdt); doorsUpdate(wdt); barrelsUpdate(wdt); shocksUpdate(wdt); delayedUpdate(wdt); partsUpdate(wdt); runesUpdate(rdt); worldTimers(wdt);
-  G.comboT -= rdt; if (G.comboT <= 0 && G.combo > 0) { G.comboFloor = G.comboSaved || G.combo < 4 || G.exitOpen || !G.enemies.some(o => !o.dead && o.kind !== 'boss') ? 0 : Math.floor(G.combo / 2); G.comboSaved = G.comboSaved || G.comboFloor > 0; if (G.comboFloor > 0 && P.alive) { burst(P.x, P.y - 2.2, 'CHAIN KEPT ×' + G.comboFloor, 0.7, [1, 0.82, 0.3, 1], WHT, { now: true, life: 1.1 }); SFX.combo(G.comboFloor); } G.combo = 0; }   // the first broken chain of 4+ in a chapter keeps half its count for the next one
+  G.comboT -= rdt; if (G.comboT <= 0 && G.combo > 0) { G.comboFloor = G.comboSaved || G.combo < 4 || G.exitOpen || (!G.L.boss && !G.enemies.some(o => !o.dead && o.kind !== 'boss')) ? 0 : Math.floor(G.combo / 2); G.comboSaved = G.comboSaved || G.comboFloor > 0; if (G.comboFloor > 0 && P.alive) { burst(P.x, P.y - 2.2, 'CHAIN KEPT ×' + G.comboFloor, 0.7, [1, 0.82, 0.3, 1], WHT, { now: true, life: 1.1 }); SFX.combo(G.comboFloor); } G.combo = 0; }   // the first broken chain of 4+ in a chapter keeps half its count for the next one
   if (!G.cleared && !G.L.boss && !G.enemies.some(e => !e.dead && e.kind !== 'boss')) { G.cleared = true; openExit(); }
   if (!P.alive) { G.deadT += rdt; if (G.deadT > 0.9 && G.state === 'play') toDead(); }
   if (G.endT > 0) { G.endT += rdt; if (G.endT > 2.4 && G.state === 'play') toEnding(); }
@@ -332,7 +332,7 @@ function placeMsg(force) {
 function hudUpdate(rdt) {
   if (!['play', 'dead', 'paused'].includes(G.state)) return;
   hset('score', Math.round(G.score), v => $('hScore').textContent = fmtInt(v));
-  hset('combo', G.combo >= 2 && G.comboT > 0 ? G.combo : G.comboFloor > 0 && !G.exitOpen ? -G.comboFloor : 0, v => { const el = $('hCombo'); el.classList.toggle('kept', v < 0); if (v < 0) { el.textContent = `x${-v} kept`; el.style.color = ''; return; } el.textContent = v ? `x${v}` : ''; el.classList.remove('pop'); if (v) { void el.offsetWidth; el.classList.add('pop'); el.style.color = G.chainBase > 0 && v === G.chainBase + 1 ? '#ffcf5a' : v >= 10 ? '#ff4a5a' : v >= 5 ? '#ff9a3a' : ''; } });
+  hset('combo', G.combo >= 2 && G.comboT > 0 ? G.combo : G.comboFloor > 0 && !G.exitOpen ? -G.comboFloor : 0, v => { const el = $('hCombo'), wasKept = el.classList.contains('kept'); el.classList.toggle('kept', v < 0); if (v < 0) { el.textContent = `x${-v} kept`; el.style.color = ''; return; } el.textContent = v ? `x${v}` : ''; el.classList.remove('pop'); if (v) { void el.offsetWidth; el.classList.add('pop'); el.style.color = wasKept ? '#ffcf5a' : v >= 10 ? '#ff4a5a' : v >= 5 ? '#ff9a3a' : ''; } });
   const ch = CH[G.char], hexc = '#' + ch.col.map(x => Math.round(x * 255).toString(16).padStart(2, '0')).join('');
   hset('mana', Math.round(P.meter) + (P.upper ? 'U' : 'l'), () => {
     const el = $('hMana'), v = P.meter; el.firstChild.style.width = v + '%'; el.classList.toggle('up', P.upper); el.classList.toggle('low', v < upMin() && !P.upper);

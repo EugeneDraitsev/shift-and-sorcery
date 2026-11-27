@@ -264,7 +264,7 @@ function corpseUpdate(e, dt) {
   if (e.pool && e.deadT < 1.6 && lim('pool' + e.id, 100)) stamp(e.x, e.y, 0.22 + e.deadT * 0.3, blood(), 0.22);
 }
 function addKill(e, cause) {
-  G.kills++; if (G.comboT <= 0) G.chainBase = G.comboFloor || 0; G.combo = G.comboT > 0 ? G.combo + 1 : (G.comboFloor || 0) + 1; G.comboFloor = 0; G.comboT = G.L.comboWin || 2.8;   // wide chapters (VIII's chasms, IX's hidden wraiths) give the chain longer to breathe G.maxCombo = Math.max(G.maxCombo, G.combo);
+  G.kills++; if (G.comboT <= 0) { G.chainBase = G.comboFloor || 0; G.resumeT = G.chainBase ? G.time : -9; } G.combo = G.comboT > 0 ? G.combo + 1 : (G.comboFloor || 0) + 1; G.comboFloor = 0; G.comboT = G.L.comboWin || 2.8; G.maxCombo = Math.max(G.maxCombo, G.combo);   // wide chapters (VIII's chasms, IX's hidden wraiths) give the chain longer to breathe
   if (cause === 'shred') { P.meter = 100; burst(P.x, P.y - 1.6, 'MANA FULL', 0.85, [1, 0.6, 0.2, 1], WHT, { life: 1.1 }); }   // feed the grinder, it feeds you
   const bonus = { door: 200, shred: 250, squish: 250, pit: 250, explode: 150, reflect: 300, crush: 100, dash: 100, chomp: 150, spit: 100, teamkill: 300, pound: 100, fire: 120, shatter: 200, zap: 120, arcane: 100, stone: 250 }[cause] || 0;
   const pts = Math.round((EDEF[e.kind].score + bonus) * (1 + (G.combo - 1) * 0.5));
@@ -300,7 +300,7 @@ function killEnemy(e, cause, dx = 0, dy = 0, power = 6) {
   if (!G.L.boss && !G.enemies.some(o => !o.dead && o !== e && o.kind !== 'boss')) { G.slowT = Math.max(G.slowT, 0.9); hitstop(0.12); punch(0.14); flash(0.12, [1, 1, 1]); }   // the last one: freeze-frame and slow-mo
   const special = ['door', 'shred', 'squish', 'pit', 'reflect', 'explode', 'teamkill', 'pound'].includes(cause);
   if (WORDS[cause] && cause !== 'pit' && cause !== 'pound' && cause !== 'explode' && !(G.combo >= 5 && G.combo % 5 === 0) && !(IN.touch && G.fxs.filter(f => f.k === 'burst' && f.t < 0.5).length >= 2) && (chance(0.55) || G.combo >= 3 || special)) burst(e.x, e.y - 0.3, pick(WORDS[cause]), 0.75 + Math.min(0.45, G.combo * 0.05), pick([YEL, RED4, CYN, MAG]), WHT);
-  if (G.combo >= 5 && G.combo % 5 === 0 && G.combo - (G.chainBase || 0) >= 2 && !G.exitOpen && (G.L.boss || G.enemies.some(o => !o.dead && o !== e && o.kind !== 'boss'))) { G.inv = 0.38; hitstop(0.1); shake(0.45); punch(0.12); speedLines(P.x, P.y, 30, YEL, 5); banner(G.combo + 'x ' + pick(['RAMPAGE!', 'TYPHOON!', 'ALL CAPS!', 'UNSTOPPABLE!', 'MASSACRE!']), YEL, 1.2); }
+  if (G.combo >= 5 && G.combo % 5 === 0 && G.combo - (G.chainBase || 0) >= 2 && G.time - (G.resumeT || -9) > 0.15 && !G.exitOpen && (G.L.boss || G.enemies.some(o => !o.dead && o !== e && o.kind !== 'boss'))) { G.inv = 0.38; hitstop(0.1); shake(0.45); punch(0.12); speedLines(P.x, P.y, 30, YEL, 5); banner(G.combo + 'x ' + pick(['RAMPAGE!', 'TYPHOON!', 'ALL CAPS!', 'UNSTOPPABLE!', 'MASSACRE!']), YEL, 1.2); }
 }
 function hitEnemy(e, dmg, cause, dx, dy, o = {}) {
   if (e.dead) return false;
@@ -336,7 +336,7 @@ function bulletsUpdate(dt) {
     const sp = Math.hypot(b.vx, b.vy) || 1, n = Math.max(1, Math.ceil(sp * dt / 0.2));
     for (let s = 0; s < n && !b.dead; s++) {
       b.x += b.vx * dt / n; b.y += b.vy * dt / n;
-      if (b.own === 'p' && b.vol) for (const o of G.bullets) if (o.own === 'e' && !o.dead && Math.abs(o.x - b.x) < 0.55 && Math.abs(o.y - b.y) < 0.55) { o.dead = true; sparks(o.x, o.y, 8); const ux = o.vx / (Math.hypot(o.vx, o.vy) || 1), uy = o.vy / (Math.hypot(o.vx, o.vy) || 1); for (const [g, s] of [['-', 1], ['<', -1]]) part({ x: o.x, y: o.y, vx: -uy * s * 5 + ux * 2, vy: ux * s * 5 + uy * 2, sz: 0.7, slot: sMono(g), c: [0.95, 0.9, 0.78], life: 0.5, k: 'ink', drag: 3, vr: s * 14 }); if (lim('axeCut', 120)) { SFX.ping(); hitstop(0.02); } if (lim('axeCutW', 250)) burst(o.x - ux * 0.7, o.y - 0.6, 'TNK!', 0.6, WHT, WHT, { tc: [0.15, 0.15, 0.15] }); }   // an axe cuts an arrow out of the air: you see it, hear it, feel it
+      if (b.own === 'p' && b.vol) for (const o of G.bullets) if (o.own === 'e' && !o.dead && Math.abs(o.x - b.x) < 0.55 && Math.abs(o.y - b.y) < 0.55) { o.dead = true; sparks(o.x, o.y, 8); const ux = o.vx / (Math.hypot(o.vx, o.vy) || 1), uy = o.vy / (Math.hypot(o.vx, o.vy) || 1); for (const [g, s] of [['-', 1], ['<', -1]]) part({ x: o.x, y: o.y, vx: -uy * s * 5 + ux * 2, vy: ux * s * 5 + uy * 2, sz: 0.7, slot: sMono(g), c: [0.95, 0.9, 0.78], life: 0.5, k: 'ink', drag: 3, vr: s * 14 }); if (lim('axeCut', 120)) { SFX.ping(); hitstop(0.02); } if (lim('axeCutW', 250)) burst(o.x + ux * 0.6, o.y - 1.0, 'TNK!', 0.6, WHT, WHT, { tc: [0.15, 0.15, 0.15] }); }   // an axe cuts an arrow out of the air: you see it, hear it, feel it
       const t = tt(b.x, b.y);
       if (t === T.GLASS) { breakGlass(b.x, b.y); if (b.kind === 'pellet') { b.vx *= 0.8; b.vy *= 0.8; } }
       else if (t === T.WALL || t === T.VOID || t === T.STONE || ((t === T.PLO || t === T.PUP) && solid(b.x, b.y))) { sparks(b.x - b.vx / sp * 0.15, b.y - b.vy / sp * 0.15, 3); b.dead = true; if (b.kind === 'pellet' && chance(0.3)) stamp(b.x - b.vx / sp * 0.2, b.y - b.vy / sp * 0.2, 0.2, [0.1, 0.1, 0.1], 0.5); break; }
