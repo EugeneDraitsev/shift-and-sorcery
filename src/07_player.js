@@ -68,7 +68,10 @@ function playerUpdate(rdt) {
   if (sp > 2 && chance(pdt * (P.upper && G.char === 'b' ? 14 : 4))) dust(P.x, P.y + 0.2, 1);
   if (P.upper && G.char === 'a' && sp > 3 && chance(rdt * 30)) after(P.x, P.y, sAct('A'), ch.upSize, 0, ch.col, 0.2);
   if (G.inc) { if (IN.fireP) { const S = chargeSpell(); if (S && !spellTargets(S)) { if (lim('notgt', 300)) fizzle('no target'); } else if (incCast() && IN.shift && !G.cleared && G.enemies.some(e => !e.dead && e.kind !== 'boss')) IN.fresh = true; } }   // a click while the pen is up casts at once (and, ⇧ still held, the pen comes back)
-  else if (IN.fireP || (IN.fire && (G.char === 'a' || G.char === 'b') && !P.upper) || (IN.fire && G.char === 'c' && !P.boom && !(P.upper && G.capsOn))) attack();
+  else { if (IN.fireP) P.fBuf = 0.12; else P.fBuf = Math.max(0, (P.fBuf || 0) - rdt);   // a tap during the swing is kept for a beat: mashing never eats a slash
+    const buf = P.fBuf > 0 && P.cd <= 0 && (G.char === 'a' || G.char === 'b') && !P.upper && !IN.fireP, cd0 = P.cd; if (buf) { P.fBuf = 0; IN.fireP = true; }
+    if (IN.fireP || (IN.fire && (G.char === 'a' || G.char === 'b') && !P.upper) || (IN.fire && G.char === 'c' && !P.boom && !(P.upper && G.capsOn))) attack();
+    if (cd0 <= 0) P.fBuf = 0; if (buf) IN.fireP = false; }
   if (P.upper && G.char === 'b') bCrush();
   if (P.upper && G.char === 'c' && G.capsOn) cInhale(pdt);
   if (P.boom) boomUpdate(pdt);
@@ -169,7 +172,7 @@ function pushOut(e) {
 }
 function attack() {
   const c = G.char, up = P.upper;
-  if (c === 'a') { if (!up) aSlash(); else if (IN.fireP && !(G.capsOn && G.L.boss)) aDash(false); else if (IN.fireP && lim('capsHint', 600)) { for (const id of ['hCaps', 'tShift']) { const el = $(id); if (el) { el.classList.remove('ping'); void el.offsetWidth; el.classList.add('ping'); } } if ($('hCaps').style.display === 'none') banner('hold ⇧, then slash', [0.35, 1, 0.55, 1], 1.2); SFX.tick(); burst(P.x, P.y - 1.5, '⇧', 0.6, [0.35, 1, 0.55, 1], WHT, { dy: 0.4, now: true, star: false, life: 0.6 }); } }   // the CAPS line itself pings: no copy of it
+  if (c === 'a') { if (!up) aSlash(); else if (IN.fireP && !(G.capsOn && G.L.boss)) aDash(false); else if (IN.fireP && lim('capsHint', 600)) { for (const id of ['hCaps', 'tShift']) { const el = $(id); if (el) { el.classList.remove('ping'); void el.offsetWidth; el.classList.add('ping'); } } if ($('hCaps').style.display === 'none') banner('hold ⇧, then slash', [0.35, 1, 0.55, 1], 1.2); SFX.tick(); burst(P.x, P.y - 2.2, '⇧', 1.4, [0.35, 1, 0.55, 1], WHT, { dy: 0.4, now: true, star: false, life: 0.8, tc: [0.05, 0.05, 0.05] }); } }   // the CAPS line itself pings: no copy of it
   else if (c === 'b') { if (!up) bShotgun(); else if (IN.fireP) bPound(false); }
   else { if (!up || !G.capsOn) cThrow(); else if (IN.fireP) cBite(); }   // the maw bites only while CAPS LOCK holds her CAPITAL
 }
@@ -177,7 +180,7 @@ function attack() {
 function aSlash() {
   if (P.cd > 0) return; P.cd = 0.23; P.swing = 1; P.swingDir *= -1;
   const a = P.ang, R_ = 1.5, ch = CH.a;
-  slashFx(P.x, P.y, a, R_, ch.col, P.swingDir); SFX.slash(); kickCam(a, 0.12); { const Bz = G.boss && !G.boss.dead && G.boss.state === 'fight' ? G.boss : null; if (!(Bz && bossNear(Bz, P.x + Math.cos(a) * 1.4, P.y + Math.sin(a) * 1.4, P.r + 0.4))) { P.vx += Math.cos(a) * 2.5; P.vy += Math.sin(a) * 2.5; } }   // no lunge into the CAPS LORD
+  if (G.L.boss) slashFx(P.x, P.y, a, R_ * 1.5, ch.col, P.swingDir, 0.2, 1.7); else slashFx(P.x, P.y, a, R_, ch.col, P.swingDir); SFX.slash(); kickCam(a, 0.12); { const Bz = G.boss && !G.boss.dead && G.boss.state === 'fight' ? G.boss : null; if (!(Bz && bossNear(Bz, P.x + Math.cos(a) * 1.4, P.y + Math.sin(a) * 1.4, P.r + 0.4))) { P.vx += Math.cos(a) * 2.5; P.vy += Math.sin(a) * 2.5; } }   // no lunge into the CAPS LORD; in his hall the arc drawn is the arc that cuts his letters
   for (const e of G.enemies) {
     if (e.dead) continue; const dx = e.x - P.x, dy = e.y - P.y, d = Math.hypot(dx, dy);
     if (e.kind === 'boss') { if (bossNear(e, P.x + Math.cos(a) * 1.5, P.y + Math.sin(a) * 1.5, 1.6) && hitEnemy(e, 1.6, 'slash', Math.cos(a), Math.sin(a))) { const nx = clamp(P.x, e.x - e.w / 2, e.x + e.w / 2), ny = clamp(P.y, e.y - e.h / 2, e.y + e.h / 2); sparks(nx, ny, 14, ch.col); sparks(nx, ny, 5, [1, 1, 1]); part({ x: nx, y: ny, vx: 0, vy: 0, sz: 0.9, slot: sMono('*'), c: [1, 0.95, 0.5], life: 0.16, k: 'ink', glow: 1, vr: 9 }); beam(P.x + Math.cos(a) * 1.2, P.y + Math.sin(a) * 1.2, nx, ny, 0.5, [...ch.col, 1], [1, 1, 1, 1], 0.12, 1, 'dot'); P.vx -= Math.cos(a) * 1.5; P.vy -= Math.sin(a) * 1.5; } continue; }   // the cut lands on him where you can see it, and you bounce off
@@ -386,5 +389,5 @@ function playerDraw() {
   else if (G.char === 'b' && !P.upper && P.cd < 0.25) gspr(1, sAct('¥'), wx, wy, 0.9, a + PI / 2, [0.85, 0.8, 0.72], 1, dk, 1, 0.3);
   else if (G.char === 'c' && !(P.upper && G.capsOn) && !P.boom) gspr(1, sAct(')'), wx, wy, 0.95, a, ch.col, 1, dk, 1, 0.8);
   else if (G.char === 'c' && P.upper && G.capsOn) { gspr(1, sAct('<'), P.x + Math.cos(a) * 1.15, P.y + Math.sin(a) * 1.15, 1.1, a + PI, ch.col, 0.9, dk, 0.8, 1); if (P.mouth > 0) text(2, '' + P.mouth, P.x, P.y - 1.6, 0.6, 0, 'act', YEL, 1, dk, 1, { glow: 0.6 }); }
-  if (P.boom) { const b = P.boom; if (b.again) gspr(1, SLOT.SOFT, b.x, b.y, 2.4 + 0.25 * Math.sin(G.time * 50), 0, [1, 1, 0.8], 0.4, dk, 0, 1);   /* a throw is queued: it glows */ gspr(1, sAct(')'), b.x, b.y, 1.4, b.spin, ch.col, 1, dk, 1, 1.1); after(b.x, b.y, sAct(')'), 1.2, b.spin - 0.6, ch.col, 0.12); }
+  if (P.boom) { const b = P.boom; if (b.again) gspr(1, SLOT.SOFT, b.x, b.y, 2.4 + 0.25 * Math.sin(G.time * 25), 0, [1, 1, 0.8], 0.4, dk, 0, 1);   /* a throw is queued: it glows */ gspr(1, sAct(')'), b.x, b.y, 1.4, b.spin, ch.col, 1, dk, 1, 1.1); after(b.x, b.y, sAct(')'), 1.2, b.spin - 0.6, ch.col, 0.12); }
 }

@@ -117,7 +117,7 @@ function newStrike(kind) { G.strike = { id: (G.strike ? G.strike.id : 0) + 1, t:
 function standDown() { ring(P.x, P.y, 1.2, 0.1, [0.6, 0.6, 0.7, 1], 0.25, { chars: ['·'] }); SFX.tick(); P.quiet = 1; }
 function popup(x, y, txt, col = [1, 0.85, 0.35]) { const hw = txt.length * 0.13 * Math.max(0.55, minText(12)) / 0.55 + 0.2; y = unstack(x, offHero(x, y, hw, 0.3), hw); x += UNX; { const zz = Math.max(G.cam.zoom || 60, G.cam.zbase || 0), half = R.W / 2 / zz, sl = G.cam.x - half + hw, sr = G.cam.x + half - hw; if (sl < sr) x = clamp(x, sl, sr); } G.fxs.push({ k: 'pop', hw, hh: 0.3, x, y, t: 0, life: 0.9, txt, col }); }   // never on top of the hero
 function bubble(e, txt, col = WHT, life = 0.9) { G.fxs.push({ k: 'bub', e, x: e.x, y: e.y, t: 0, life, txt, col }); }
-function slashFx(x, y, ang, r, col, dir, life = 0.17) { G.fxs.push({ k: 'slash', x, y, ang, r, col, dir, t: 0, life }); }
+function slashFx(x, y, ang, r, col, dir, life = 0.17, span = 1.05) { G.fxs.push({ k: 'slash', x, y, ang, r, col, dir, t: 0, life, span }); }
 function beam(x, y, x2, y2, w, c1, c2, life = 0.08, add = 1, style = 'line') { G.fxs.push({ k: 'beam', x, y, x2, y2, w, c1, c2, t: 0, life, add, style, seed: Math.random() }); }
 function after(x, y, slot, size, rot, col, life = 0.25) { G.fxs.push({ k: 'aft', x, y, slot, size, rot, col, t: 0, life }); }
 function disc(x, y, r, c1, c2, life = 0.35) { G.fxs.push({ k: 'disc', x, y, r, c1, c2, t: 0, life, seed: Math.random() * 100 }); }
@@ -183,7 +183,7 @@ function fxDraw1(f, ink) {
         spr(1, f.x + Math.cos(an) * rr, f.y + Math.sin(an) * rr, 0.6 + (1 - d) * 0.5, 0.6 + (1 - d) * 0.5, an, sAct(['@', '#', '%', '*', '&', '#'][i % 6]), col, a, ink, a * 0.4, 1);
       }
     } else if (f.k === 'slash') {
-      const span = 1.05, n = 9, sw = Math.min(1, k * 2.6), a = 1 - k;
+      const span = f.span || 1.05, n = Math.round(9 * span / 1.05), sw = Math.min(1, k * 2.6), a = 1 - k;
       for (let i = 0; i < n; i++) {
         const u = i / (n - 1); if ((f.dir > 0 ? u : 1 - u) > sw) continue;
         const an = f.ang + (u - 0.5) * 2 * span, px = f.x + Math.cos(an) * f.r * 0.75, py = f.y + Math.sin(an) * f.r * 0.75;
