@@ -227,7 +227,7 @@ function gameUpdate(rdt) {
     ts *= clamp(0.05 + Math.max(sp, act), 0.05, 1);
   }
   if (G.slowT > 0) { G.slowT -= rdt; ts *= 0.3; }
-  if (G.inc && !incCan()) incCancel();
+  if (G.inc && !incCan()) { if (G.capsOn) incClose(false); else incCancel(); }   // CAPS LOCK takes the pen away: no fee
   if (G.stopT > 0) { G.stopT -= rdt; ts = Math.min(ts, 0.04); }   // STOP: the world waits, you do not
   if (G.inc && !G.inc.dry && !G.inc.idle) { ts = Math.min(ts, CHARGE_TS); ps = CHARGE_PS; if (G.inc.t >= G.inc.max) { const S = chargeSpell(); if (S && spellTargets(S)) { incCast(); if (IN.shift && !G.cleared && G.enemies.some(e => !e.dead && e.kind !== 'boss')) IN.fresh = true; } else { G.inc.idle = true; fizzle('no target'); buzz(30); } } }   // the pen is up: the world all but stops, she can still walk
   if (G.freeCaps > 0) G.freeCaps -= rdt;

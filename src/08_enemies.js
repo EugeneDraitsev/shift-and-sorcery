@@ -474,7 +474,7 @@ function bossNear(b, x, y, r) { return !b.dead && b.state !== 'dying' && Math.ab
 function bossHit(b, dmg, cause) {
   if (b.state !== 'fight') return false;
   const word = cause === 'fire' || cause === 'zap' || cause === 'arcane' || cause === 'stone' || cause === 'ice';   // it is deaf to shouting, not to spelling
-  if (G.char === 'b' && !word) dmg *= 1.6;   // axes and quakes bite deeper: the Barbarian's fight should not run twice as long as the others'
+  if (G.char === 'b' && !word) dmg *= 1.85;   // axes and quakes bite deeper: the Barbarian's fight should not run twice as long as the others'
   if (G.capsOn && P.upper && !word) { if (lim('immune', 700)) { burst(b.x, b.y - 2, 'NO SHOUTING!', 0.85, RED4, WHT); banner('hold ⇧ to be small and hurt it', [0.35, 1, 0.55, 1], 1.6); SFX.clang(); } return false; }
   b.hp -= dmg; b.flash = 0.15; SFX.thud(); shake(0.12); hitstop(0.02); popup(b.x + rnd(-1, 1), b.y - 1.6, '-' + (Math.round(dmg * 10) / 10));
   G.score += Math.round(dmg * 60);
@@ -488,7 +488,7 @@ function bossDie(b) {
   SFX.boom(); flash(0.6, [1, 1, 1]); shake(1); G.score += 5000; popup(b.x, b.y - 2, '+5000'); G.slowT = 2.0; hitstop(0.25); G.inv = 0.38; figBurst(b.x, b.y - 4.6, 'DELETED', 0.34, [1, 1, 0.8], [1, 0.2, 0.2], 2.6, 3); speedLines(b.x, b.y, 40, [1, 0.9, 0.6], 9);
   if (P.upper) goLower(false);
 }
-function bossWordY(b, up) { const zz = G.cam.zoom || 60, tpp = zz * innerHeight / Math.max(1, R.H), camTop = G.cam.y - R.H / 2 / zz; return up - 1 < camTop + (IN.touch ? 90 : 120) / tpp || (P.alive && P.y < b.y - b.h / 2) ? b.y + b.h / 2 + 2.2 : up; }
+function bossWordY(b, up) { const zz = G.cam.zoom || 60, tpp = zz * innerHeight / Math.max(1, R.H), camTop = G.cam.y - R.H / 2 / zz; let y = up - 1 < camTop + (IN.touch ? 90 : 120) / tpp || (P.alive && P.y < b.y - b.h / 2) ? b.y + b.h / 2 + 2.2 : up; if (P.alive && Math.abs(P.y - y) < 2 && Math.abs(P.x - b.x) < 5) y = y > b.y ? Math.max(y, P.y + 2.6) : Math.min(y, P.y - 2.6); return y; }   // never on the hero
 function bossUpdate(b, dt) {
   b.t += dt; b.flash = Math.max(0, b.flash - dt * 4);
   if (b.reshove && b.state === 'fight') { if (P.inv <= 0) b.reshove = 0; else if (P.inv < 0.12 && bossBody(b, P.x, P.y, P.r * 0.5 + 0.15)) { b.reshove = 0; const ax = P.x - b.x, ay = (P.y - b.y) || 0.01, l = Math.max(Math.abs(ax) / (b.w / 2 + P.r + 0.6), Math.abs(ay) / Math.max(b.h / 2 + P.r + 0.6, 3.7)) || 1, nx = b.x + ax / l, ny = b.y + ay / l; if (!solid(nx, ny)) { P.x = nx; P.y = ny; } P.vx = P.vy = 0; P.inv = Math.max(P.inv, 0.5); shake(0.2); b.flash = 0.2; { const dx = P.x - b.x, dy = P.y - b.y, dl = Math.hypot(dx, dy) || 1; burst(P.x + dx / dl * 1.5, P.y + dy / dl * 1.5, 'MOVE!', 0.9, WHT, RED4, { tc: WHT, now: true }); } } }   // MOVE!'s grace: still in him as it runs out? one more shove

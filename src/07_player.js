@@ -45,7 +45,7 @@ function playerUpdate(rdt) {
   let il = Math.hypot(ix, iy); if (il > 1) { ix /= il; iy /= il; il = 1; }
   if (IN.rollP && P.rollCd <= 0 && !P.dash && !P.bite) {
     P.roll = 0.24; P.rollCd = G.shocks.length ? 0.34 : 0.5;   // a ring is out: the roll is back as soon as its i-frames end
-    const a = il > 0.1 ? Math.atan2(iy, ix) : P.ang; P.rdx = Math.cos(a); P.rdy = Math.sin(a); P.inv = Math.max(P.inv, G.shocks.length ? 0.34 : 0.27); SFX.roll(); dust(P.x, P.y, 5);
+    const a = il > 0.1 ? Math.atan2(iy, ix) : P.ang; P.rdx = Math.cos(a); P.rdy = Math.sin(a); P.inv = Math.max(P.inv, G.shocks.length ? (G.char === 'b' ? 0.42 : 0.34) : 0.27); SFX.roll(); dust(P.x, P.y, 5);
     after(P.x, P.y, sAct(P.upper ? G.char.toUpperCase() : G.char), lerp(2.3, ch.upSize, P.up), 0, ch.col, 0.22);
   }
   P.r = (G.char === 'b' && P.upper) ? 0.62 : ch.r;
@@ -115,7 +115,7 @@ function goUpper() {
   flash(0.12, sc); punch(-0.09); shake(0.25); aberr(7); if (G.char !== 'c') hitstop(0.045);   // the pen's timing starts at once
   ring(P.x, P.y, 3.2, 0.3, [sc[0], sc[1], sc[2], 1], 0.4); ripple(P.x, P.y, 0.03);
   if (G.char !== 'c') shoveNova();   // the Conjurer's nova goes off when she casts, not when she lifts the pen
-  if (G.char !== 'c' && G.time - (G.shoutT || -9) > 1.5) { G.shoutT = G.time; figBurst(P.x - Math.cos(P.ang) * 1.5, Math.sin(P.ang) < -0.45 || shoutLow() ? P.y + 2.3 : P.y - 2.7, pick(SHOUT[G.char]), 0.21, [1, 1, 1], CH[G.char].col, 0.75); G.shoutFx = G.fxs[G.fxs.length - 1]; }
+  if (G.char !== 'c' && !G.capsOn && G.time - (G.shoutT || -9) > 1.5) { G.shoutT = G.time; figBurst(P.x - Math.cos(P.ang) * 1.5, Math.sin(P.ang) < -0.45 || shoutLow() ? P.y + 2.3 : P.y - 2.7, pick(SHOUT[G.char]), 0.21, [1, 1, 1], CH[G.char].col, 0.75); G.shoutFx = G.fxs[G.fxs.length - 1]; }
   speedLines(P.x, P.y, 16, mix3(sc, [1, 1, 1], 0.4), 3); impact(P.x, P.y, sAct(G.char.toUpperCase()), CH[G.char].upSize * 0.7, CH[G.char].col);
   if (G.L.flare) flare();
 }
@@ -169,7 +169,7 @@ function pushOut(e) {
 }
 function attack() {
   const c = G.char, up = P.upper;
-  if (c === 'a') { if (!up) aSlash(); else if (IN.fireP) aDash(false); }
+  if (c === 'a') { if (!up) aSlash(); else if (IN.fireP && !(G.capsOn && G.L.boss)) aDash(false); else if (IN.fireP && lim('capsHint', 900)) banner(IN.touch ? 'CAPS LOCK · hold ⇧ to be small' : 'CAPS LOCK · hold ⇧ to be small and hurt it', [0.35, 1, 0.55, 1], 1.2); }
   else if (c === 'b') { if (!up) bShotgun(); else if (IN.fireP) bPound(false); }
   else { if (!up || !G.capsOn) cThrow(); else if (IN.fireP) cBite(); }   // the maw bites only while CAPS LOCK holds her CAPITAL
 }
@@ -180,7 +180,7 @@ function aSlash() {
   slashFx(P.x, P.y, a, R_, ch.col, P.swingDir); SFX.slash(); kickCam(a, 0.12); { const Bz = G.boss && !G.boss.dead && G.boss.state === 'fight' ? G.boss : null; if (!(Bz && bossNear(Bz, P.x + Math.cos(a) * 1.4, P.y + Math.sin(a) * 1.4, P.r + 0.4))) { P.vx += Math.cos(a) * 2.5; P.vy += Math.sin(a) * 2.5; } }   // no lunge into the CAPS LORD
   for (const e of G.enemies) {
     if (e.dead) continue; const dx = e.x - P.x, dy = e.y - P.y, d = Math.hypot(dx, dy);
-    if (e.kind === 'boss') { if (bossNear(e, P.x + Math.cos(a) * 1.5, P.y + Math.sin(a) * 1.5, 1.6) && hitEnemy(e, 1.5, 'slash', Math.cos(a), Math.sin(a))) { const nx = clamp(P.x, e.x - e.w / 2, e.x + e.w / 2), ny = clamp(P.y, e.y - e.h / 2, e.y + e.h / 2); sparks(nx, ny, 7, ch.col); beam(P.x + Math.cos(a) * 1.2, P.y + Math.sin(a) * 1.2, nx, ny, 0.35, [...ch.col, 1], [1, 1, 1, 1], 0.12, 1, 'dot'); P.vx -= Math.cos(a) * 1.5; P.vy -= Math.sin(a) * 1.5; } continue; }   // the cut lands on him where you can see it, and you bounce off
+    if (e.kind === 'boss') { if (bossNear(e, P.x + Math.cos(a) * 1.5, P.y + Math.sin(a) * 1.5, 1.6) && hitEnemy(e, 1.5, 'slash', Math.cos(a), Math.sin(a))) { const nx = clamp(P.x, e.x - e.w / 2, e.x + e.w / 2), ny = clamp(P.y, e.y - e.h / 2, e.y + e.h / 2); sparks(nx, ny, 14, ch.col); sparks(nx, ny, 5, [1, 1, 1]); beam(P.x + Math.cos(a) * 1.2, P.y + Math.sin(a) * 1.2, nx, ny, 0.5, [...ch.col, 1], [1, 1, 1, 1], 0.12, 1, 'dot'); P.vx -= Math.cos(a) * 1.5; P.vy -= Math.sin(a) * 1.5; } continue; }   // the cut lands on him where you can see it, and you bounce off
     if (d - e.r > R_) continue;
     if (Math.abs(angN(Math.atan2(dy, dx) - a)) > 1.1 && d > 0.6) continue;
     hitEnemy(e, 1, 'slash', dx / (d || 1), dy / (d || 1), { power: 5 });
@@ -270,14 +270,13 @@ function bCrush() {
 }
 // --- c
 function cThrow() {
-  if (P.boom) { const minOut = IN.touch ? 0.32 : 0.18; if (P.boom.out && P.boom.t >= minOut) { P.boom.out = false; P.boom.t = Math.max(P.boom.t, 0.3); SFX.ui(); } else if (IN.touch) P.boomQ = G.time; else if (P.boom.out) P.boom.recall = true; return; }   // a phone tap while it flies throws again on the catch; a desktop click recalls (remembered if early)
+  if (P.boom) { const minOut = IN.touch ? 0.32 : 0.3; if (P.boom.out && P.boom.t >= minOut) { P.boom.out = false; P.boom.t = Math.max(P.boom.t, 0.3); SFX.ui(); } else P.boomQ = G.time; return; }   // a click / tap while it flies out throws again the moment it is caught; a later one calls it back
   if (P.cd > 0) return; P.cd = 0.12; const a = P.ang;
   P.boom = { x: P.x + Math.cos(a) * 0.5, y: P.y + Math.sin(a) * 0.5, vx: Math.cos(a) * 21, vy: Math.sin(a) * 21, out: true, t: 0, spin: 0, r: 0.32, hit: new Map() };
   SFX.throw(); kickCam(a, 0.1);
 }
 function boomUpdate(dt) {
   const b = P.boom; b.t += dt; b.spin += dt * 30; SFX.whirr();
-  if (b.out && b.recall && b.t >= 0.18) { b.recall = false; b.out = false; b.t = Math.max(b.t, 0.3); SFX.ui(); }   // a click in its first 0.18 s calls it back as soon as it may
   if (b.out) {
     const k = Math.exp(-dt * 1.2); b.vx *= k; b.vy *= k; const sp = Math.hypot(b.vx, b.vy), n = Math.ceil(sp * dt / 0.18) + 1;
     for (let i = 0; i < n; i++) {
