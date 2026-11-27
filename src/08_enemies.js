@@ -473,6 +473,7 @@ function bossNear(b, x, y, r) { return !b.dead && b.state !== 'dying' && Math.ab
 function bossHit(b, dmg, cause) {
   if (b.state !== 'fight') return false;
   const word = cause === 'fire' || cause === 'zap' || cause === 'arcane' || cause === 'stone' || cause === 'ice';   // it is deaf to shouting, not to spelling
+  if (G.char === 'b' && !word) dmg *= 1.35;   // axes and quakes bite deeper: the Barbarian's fight should not run twice as long as the others'
   if (G.capsOn && P.upper && !word) { if (lim('immune', 700)) { burst(b.x, b.y - 2, 'NO SHOUTING!', 0.85, RED4, WHT); banner('hold ⇧ to be small and hurt it', [0.35, 1, 0.55, 1], 1.6); SFX.clang(); } return false; }
   b.hp -= dmg; b.flash = 0.15; SFX.thud(); shake(0.12); hitstop(0.02); popup(b.x + rnd(-1, 1), b.y - 1.6, '-' + (Math.round(dmg * 10) / 10));
   G.score += Math.round(dmg * 60);
@@ -496,7 +497,7 @@ function bossUpdate(b, dt) {
       const ax = P.x - b.x, ay = (P.y - b.y) || 0.01, l = Math.hypot(ax / (b.w / 2 + P.r + 0.3), ay / (b.h / 2 + P.r + 0.3)) || 1, nx = b.x + ax / l, ny = b.y + ay / l;
       if (!solid(nx, ny)) { P.x = nx; P.y = ny; } P.vx = P.vy = 0; P.inv = Math.max(P.inv, 0.5);
     }
-    if (b.t > 2.4) { b.state = 'fight'; b.t = 0; if (bossBody(b, P.x, P.y, P.r + 0.3)) P.inv = Math.max(P.inv, 0.6); }
+    if (b.t > 2.4) { b.state = 'fight'; b.t = 0; if (bossBody(b, P.x, P.y, P.r + 0.3)) { P.inv = Math.max(P.inv, 0.6); b.flash = 0.3; burst(P.x, P.y - 1.2, 'MOVE!', 0.8, RED4, WHT); } }   // from now on his touch kills: say so
     return;
   }
   if (b.state === 'dying') {

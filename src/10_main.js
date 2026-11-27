@@ -361,7 +361,7 @@ function hudUpdate(rdt) {
     const done = G.char === 'c' ? G.tutCast : G.tutUp;
     if (!done) hint = G.lvl === 0 && G.kills === 0 && G.lt < 8 ? (IN.touch ? (innerWidth <= 360 ? 'left: move\nright: strike' : 'left: move · right: strike') : 'WASD · click') : IN.touch ? (innerWidth <= 360 ? '⇧ hold · drag\nlet go' : 'hold ⇧ · drag to aim · let go') : G.char === 'c' ? 'hold ⇧ · let go to cast' : 'hold ⇧ · let go';
   }
-  if (G.capsOn || (G.titleT > 0 && IN.touch) || G.msgT > 0 || (IN.touch && G.boss && !G.boss.dead) || G.fxs.some(f => f.k === 'fig' && f.txt === 'CLEAR')) hint = '';   // one thing at a time
+  if (G.capsOn || (G.titleT > 0 && IN.touch) || G.msgT > 0 || (G.boss && !G.boss.dead) || G.fxs.some(f => f.k === 'fig' && f.txt === 'CLEAR')) hint = '';   // one thing at a time
   hset('hint', hint, v => $('hHint').textContent = v);
 }
 
@@ -407,7 +407,7 @@ function exitArrowDraw() {
 }
 // the last belt tile before a grinder, when it is running into it: a pulsing red arrow
 function beltWarnDraw() { for (const [x, y] of G.beltEdge || []) { const d = convDir(x + 0.5, y + 0.5); if (tt(x + 0.5 + d[0], y + 0.5 + d[1]) !== T.SHRED) continue; spr(0, x + 0.5, y + 0.5, 1.35, 1.35, Math.atan2(d[1], d[0]), sAct('>'), [1, 0.25, 0.15], 0.8 + 0.2 * Math.sin(G.time * 12), [0, 0, 0], 0.7, 1.5); } }
-function crackDraw() { if (G.L.mech !== 'CHASMS' || !P.alive) return; const x = Math.floor(P.x), y = Math.floor(P.y), s = WD.s[y * WD.w + x]; if (WD.t[y * WD.w + x] !== T.CRACK || s < 0.05) return; spr(0, x + 0.5, y + 0.5, 1.6, 1.3, 0, SLOT.SOFT, [1, 0.2, 0.1], Math.min(0.8, s * 0.9), [0, 0, 0], 0, 1.2); const bl = s > 0.7 && Math.floor(G.time * 14) % 2 === 0; const big = P.upper && G.char === 'b' ? 3.6 : 1.25; spr(2, big > 2 ? P.x : x + 0.5, big > 2 ? P.y : y + 0.5, big, big, 0, SLOT.RING, bl ? [1, 1, 1] : [1, 0.2, 0.1], 0.5 + 0.5 * s, [0, 0, 0], 0, 1.2); if (big > 2 && s > 0.4) text(2, '!', P.x, P.y - 2.3, 0.9, 0, 'act', bl ? [1, 1, 1] : [1, 0.3, 0.2], 1, [0, 0, 0], 0.8); }   // it is giving way under you
+function crackDraw() { if (G.L.mech !== 'CHASMS' || !P.alive) return; const x = Math.floor(P.x), y = Math.floor(P.y), s = WD.s[y * WD.w + x]; if (WD.t[y * WD.w + x] !== T.CRACK || s < 0.05) return; spr(0, x + 0.5, y + 0.5, 1.6, 1.3, 0, SLOT.SOFT, [1, 0.2, 0.1], Math.min(0.8, s * 0.9), [0, 0, 0], 0, 1.2); const bl = s > 0.7 && Math.floor(G.time * 14) % 2 === 0; const big = P.upper && G.char === 'b' ? 5 : 1.25; spr(2, big > 2 ? P.x : x + 0.5, big > 2 ? P.y : y + 0.5, big, big, 0, SLOT.RING, bl ? [1, 1, 1] : [1, 0.2, 0.1], big > 2 ? 0.7 + 0.3 * s : 0.5 + 0.5 * s, [0, 0, 0], 0, 1.2); if (big > 2 && s > 0.4) text(2, '!', P.x, P.y - 3, 1.5, 0, 'act', bl ? [1, 1, 1] : [1, 0.9, 0.3], 1, [0, 0, 0], 0.9); }   // it is giving way under you
 function render() {
   SBn[0] = SBn[1] = SBn[2] = 0; FBn[0] = FBn[1] = 0;
   beltWarnDraw(); crackDraw(); doorsDraw(); lampsDraw(); runesDraw(); barrelsDraw(); enemiesDraw();
