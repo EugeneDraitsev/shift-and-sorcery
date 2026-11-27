@@ -71,7 +71,7 @@ $('gl').addEventListener('mousedown', e => {
   if (e.button === 0) { IN.fire = true; IN.fireP = true; } else if (e.button === 2) IN.rollP = true;
 });
 $('mPlay').onclick = e => { e.stopPropagation(); startGame(); };
-$('title').addEventListener('click', e => { if (!e.target.closest('.corner')) startGame(); });   // the whole splash is the play button
+$('title').addEventListener('click', e => { if (!e.target.closest('.corner, .menu')) startGame(); });   // the whole splash is the play button (the menu's own controls aside)
 $('mChapters').onclick = e => { e.stopPropagation(); auInit(); SFX.ui(); toIssues(); };
 $('bMenu').onclick = () => { SFX.ui(); toTitle(); };
 $('sBack').onclick = () => { SFX.ui(); toTitle(); };
@@ -83,7 +83,6 @@ $('bPlay').onclick = () => playNext();
 $('rIssues').onclick = e => { e.stopPropagation(); toIssues(); }; $('rRetry').onclick = e => { e.stopPropagation(); restart(); }; $('rNext').onclick = e => { e.stopPropagation(); nextIssue(); };
 $('dIssues').onclick = e => { e.stopPropagation(); toIssues(); };
 // the splash has one sound switch: loud, quiet, silent (the sliders are in the pause menu)
-$('mSound').onclick = e => { e.stopPropagation(); auInit(); const lv = AU.vol.mus > 50 ? [40, 45] : AU.vol.mus > 0 ? [0, 0] : [80, 90]; auVol('mus', lv[0]); auVol('sfx', lv[1]); volSync(); SFX.ui(); };
 $('pResume').onclick = () => pause(false); $('pRestart').onclick = () => { pause(false); restart(); }; $('pIssues').onclick = () => { pause(false); toIssues(); };
 $('pMenu').onclick = () => { pause(false); toTitle(); };
 // flashes: full or low (and low by default for prefers-reduced-motion): screen flashes, negatives and colour fringes
@@ -91,7 +90,7 @@ const FXQ = { k: store.get('fxLow', matchMedia('(prefers-reduced-motion: reduce)
 function fxSync() { $('pFx').textContent = 'flashes · ' + (FXQ.k < 1 ? 'low' : 'full'); }
 $('pFx').onclick = () => { FXQ.k = FXQ.k < 1 ? 1 : 0.3; store.set('fxLow', FXQ.k < 1); fxSync(); SFX.ui(); }; fxSync();
 // music + sounds sliders (main menu and pause share them)
-function volSync() { document.querySelectorAll('input[data-vol]').forEach(el => { const v = AU.vol[el.dataset.vol]; el.value = v; el.style.setProperty('--p', v + '%'); el.nextElementSibling.textContent = v; }); $('mSound').textContent = 'sound ' + (AU.vol.mus > 50 ? '●●' : AU.vol.mus > 0 ? '●○' : '○○'); }
+function volSync() { document.querySelectorAll('input[data-vol]').forEach(el => { const v = AU.vol[el.dataset.vol]; el.value = v; el.style.setProperty('--p', v + '%'); el.nextElementSibling.textContent = v; }); }
 document.querySelectorAll('input[data-vol]').forEach(el => { el.addEventListener('input', () => {
   const k = el.dataset.vol; auInit(); auVol(k, +el.value); volSync();
   if (k === 'sfx' && lim('volp', 80)) SFX.ui();
@@ -103,7 +102,10 @@ $('ending').addEventListener('click', e => { if (IN.touch && G.time - (G.endAt |
 // --- screens
 const SCREENS = ['boot', 'title', 'select', 'issues', 'intro', 'dead', 'results', 'pause', 'ending'];
 function show(id) {
-  for (const s of SCREENS) $(s).classList.toggle('on', s === id); $('hud').classList.toggle('on', ['play', 'dead', 'paused'].includes(G.state));
+  for (const s of SCREENS) $(s).classList.toggle('on', s === id);
+  const inPlay = ['play', 'dead', 'paused'].includes(G.state);
+  $('hud').classList.toggle('on', inPlay);
+  $('ui').classList.toggle('playing', inPlay);
   if (!id && document.activeElement && document.activeElement !== document.body) document.activeElement.blur();   // a menu button must not keep the keyboard during play
   if (G.state !== 'play') { document.body.classList.remove('cardOn'); $('hTitle').classList.remove('on'); delete HUD.title; }   // a chapter card never outlives play
   padShow();
@@ -309,7 +311,7 @@ function worldToUV(x, y) {
 // --- HUD
 const HUD = {};
 function hset(k, v, fn) { if (HUD[k] !== v) { HUD[k] = v; fn(v); } }
-const ELCOL = { fire: '#ff9a3a', ice: '#7fe0ff', storm: '#b4c0ff', stone: '#d8c49a', arcane: '#e08cff' };
+const ELCOL = { fire: '#e4853a', ice: '#7ec4b0', storm: '#9aa8dc', stone: '#d4be8c', arcane: '#be92d8' };
 // the banner takes the first slot that clears the CAPS LORD's whole body (his crown is the fight's state), the hero, the thumb buttons and the move thumb;
 // then the same without the move thumb; then the boss and buttons farthest from the hero; then boss and hero; then the boss alone
 function placeMsg(force) {
@@ -373,7 +375,7 @@ function hudUpdate(rdt) {
   hset('selT', G.selT, () => { const el = $('hSpell').querySelector('.sel'); if (el && G.time - G.selT < 0.3) { el.classList.remove('pick'); void el.offsetWidth; el.classList.add('pick'); } });   // a fresh pick kicks
   const live = G.enemies.filter(e => !e.dead && e.kind !== 'boss');
   hset('left', G.L.boss || G.cleared ? '' : live.map(e => e.g).sort().join(''), v => {
-    $('hLeft').innerHTML = [...v].slice(0, 28).map(g => { const D = Object.values(EDEF).find(d => d.g === g); const c = D ? '#' + D.col.map(x => Math.round(x * 255).toString(16).padStart(2, '0')).join('') : '#fff'; return `<span style="color:${c}">${escH(g)}</span>`; }).join('');
+    $('hLeft').innerHTML = [...v].slice(0, 28).map(g => { const D = Object.values(EDEF).find(d => d.g === g); const c = D ? '#' + D.col.map(x => Math.round(x * 255).toString(16).padStart(2, '0')).join('') : '#e8dec4'; return `<span style="color:${c}">${escH(g)}</span>`; }).join('');
   });
   const b = G.boss;
   hset('boss', b && !b.gone && b.state !== 'intro' ? Math.round(Math.max(0, b.hp) / b.maxhp * 200) : -1, v => { const el = $('hBoss'); el.style.display = v >= 0 ? 'block' : 'none'; if (v >= 0) el.firstChild.style.width = (v / 2) + '%'; });
@@ -410,13 +412,13 @@ function aimFoe() {
 function cursorDraw() {
   if (G.state !== 'play' || !P.alive || (IN.touch && !PAD.sh && !PAD.aim && !PAD.target && !G.inc)) { AIM.live = false; return; }
   const ch = CH[G.char], up = P.upper, sp = 0.42 + (P.cd > 0 ? 0.18 : 0) + P.up * 0.1, dt = G.fdt || 1 / 60;
-  const cc = mix3(ch.col, [1, 1, 1], 0.55 + 0.25 * Math.sin(G.time * 7)), dk = [0, 0, 0];
+  const cc = mix3(ch.col, [0.96, 0.92, 0.8], 0.45 + 0.2 * Math.sin(G.time * 7)), dk = [0.02, 0.02, 0.02];
   const foe = aimFoe(); let lx, ly, rx, ry, s, sx = 1, rot;
   if (foe) {
-    const boss = foe.kind === 'boss', fy = boss ? foe.y - foe.z * 0.55 : foe.y, hw = boss ? foe.w / 2 + 0.6 : foe.size * 0.36 + 0.34;
+    const boss = foe.kind === 'boss', fy = boss ? foe.y - foe.z * 0.55 : foe.y, hw = boss ? foe.w / 2 + 0.6 : foe.size * 0.38 + 0.34;
     const breathe = 0.07 * Math.sin(G.time * 9);
-    lx = foe.x - hw - breathe; rx = foe.x + hw + breathe; ly = ry = fy; s = boss ? foe.h : foe.size * 0.98; sx = Math.min(1, 2.4 / s); rot = 0;
-  } else { rot = G.time * (up ? 3 : 1.2); lx = IN.wx - Math.cos(rot) * sp; ly = IN.wy - Math.sin(rot) * sp; rx = IN.wx + Math.cos(rot) * sp; ry = IN.wy + Math.sin(rot) * sp; s = 1.15; }
+    lx = foe.x - hw - breathe; rx = foe.x + hw + breathe; ly = ry = fy; s = boss ? foe.h : foe.size * 0.94; sx = Math.min(1, 2.3 / s); rot = 0;
+  } else { rot = G.time * (up ? 2.8 : 1.1); lx = IN.wx - Math.cos(rot) * sp; ly = IN.wy - Math.sin(rot) * sp; rx = IN.wx + Math.cos(rot) * sp; ry = IN.wy + Math.sin(rot) * sp; s = 1.1; }
   if (!AIM.live) Object.assign(AIM, { lx, ly, rx, ry, s, sx, rot, live: true });
   const k = foe ? 26 : 18;
   AIM.lx = smooth(AIM.lx, lx, k, dt); AIM.ly = smooth(AIM.ly, ly, k, dt); AIM.rx = smooth(AIM.rx, rx, k, dt); AIM.ry = smooth(AIM.ry, ry, k, dt);
@@ -432,8 +434,8 @@ function cursorDraw() {
 function exitArrowDraw() {
   if (!G.cleared || G.L.boss || !P.alive || G.state !== 'play' || !G.info.exits.length) return;
   let best = null, bd = 1e9; for (const x of G.info.exits) { const d = dist(x.x, x.y, P.x, P.y); if (d < bd) { bd = d; best = x; } }
-  if (bd < 1.5) return; const a = Math.atan2(best.y - P.y, best.x - P.x), k = 1.5 + Math.sin(G.time * 8) * 0.2;
-  spr(2, P.x + Math.cos(a) * k, P.y + Math.sin(a) * k, 1, 1, a, sAct('>'), G.L.P.c.Acc, 1, [0, 0, 0], 1, 1); spr(2, P.x + Math.cos(a) * (k + 0.4), P.y + Math.sin(a) * (k + 0.4), 1, 1, a, sAct('>'), G.L.P.c.Acc, 0.6, [0, 0, 0], 0.6, 1);
+  if (bd < 1.5) return; const a = Math.atan2(best.y - P.y, best.x - P.x), k = 1.65 + Math.sin(G.time * 7) * 0.2;
+  gspr(2, sAct('»'), P.x + Math.cos(a) * k, P.y + Math.sin(a) * k, 1.25, a, G.L.P.c.Acc, 1, [0.02, 0.02, 0.02], 1, 1.0);
 }
 // the last belt tile before a grinder, when it is running into it: a pulsing red arrow
 function beltWarnDraw() { for (const [x, y] of G.beltEdge || []) { const d = convDir(x + 0.5, y + 0.5); if (tt(x + 0.5 + d[0], y + 0.5 + d[1]) !== T.SHRED) continue; spr(0, x + 0.5, y + 0.5, 1.35, 1.35, Math.atan2(d[1], d[0]), sAct('>'), [1, 0.25, 0.15], 0.8 + 0.2 * Math.sin(G.time * 12), [0, 0, 0], 0.7, 1.5); } }
@@ -454,7 +456,7 @@ function render() {
   glFrame({
     cx: c.vx, cy: c.vy, zoom: c.zoom, rot: c.rot, time: G.time, beat: MUS.beat, exit: G.cleared && !G.L.boss ? 1 : 0,
     wave: [WAVE.x, WAVE.y, WAVE.r, WAVE.state, WAVE.prev], amb: G.L.amb, pal: G.L.P, sky: G.sky, air: G.L.air || 0.026,
-    post: { ab: (0.5 + Math.min(G.ab, 8)) * FXQ.k, flash: G.flash * FXQ.k, flashCol: G.flashCol, inv: G.inv > 0.3 && FXQ.k > 0.5 ? 1 : 0,   /* a crisp negative for a few frames, never a grey fade */ speed: G.speed, fx: f[0], fy: f[1], desat: G.desat, vig: G.vig, bloom: 1.05, thr: 0.42, scan: 0.12 }
+    post: { ab: (0.25 + Math.min(G.ab, 8)) * FXQ.k, flash: G.flash * FXQ.k, flashCol: G.flashCol, inv: G.inv > 0.3 && FXQ.k > 0.5 ? 1 : 0,   /* a crisp negative for a few frames, never a grey fade */ speed: G.speed, fx: f[0], fy: f[1], desat: G.desat, vig: G.vig, bloom: 0.9, thr: 0.46, scan: 0.09 }
   });
 }
 let last = performance.now(), errs = 0;
@@ -496,9 +498,9 @@ async function boot() {
   let ok = false;
   try { ok = glInit(); } catch (e) { console.error(e); }
   if (!ok) { $('bootSub').textContent = 'WebGL2 is required — try a recent Chrome, Firefox or Safari.'; return; }
-  $('bootSub').textContent = 'sharpening quills';
-  try { await Promise.race([Promise.all(['600 78px "JetBrains Mono"', '800 78px "JetBrains Mono"', '76px "Noto Sans Runic"'].map(f => document.fonts.load(f, f.includes('Runic') ? 'ᚠᚢᚦ' : 'Aa'))), new Promise(r => setTimeout(r, 3000))]); } catch (e) { }
-  $('bootSub').textContent = 'carving runes'; await new Promise(r => setTimeout(r, 30));
+  $('bootSub').textContent = 'illuminating manuscripts';
+  try { await Promise.race([Promise.all(['600 66px "JetBrains Mono"', '800 68px "JetBrains Mono"', '66px "Noto Sans Runic"', '400 72px "Blankenburg"', '700 68px "EB Garamond"', 'italic 400 32px "EB Garamond"'].map(f => document.fonts.load(f, f.includes('Runic') ? 'ᚠᚢᚦ' : 'AaBbCc'))), new Promise(r => setTimeout(r, 3000))]); } catch (e) { }
+  $('bootSub').textContent = 'carving heraldry'; await new Promise(r => setTimeout(r, 30));
   buildAtlas();
   toTitle();
   requestAnimationFrame(t => { last = t; loop(t); });

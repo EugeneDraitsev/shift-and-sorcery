@@ -165,9 +165,9 @@ function splat(x, y, dx, dy, n, col, spread = 1) { for (let i = 0; i < n; i++) {
 function breakGlass(tx, ty) {
   tx = Math.floor(tx); ty = Math.floor(ty); if (tt(tx, ty) !== T.GLASS) return false;
   WD.t[ty * WD.w + tx] = T.GLASSB; refreshMap(); G.flowDirty = true;
-  for (let i = 0; i < 10; i++) part({ x: tx + rnd(0.1, 0.9), y: ty + rnd(0.1, 0.9), z: rnd(0.2, 0.8), vx: rnd(-5, 5), vy: rnd(-5, 5), vz: rnd(1, 4), sz: rnd(0.22, 0.4), slot: sMono(pick(['/', '\\', '|', '-', "'"])), c: [0.7, 0.95, 1], life: rnd(1.5, 3), k: 'deb', vr: rnd(-12, 12) });
+  for (let i = 0; i < 12; i++) part({ x: tx + rnd(0.1, 0.9), y: ty + rnd(0.1, 0.9), z: rnd(0.2, 0.8), vx: rnd(-5.5, 5.5), vy: rnd(-5.5, 5.5), vz: rnd(1.5, 4.5), sz: rnd(0.32, 0.6), slot: sAct(pick(['/', '\\', '*', '✦', '+'])), c: i & 1 ? [0.64, 0.86, 0.78] : [0.92, 0.9, 0.8], life: rnd(1.4, 2.8), k: 'deb', vr: rnd(-14, 14), ol: 1, glow: 0.45 });
   SFX.glass(); noise(tx + 0.5, ty + 0.5, 8);
-  if (chance(0.5)) burst(tx + 0.5, ty + 0.5, pick(['KSSH!', 'SMASH!', 'TSSK!']), 0.7, [0.7, 0.95, 1, 1], [1, 1, 1, 1]);
+  if (chance(0.5)) burst(tx + 0.5, ty + 0.5, pick(['KSSH!', 'SMASH!', 'TSSK!']), 0.72, CYN, WHT);
   return true;
 }
 function smashWall(tx, ty, dx, dy) {
@@ -176,16 +176,16 @@ function smashWall(tx, ty, dx, dy) {
   else if (t0 !== T.WALL || !WD.brk[i]) return false;
   else WD.t[i] = T.FLOOR;
   refreshMap(); G.flowDirty = true;
-  for (let i = 0; i < 16; i++) part({ x: tx + rnd(0, 1), y: ty + rnd(0, 1), z: rnd(0.2, 1), vx: dx * rnd(3, 9) + rnd(-3, 3), vy: dy * rnd(3, 9) + rnd(-3, 3), vz: rnd(2, 6), sz: rnd(0.25, 0.5), slot: sMono(pick(['[', ']', '#', '=', '▓'])), c: G.L.P.c.WallInk, life: rnd(2, 4), k: 'deb', vr: rnd(-10, 10) });
-  stamp(tx + 0.5, ty + 0.5, 0.9, [0.12, 0.1, 0.09], 0.5);
-  SFX.smash(); shake(0.35); noise(tx, ty, 12);
+  for (let i = 0; i < 18; i++) part({ x: tx + rnd(0, 1), y: ty + rnd(0, 1), z: rnd(0.2, 1), vx: dx * rnd(3, 9.5) + rnd(-3.5, 3.5), vy: dy * rnd(3, 9.5) + rnd(-3.5, 3.5), vz: rnd(2, 6.5), sz: rnd(0.38, 0.7), slot: i < 14 ? sAct(pick(['#', '▓', '%', '=', '+', '.'])) : sRune(i), c: i & 1 ? G.L.P.c.WallInk : G.L.P.c.FA, life: rnd(1.8, 3.6), k: 'deb', vr: rnd(-11, 11), ol: 1 });
+  stamp(tx + 0.5, ty + 0.5, 0.9, [0.1, 0.09, 0.08], 0.55);
+  SFX.smash(); shake(0.38); noise(tx, ty, 12);
   return true;
 }
 function crumble(tx, ty) {
   tx = Math.floor(tx); ty = Math.floor(ty); if (tt(tx, ty) !== T.CRACK) return false;
   WD.t[ty * WD.w + tx] = T.PIT; WD.s[ty * WD.w + tx] = 0; refreshMap(); G.flowDirty = true;
-  for (let i = 0; i < 8; i++) part({ x: tx + rnd(0, 1), y: ty + rnd(0, 1), z: 0.3, vx: rnd(-1.5, 1.5), vy: rnd(-1.5, 1.5), vz: rnd(0.5, 2), sz: rnd(0.25, 0.45), slot: sMono(pick([',', '.', "'", ':', '▒'])), c: G.L.P.c.FB, life: rnd(0.6, 1.2), k: 'fall', vr: rnd(-6, 6) });
-  SFX.crumble(); shake(0.12);
+  for (let i = 0; i < 9; i++) part({ x: tx + rnd(0, 1), y: ty + rnd(0, 1), z: 0.3, vx: rnd(-1.5, 1.5), vy: rnd(-1.5, 1.5), vz: rnd(0.5, 2), sz: rnd(0.32, 0.56), slot: sMono(pick(['#', '.', ',', ':', ';'])), c: G.L.P.c.FB, life: rnd(0.6, 1.2), k: 'fall', vr: rnd(-7, 7), ol: 1 });
+  SFX.crumble(); shake(0.14);
   return true;
 }
 function crumbleRadius(x, y, r, self = false) { let n = 0; for (let ty = Math.floor(y - r); ty <= y + r; ty++) for (let tx = Math.floor(x - r); tx <= x + r; tx++) if (Math.hypot(tx + 0.5 - x, ty + 0.5 - y) < r) { if (self && P.alive && Math.hypot(tx + 0.5 - P.x, ty + 0.5 - P.y) < 2.2 && WD.t[ty * WD.w + tx] === T.CRACK) { const own = tx === Math.floor(P.x) && ty === Math.floor(P.y); WD.s[ty * WD.w + tx] = Math.max(WD.s[ty * WD.w + tx], own ? 0.5 : 0.3); continue; } if (crumble(tx, ty)) n++; } return n; }   // self: the tile under you groans instead, a roll or a step away saves you

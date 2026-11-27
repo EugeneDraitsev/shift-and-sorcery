@@ -3,11 +3,11 @@
 // world all but stops and the word writes itself over her head; she can still walk, aim, and change her mind both ways.
 // A click casts at once, Esc (or dragging the thumb back) cancels.
 const ELEMDEF = {
-  fire: { col: [1, 0.5, 0.12], col2: [1, 0.92, 0.45] },
-  ice: { col: [0.45, 0.85, 1], col2: [0.92, 1, 1] },
-  storm: { col: [0.55, 0.65, 1], col2: [1, 1, 1] },
-  stone: { col: [0.72, 0.62, 0.46], col2: [0.95, 0.86, 0.66] },
-  arcane: { col: [0.85, 0.42, 1], col2: [1, 0.82, 1] }
+  fire: { col: [0.92, 0.44, 0.18], col2: [0.98, 0.84, 0.44] },
+  ice: { col: [0.56, 0.84, 0.78], col2: [0.92, 0.96, 0.90] },
+  storm: { col: [0.58, 0.68, 0.94], col2: [0.96, 0.94, 0.86] },
+  stone: { col: [0.76, 0.64, 0.44], col2: [0.94, 0.85, 0.66] },
+  arcane: { col: [0.76, 0.50, 0.88], col2: [0.94, 0.84, 0.96] }
 };
 // The whole book, in the order the pen writes it. A spell is learnt in its chapter (ch, 0-based) and stays learnt.
 const BOOK = [
@@ -218,7 +218,7 @@ function spellPreview() {
   const D = ELEMDEF[S.el], dk = [0, 0, 0], armed = !!I.done, fresh = armed && G.time - I.wt < 0.25;
   const a = armed ? 0.62 + 0.3 * Math.sin(G.time * 12) : 0.4, col = armed ? D.col2 : D.col, n = armed ? SPELL_N : 2;   // until the word is written, a let-go casts the small one: the preview grows when it is armed
   const aimLine = (x, y) => glyphLine(0, P.x, P.y, x, y, D.col, a * 0.8, 0.4, 'dot', 0, 0.6);
-  const mark = e => { const s = e.kind === 'boss' ? 4 : e.size; spr(2, e.x, e.y - s * 0.62, 0.9, 0.9, G.time * 4, sAct('*'), col, Math.min(1, a + 0.25), dk, 0.8, 1.4); };
+  const mark = e => { const s = e.kind === 'boss' ? 4 : e.size; spr(2, e.x, e.y - s * 0.62, 0.9, 0.9, G.time * 3, sAct('✦'), col, Math.min(1, a + 0.25), dk, 0.8, 1.4); };
   const grow = fresh ? 1 + (1 - (G.time - I.wt) / 0.25) * 0.25 : 1;
   if (S.fx === 'inferno') { dotRing(P.x, P.y, INFERNO_R(n) * grow, col, a, '^'); dotRing(P.x, P.y, 1.7, col, a * 0.6, '^'); for (const e of foesNear(P.x, P.y, INFERNO_R(n) + 0.5)) if (e.kind === 'boss' || los(P.x, P.y, e.x, e.y)) mark(e); }
   else if (S.fx === 'frost') { for (const e of G.enemies) if (!e.dead && !e.gone && !(e.kind === 'ghost' && !e.vis) && dist(e.x, e.y, P.x, P.y) <= FROST_R && (e.kind === 'boss' || los(P.x, P.y, e.x, e.y))) mark(e); dotRing(P.x, P.y, 2.2 * grow, col, a, '*'); }
@@ -256,19 +256,19 @@ function chargeDraw() {
   }
 }
 function runesDraw() {
-  const dk = [0, 0, 0];
+  const dk = [0.02, 0.02, 0.02];
   // spells in flight
   for (const o of G.spells) {
     const k = clamp(o.t / o.life, 0, 1);
     if (o.k === 'meteor') {
       const z = (1 - k) * (1 - k) * 16, mx = o.x + z * 0.45, my = o.y - z * 0.95, s = 2.4 + z * 0.22;
-      spr(0, o.x, o.y, o.r * 2 * (0.3 + 0.7 * k), o.r * 1.6 * (0.3 + 0.7 * k), 0, SLOT.SOFT, dk, 0.75 * k, dk, 0, 0);
-      const n = Math.round(o.r * 9); for (let i = 0; i < n; i++) { const a = i / n * TAU + G.time * 2; spr(0, o.x + Math.cos(a) * o.r * (1.15 - 0.15 * k), o.y + Math.sin(a) * o.r * (1.15 - 0.15 * k), 0.55, 0.55, a, sAct(i & 1 ? '!' : '·'), [1, 0.45, 0.1], 0.5 + 0.5 * k, dk, 0.5, 1); }
-      for (let i = 0; i < 6; i++) { const q = i / 6; spr(2, mx + z * 0.07 * i + rnd(-0.2, 0.2), my - z * 0.15 * i + rnd(-0.2, 0.2), s * (1 - q * 0.7), s * (1 - q * 0.7), G.time * 9 + i, sAct(i ? pick(['*', '#', '%', '^']) : '@'), mix3([1, 0.95, 0.6], [1, 0.3, 0.05], q), 1 - q * 0.8, dk, 0.9 - q * 0.8, 1.6); }
+      spr(0, o.x, o.y, o.r * 2 * (0.3 + 0.7 * k), o.r * 1.6 * (0.3 + 0.7 * k), 0, SLOT.SOFT, dk, 0.78 * k, dk, 0, 0);
+      const n = Math.round(o.r * 7); for (let i = 0; i < n; i++) { const a = i / n * TAU + G.time * 2; spr(0, o.x + Math.cos(a) * o.r * (1.15 - 0.15 * k), o.y + Math.sin(a) * o.r * (1.15 - 0.15 * k), 0.58, 0.58, a, i & 1 ? sAct('×') : sRune(i), [0.94, 0.46, 0.18], 0.5 + 0.5 * k, dk, 0.7, 0.95); }
+      for (let i = 0; i < 6; i++) { const q = i / 6; spr(2, mx + z * 0.07 * i + rnd(-0.2, 0.2), my - z * 0.15 * i + rnd(-0.2, 0.2), s * (1 - q * 0.65), s * (1 - q * 0.65), G.time * 9 + i, sAct(i ? pick(['*', '#', '^', '&']) : '@'), mix3([0.98, 0.93, 0.66], [0.88, 0.3, 0.12], q), 1 - q * 0.8, dk, 0.9 - q * 0.8, 1.4); }
     } else if (o.k === 'vortex') {
       const D = ELEMDEF.arcane, R0 = 7 * (1 - k * 0.75);
-      spr(0, o.x, o.y, 3 + k * 3.5, 3 + k * 3.5, 0, SLOT.SOFT, dk, 0.9, dk, 0, 0);
-      for (let i = 0; i < 54; i++) { const q = i / 54, a = q * 19 + G.time * (7 + k * 12), r = 0.4 + q * R0; spr(1, o.x + Math.cos(a) * r, o.y + Math.sin(a) * r * 0.86, 0.5 + 0.4 * (1 - q), 0.5 + 0.4 * (1 - q), a, sRune(i), mix3(D.col2, D.col, q), 0.95 - q * 0.6, dk, 0.5, 1.4); }
+      spr(0, o.x, o.y, 3 + k * 3.5, 3 + k * 3.5, 0, SLOT.SOFT, dk, 0.92, dk, 0, 0);
+      for (let i = 0; i < 48; i++) { const q = i / 48, a = q * 19 + G.time * (7 + k * 12), r = 0.4 + q * R0; spr(1, o.x + Math.cos(a) * r, o.y + Math.sin(a) * r * 0.86, 0.54 + 0.42 * (1 - q), 0.54 + 0.42 * (1 - q), a, i % 5 === 0 ? sAct('✦') : sRune(i), mix3(D.col2, D.col, q), 0.95 - q * 0.6, dk, 0.65, 1.25); }
     }
   }
   // the pen is up: runes circle the Conjurer (they go dark as her breath runs out), the armed spell shows where it lands
@@ -280,8 +280,8 @@ function runesDraw() {
   }
   let nb = 0;
   for (const [i, b] of WD.burn) {
-    if (nb++ > 260) break; const x = i % WD.w + 0.5, y = Math.floor(i / WD.w) + 0.5, a = Math.min(1, b.t * 1.5);
-    const ch = ['^', '*', '"', '^'][Math.floor(G.time * 11 + i) & 3];
-    spr(1, x + Math.sin(G.time * 7 + i) * 0.12, y - 0.1, 0.75, 0.75, 0, sAct(ch), mix3([1, 0.9, 0.4], [1, 0.35, 0.08], (i * 0.37) % 1), a, dk, 0.4 * a, 1.3);
+    if (nb++ > 240) break; const x = i % WD.w + 0.5, y = Math.floor(i / WD.w) + 0.5, a = Math.min(1, b.t * 1.5);
+    const ch = ['^', '*', '&', '~'][Math.floor(G.time * 10 + i) & 3];
+    gspr(1, sAct(ch), x + Math.sin(G.time * 9 + i) * 0.14, y - 0.1, 0.9, 0, mix3([0.96, 0.8, 0.34], [0.86, 0.3, 0.12], (i * 0.37) % 1), a, dk, 0.65 * a, 1.2);
   }
 }

@@ -14,6 +14,28 @@
 #hTitle .m{text-wrap:balance}
 #hCaps{background:rgba(6,5,9,.72);padding:2px 8px;border-radius:4px}@media (max-width:360px){#hCaps.ping{animation-name:cping2}@keyframes cping2{0%{transform:translateX(-50%) scale(1.15);color:#fff}100%{transform:translateX(-50%) scale(1)}}}
 body.cardOn #pad .tb{opacity:.35;transition:opacity .2s,transform .08s,border-color .1s,box-shadow .1s}body.cardOn #pad .tb.up,body.cardOn #pad .tb.on,body.cardOn #pad #tShift.drag{opacity:1}
+
+/* the codex: Blankenburg blackletter for names and the cast, EB Garamond small caps for the words of the interface, mono for numbers */
+:root{--serif:'EB Garamond',Georgia,serif;--goth:'Blankenburg','EB Garamond',Georgia,serif;--ter:#c8603f;--gold:#e8b84e}
+#title::after,#select::after,#issues::after,#pause::after,#results::after,#ending::after{content:'';position:absolute;inset:calc(10px + var(--sat)) calc(10px + var(--sar)) calc(10px + var(--sab)) calc(10px + var(--sal));border:1px solid rgba(200,96,63,.3);border-radius:16px;pointer-events:none}
+#logo{font-family:var(--goth);font-weight:400;letter-spacing:0;line-height:1}
+#logo .ln1 .lc{color:var(--gold);text-shadow:0 0 30px rgba(232,170,70,.4),0 .04em 0 #000}
+#logo .ln2{letter-spacing:.04em;margin-top:.02em;color:#ece3cf}#logo .amp{color:var(--ter);font-family:var(--serif);font-style:italic;font-weight:700}
+.tsub{font-family:var(--serif);font-style:italic;color:var(--ter);font-size:clamp(13px,1.9vw,18px);letter-spacing:.06em;margin-top:.5em}
+.trio{font-family:var(--goth);font-weight:400;margin:min(3.4vh,26px) 0 min(3.4vh,24px)}
+.menu{display:flex;flex-direction:column;align-items:center;gap:0}
+.menu button,.pp button,.toc .row button,#sBack{font-family:var(--serif);font-weight:700;font-variant:small-caps;text-transform:lowercase;letter-spacing:.2em}
+.menu button{font-size:clamp(17px,2.2vw,21px);min-height:40px;padding:6px 10px}
+.menu .cta{font-size:clamp(22px,2.8vw,27px);letter-spacing:.24em;animation:pulse2 1.6s ease-in-out infinite}.menu .cta kbd{font-family:var(--mono);font-size:.6em;vertical-align:.18em;font-variant:normal}
+.menu .vols{margin-top:10px;gap:22px}.vol span{font-family:var(--serif);font-variant:small-caps;text-transform:lowercase;letter-spacing:.2em;font-size:14px;font-weight:700}
+.vol input::-webkit-slider-runnable-track{background:linear-gradient(90deg,var(--ter) 0 var(--p),var(--faint) var(--p))}.vol input::-moz-range-track{background:linear-gradient(90deg,var(--ter) 0 var(--p),var(--faint) var(--p))}
+.kick{font-family:var(--serif);font-variant:small-caps;text-transform:lowercase;letter-spacing:.32em;color:var(--ter);font-size:15px;font-weight:700}
+.char .L{font-family:var(--goth);font-weight:400}.char .nm{font-family:var(--serif);font-variant:small-caps;letter-spacing:.3em;font-size:15px;font-weight:700}
+#hTitle .n{font-family:var(--serif);font-variant:small-caps;letter-spacing:.5em;color:var(--ter);font-size:14px}#hTitle .t{font-family:var(--goth);font-weight:400;letter-spacing:.03em}
+#hLetter,.grade,#tomb .L{font-family:var(--goth);font-weight:400}
+@media (max-width:520px){.menu .vols{flex-direction:column;gap:0;margin-top:6px}.menu .vol input{width:min(160px,42vw)}}
+.char .nm{font-size:17px}
+@media (max-height:420px){.tsub{margin-top:.2em;font-size:13px}.trio{margin:8px 0 6px;font-size:34px}.menu button{min-height:34px;padding:3px 8px;font-size:16px}.menu .cta{font-size:20px}.menu .vols{margin-top:2px}}
 </style>
 <style>
 /* minimal: near-black, one typeface (JetBrains Mono), one accent (torch gold) + the three heroes' colours.
@@ -247,10 +269,16 @@ body.touch .kick,body.touch .vol,body.touch #rTitle{font-size:13px;letter-spacin
 
   <div id="title" class="screen">
     <h1 id="logo" aria-label="SHIFT &amp; SORCERY"></h1>
+    <div class="tsub">lost dungeons &amp; lowercase woods</div>
     <div class="trio"><span class="a">a</span><span class="b">b</span><span class="c">c</span></div>
-    <button id="mPlay" class="cta"><span class="kb"><kbd>⇧</kbd> to play</span><span class="tc">tap to play</span></button>
-    <div class="corner bl"><button id="mChapters" class="lnk">chapters</button></div>
-    <div class="corner br"><button id="mSound" class="lnk">sound</button></div>
+    <nav class="menu">
+      <button id="mPlay" class="cta">play<span class="kb"> <kbd>⇧</kbd></span></button>
+      <button id="mChapters" class="lnk">chapters</button>
+      <div class="vols">
+        <label class="vol"><span>music</span><input type="range" min="0" max="100" step="5" data-vol="mus" aria-label="music volume"><b></b></label>
+        <label class="vol"><span>sound</span><input type="range" min="0" max="100" step="5" data-vol="sfx" aria-label="sound volume"><b></b></label>
+      </div>
+    </nav>
   </div>
 
   <div id="select" class="screen">

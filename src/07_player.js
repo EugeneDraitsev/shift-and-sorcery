@@ -1,8 +1,8 @@
 // ===== player: a / b / c and their UPPERCASE forms =====
 const CH = {
-  a: { name: 'ASSASSIN', col: hex('#ff5ad8'), speed: 7.4, upSpeed: 8.6, drain: 17, upSize: 3.0, r: 0.34 },
-  b: { name: 'BARBARIAN', col: hex('#ffb347'), speed: 6.1, upSpeed: 5.7, drain: 13, upSize: 4.0, r: 0.38 },
-  c: { name: 'CONJURER', col: hex('#5fd7ff'), speed: 6.9, upSpeed: 6.4, drain: 15, upSize: 3.2, r: 0.34 }
+  a: { name: 'ASSASSIN', col: hex('#dc5572'), trim: hex('#8ec2ad'), speed: 7.4, upSpeed: 8.6, drain: 17, upSize: 3.0, r: 0.34 },
+  b: { name: 'BARBARIAN', col: hex('#e5a344'), trim: hex('#c44638'), speed: 6.1, upSpeed: 5.7, drain: 13, upSize: 4.0, r: 0.38 },
+  c: { name: 'CONJURER', col: hex('#7cd2b5'), trim: hex('#9282c8'), speed: 6.9, upSpeed: 6.4, drain: 15, upSize: 3.2, r: 0.34 }
 };
 const SHOUT = { a: ['AAAH', 'AHA!', 'HAH!'], b: ['BWOAH', 'BRAAH', 'RAAGH'], c: ['CHAAA', 'COME!', 'HAAA'] };
 const CONV_SPEED = 5.0, convSpeed = () => CONV_SPEED / Math.max(0.3, G.ts);   // belts (and what rides them) keep real time
@@ -47,7 +47,7 @@ function playerUpdate(rdt) {
   if (IN.rollP && P.rollCd <= 0 && !P.dash && !P.bite) {
     P.roll = 0.24; P.rollCd = G.shocks.length ? 0.34 : 0.5;   // a ring is out: the roll is back as soon as its i-frames end
     const a = il > 0.1 ? Math.atan2(iy, ix) : P.ang; P.rdx = Math.cos(a); P.rdy = Math.sin(a); P.inv = Math.max(P.inv, G.shocks.length ? 0.42 : 0.27); SFX.roll(); dust(P.x, P.y, 5);   // i-frames outlast the 0.34 s cooldown while a ring is out: chained rolls leave no gap
-    after(P.x, P.y, sAct(P.upper ? G.char.toUpperCase() : G.char), lerp(2.3, ch.upSize, P.up), 0, ch.col, 0.22);
+    after(P.x, P.y, sGoth(P.upper ? G.char.toUpperCase() : G.char), lerp(2.3, ch.upSize, P.up), 0, ch.col, 0.22);
   }
   P.r = (G.char === 'b' && P.upper) ? 0.62 : ch.r;
   let hit = null;
@@ -67,7 +67,7 @@ function playerUpdate(rdt) {
   }
   const sp = Math.hypot(P.vx, P.vy); P.stepT += sp * pdt;
   if (sp > 2 && chance(pdt * (P.upper && G.char === 'b' ? 14 : 4))) dust(P.x, P.y + 0.2, 1);
-  if (P.upper && G.char === 'a' && sp > 3 && chance(rdt * 30)) after(P.x, P.y, sAct('A'), ch.upSize, 0, ch.col, 0.2);
+  if (P.upper && G.char === 'a' && sp > 3 && chance(rdt * 30)) after(P.x, P.y, sGoth('A'), ch.upSize, 0, ch.col, 0.2);
   if (G.inc) { if (IN.fireP) { const S = chargeSpell(); if (S && !spellTargets(S)) { if (lim('notgt', 300)) fizzle('no target'); } else if (incCast() && IN.shift && !G.cleared && G.enemies.some(e => !e.dead && e.kind !== 'boss')) IN.fresh = true; } }   // a click while the pen is up casts at once (and, ⇧ still held, the pen comes back)
   else { if (IN.fireP) P.fBuf = 0.12; else P.fBuf = Math.max(0, (P.fBuf || 0) - rdt);   // a tap during the swing is kept for a beat: mashing never eats a slash
     const buf = P.fBuf > 0 && P.cd <= 0 && (G.char === 'a' || G.char === 'b') && !P.upper && !IN.fireP, cd0 = P.cd; if (buf) { P.fBuf = 0; IN.fireP = true; }
@@ -117,10 +117,10 @@ function goUpper() {
   P.upper = true; P.pop = 1; G.ups++; if (!G.tutUp) { G.tutUp = true; store.set('tutUp', true); } startWave(P.x, P.y, 1); SFX.shiftOn(); musMix(true, G.ts, false, false);
   const sc = G.L.P.c.Sh;
   flash(0.12, sc); punch(-0.09); shake(0.25); aberr(7); if (G.char !== 'c') hitstop(0.045);   // the pen's timing starts at once
-  ring(P.x, P.y, 3.2, 0.3, [sc[0], sc[1], sc[2], 1], 0.4); ripple(P.x, P.y, 0.03);
+  ring(P.x, P.y, 3.2, 0.3, [sc[0], sc[1], sc[2], 1], 0.4); ripple(P.x, P.y, 0.03); sparks(P.x, P.y, 10, mix3(sc, YEL, 0.5), 11);
   if (G.char !== 'c') shoveNova();   // the Conjurer's nova goes off when she casts, not when she lifts the pen
   if (G.char !== 'c' && !G.capsOn && G.time - (G.shoutT || -9) > 1.5) { G.shoutT = G.time; figBurst(P.x - Math.cos(P.ang) * 1.5, Math.sin(P.ang) < -0.45 || shoutLow() ? P.y + 2.3 : P.y - 2.7, pick(SHOUT[G.char]), 0.21, [1, 1, 1], CH[G.char].col, 0.75); G.shoutFx = G.fxs[G.fxs.length - 1]; }
-  speedLines(P.x, P.y, 16, mix3(sc, [1, 1, 1], 0.4), 3); impact(P.x, P.y, sAct(G.char.toUpperCase()), CH[G.char].upSize * 0.7, CH[G.char].col);
+  speedLines(P.x, P.y, 16, mix3(sc, [1, 1, 1], 0.4), 3); impact(P.x, P.y, sGoth(G.char.toUpperCase()), CH[G.char].upSize * 0.7, CH[G.char].col);
   if (G.L.flare) flare();
 }
 // going CAPITAL shoves and dazes whoever is right next to you, and swats the arrows out of the air
@@ -144,7 +144,7 @@ function goLower(out) {
   if (out) burst(P.x, P.y - 1.1, 'OUT OF CAPS!', 0.55, WHT, WHT, { tc: [0.1, 0.1, 0.1] });
 }
 function flare() {
-  flash(0.55, [1, 1, 0.85]); dyn(P.x, P.y, 12, [1, 1, 0.9], 3, 0.6);
+  flash(0.55, [0.98, 0.92, 0.72]); dyn(P.x, P.y, 12, [0.96, 0.88, 0.64], 3, 0.6);
   for (const e of G.enemies) {
     if (e.dead || e.kind === 'ghost' || e.kind === 'boss') continue;
     const d = dist(P.x, P.y, e.x, e.y); if (d > 9 || !los(e.x, e.y, P.x, P.y)) continue;
@@ -206,7 +206,7 @@ function throughBoss(dx, dy) {
 function reflect(b, a) {
   const sp = Math.max(16, Math.hypot(b.vx, b.vy) * 1.4);
   b.own = 'p'; b.vx = Math.cos(a) * sp; b.vy = Math.sin(a) * sp; b.cause = 'reflect'; b.dmg = 1; b.t = 0; b.life = 1.2;
-  sparks(b.x, b.y, 6); SFX.ping(); burst(b.x, b.y, 'PING!', 0.55, WHT, WHT, { tc: [0.15, 0.15, 0.15] }); hitstop(0.03);
+  sparks(b.x, b.y, 8, YEL); SFX.ping(); burst(b.x, b.y, 'PING!', 0.55, WHT, YEL); hitstop(0.035);
 }
 function aDash(release) {
   if ((P.cd > 0 && !release) || P.dash || P.meter < 12) { if (P.meter < 12 && !P.dash) noMana(); return false; }
@@ -226,10 +226,10 @@ function dashUpdate(rdt) {
     if (e.kind === 'boss') { if (bossNear(e, P.x, P.y, 0.8)) { D.hit.add(e); hitEnemy(e, 2, 'dash', D.dx, D.dy); } continue; }
     if (segDist(e.x, e.y, x0, y0, P.x, P.y) < e.r + 0.55) { D.hit.add(e); hitEnemy(e, 2, 'dash', D.dx, D.dy, { power: 9 }); }
   }
-  for (const b of G.bullets) if (b.own === 'e' && segDist(b.x, b.y, x0, y0, P.x, P.y) < 0.5) { b.dead = true; sparks(b.x, b.y, 3); }
+  for (const b of G.bullets) if (b.own === 'e' && segDist(b.x, b.y, x0, y0, P.x, P.y) < 0.5) { b.dead = true; sparks(b.x, b.y, 4); }
   for (const br of G.barrels) if (br.alive && segDist(br.x, br.y, x0, y0, P.x, P.y) < 0.6) barrelBoom(br, 0.1);
   if (tt(P.x + D.dx * 0.5, P.y + D.dy * 0.5) === T.GLASS) breakGlass(P.x + D.dx * 0.5, P.y + D.dy * 0.5);
-  after(P.x, P.y, sAct('A'), CH.a.upSize, 0, CH.a.col, 0.16);
+  after(P.x, P.y, sGoth('A'), CH.a.upSize, 0, CH.a.col, 0.16);
   beam(x0, y0, P.x, P.y, 0.5, [1, 1, 1, D.hit.size ? 0.3 : 1], [...CH.a.col, D.hit.size ? 0.45 : 0.8], 0.18, D.hit.size ? 0.3 : 0.6);   // through a kill the streak thins, so the strike reads
   G.stopHeld = null;
   const head = hit && hit.nx * D.dx + hit.ny * D.dy < -0.7;   // a wall it only grazes, it slides along
@@ -240,9 +240,9 @@ function dashUpdate(rdt) {
 function bShotgun() {
   if (P.cd > 0) return; P.cd = 0.55; const a = P.ang;
   const mx = P.x + Math.cos(a) * 0.9, my = P.y + Math.sin(a) * 0.9;
-  const vol = G.vol = (G.vol || 0) + 1; for (let i = 0; i < 5; i++) { const s = a + (i - 2) * 0.26 + rnd(-0.04, 0.04), v = rnd(17, 21), off = (i - 2) * 0.3, fw = Math.abs(i - 2) * 0.1; bullet({ x: mx - Math.sin(a) * off + Math.cos(a) * fw, y: my + Math.cos(a) * off + Math.sin(a) * fw, vx: Math.cos(s) * v, vy: Math.sin(s) * v, own: 'p', life: rnd(0.28, 0.33), r: 0.18, kind: 'pellet', dmg: 1, cause: 'shot', slot: sAct('¥'), vol }); }
+  const vol = G.vol = (G.vol || 0) + 1; for (let i = 0; i < 5; i++) { const s = a + (i - 2) * 0.26 + rnd(-0.04, 0.04), v = rnd(17, 21), off = (i - 2) * 0.3, fw = Math.abs(i - 2) * 0.1; bullet({ x: mx - Math.sin(a) * off + Math.cos(a) * fw, y: my + Math.cos(a) * off + Math.sin(a) * fw, vx: Math.cos(s) * v, vy: Math.sin(s) * v, own: 'p', life: rnd(0.28, 0.33), r: 0.18, kind: 'pellet', dmg: 1, cause: 'shot', slot: sAct(pick(['†', '×', '*'])), vol }); }
   P.vx -= Math.cos(a) * 3; P.vy -= Math.sin(a) * 3;
-  SFX.hurl(); kickCam(a, 0.25); shake(0.15); noise(P.x, P.y, 8); slashFx(P.x, P.y, a, 1.3, CH.b.col, P.swingDir *= -1, 0.14);
+  SFX.hurl(); kickCam(a, 0.28); shake(0.18); noise(P.x, P.y, 8); slashFx(P.x, P.y, a, 1.35, CH.b.col, P.swingDir *= -1, 0.15);
 }
 function bPound(release) {
   if ((P.cd > 0 && !release) || P.meter < 20) { if (release || P.cd <= 0) noMana(); return false; } P.cd = 0.8; P.meter -= 20; IN.struck = !release; newStrike('pound'); G.reveal = { x: P.x, y: P.y, t: G.time + 1.5 }; const R_ = QUAKE_R;
@@ -322,7 +322,7 @@ function cInhale(dt) {
     }
   }
   for (const p of G.parts) if ((p.k === 'deb' || p.k === 'shell') && inCone(p.x, p.y, 5)) { const dx = mx - p.x, dy = my - p.y, d = Math.hypot(dx, dy) || 1; p.vx += dx / d * 25 * dt; p.vy += dy / d * 25 * dt; p.z = Math.max(p.z, 0.05); p.vz = Math.max(p.vz, 0.5); if (d < 0.6) p.t = p.life; }
-  if (chance(dt * 40)) { const s = a + rnd(-0.65, 0.65), r = rnd(3, 7); part({ x: P.x + Math.cos(s) * r, y: P.y + Math.sin(s) * r, vx: -Math.cos(s) * 14, vy: -Math.sin(s) * 14, sz: rnd(0.2, 0.35), slot: sMono(pick(['-', '~', '=', '.'])), c: CH.c.col, life: r / 14, k: 'ink', drag: 0, rot: s, glow: 0.4 }); }
+  if (chance(dt * 40)) { const s = a + rnd(-0.65, 0.65), r = rnd(3, 7); part({ x: P.x + Math.cos(s) * r, y: P.y + Math.sin(s) * r, vx: -Math.cos(s) * 14, vy: -Math.sin(s) * 14, sz: rnd(0.22, 0.36), slot: sRune(rndi(0, 23)), c: CH.c.col, life: r / 14, k: 'ink', drag: 0, rot: s, glow: 0.45 }); }
 }
 function cBite() {
   if (P.cd > 0 || P.bite) return; P.cd = 0.35; P.meter -= 5;
@@ -341,10 +341,10 @@ function biteUpdate(rdt) {
 }
 function cSpit() {
   const n = Math.min(26, P.mouth + 5), a = P.ang;
-  for (let i = 0; i < n; i++) { const s = a + rnd(-0.38, 0.38), v = rnd(20, 30); bullet({ x: P.x + Math.cos(a) * 0.7, y: P.y + Math.sin(a) * 0.7, vx: Math.cos(s) * v, vy: Math.sin(s) * v, own: 'p', life: 0.6, r: 0.16, kind: 'spit', dmg: 1, cause: 'spit', pierce: true, slot: sAct(pick(['a', 'e', 'o', 's', 'x', '!', '#', '?'])) }); }
+  for (let i = 0; i < n; i++) { const s = a + rnd(-0.38, 0.38), v = rnd(20, 30); bullet({ x: P.x + Math.cos(a) * 0.7, y: P.y + Math.sin(a) * 0.7, vx: Math.cos(s) * v, vy: Math.sin(s) * v, own: 'p', life: 0.6, r: 0.16, kind: 'spit', dmg: 1, cause: 'spit', pierce: true, slot: sAct(pick(['a', 'e', 'o', 's', 'x', 'A', 'E', 'O'])) }); }
   P.vx -= Math.cos(a) * 6; P.vy -= Math.sin(a) * 6;
   burst(P.x + Math.cos(a) * 1.2, P.y + Math.sin(a) * 1.2, P.mouth > 6 ? 'PTOOOEY!' : 'PTOO!', 0.75 + Math.min(0.6, P.mouth * 0.03), YEL, WHT);
-  SFX.spit(); shake(0.3 + Math.min(0.3, P.mouth * 0.02)); kickCam(a + PI, 0.3); aberr(5); P.mouth = 0;
+  SFX.spit(); shake(0.3 + Math.min(0.3, P.mouth * 0.02)); kickCam(a + PI, 0.3); aberr(6); P.mouth = 0;
 }
 function killPlayer(cause) {
   if (!P.alive || G.god || G.state !== 'play' || G.endT > 0 || (G.boss && (G.boss.state === 'dying' || G.boss.dead))) return;
@@ -359,35 +359,39 @@ function killPlayer(cause) {
   const ch = CH[G.char];
   if (cause !== 'pit') {
     gore(P.x, P.y, rnd(-1, 1), rnd(-1, 1), 26, ch.col, 1.3);
-    debris(P.x, P.y, [G.char, G.char.toUpperCase(), '.', "'", ','], 10, ch.col, 7, { ol: 1 });
+    debris(P.x, P.y, [G.char, G.char.toUpperCase(), '✦', ','], 10, ch.col, 7, { ol: 1 });
   } else { P.fall = 1; SFX.fall(); }
   figBurst(P.x, P.y - 2, pick(['DELETED', 'R.I.P.', 'TYPO']), 0.2, [1, 0.4, 0.4], [0.6, 0, 0.1], 1.4);
   SFX.death(); flash(0.5, [1, 0.15, 0.2]); shake(0.9); hitstop(0.14); aberr(16); ripple(P.x, P.y, 0.045); buzz(70); punch(0.18);
-  speedLines(P.x, P.y, 24, [1, 0.3, 0.35], 4); impact(P.x, P.y, sAct(P.upper ? G.char.toUpperCase() : G.char), 2.6, ch.col);
+  speedLines(P.x, P.y, 24, [1, 0.3, 0.35], 4); impact(P.x, P.y, sGoth(P.upper ? G.char.toUpperCase() : G.char), 2.6, ch.col);
   P.upper = false; startWave(P.x, P.y, 0);
 }
 function playerDraw() {
-  const ch = CH[G.char], dk = [0, 0, 0];
+  const ch = CH[G.char], dk = [0.02, 0.02, 0.02];
   if (!P.alive && !(P.fall > 0)) return;
   const fallS = P.alive ? 1 : P.fall;
-  const letter = P.upper ? G.char.toUpperCase() : G.char, slot = sAct(letter);
-  const size = lerp(2.3, ch.upSize, P.up) * (1 + P.pop * 0.25) * fallS;
+  const letter = P.upper ? G.char.toUpperCase() : G.char, slot = sGoth(letter);
+  const size = lerp(2.15, ch.upSize, P.up) * (1 + P.pop * 0.25) * fallS;
   const bob = Math.abs(Math.sin(P.stepT * 2.2)), sp = Math.hypot(P.vx, P.vy);
-  if (P.alive) spr(0, P.x + 0.1, P.y + size * 0.2, size * 0.62, size * 0.3, 0, SLOT.SOFT, dk, 0.6, dk, 0, 0);
+  if (P.alive) spr(0, P.x + 0.1, P.y + size * 0.24, size * 0.68, size * 0.34, 0, SLOT.SOFT, dk, 0.72, dk, 0, 0);
   const sx = 1 + bob * 0.06 * Math.min(1, sp / 3), sy = 1 - bob * 0.08 * Math.min(1, sp / 3);
-  let rot = G.char === 'c' ? P.ang * 0 + clamp(P.vx * 0.03, -0.25, 0.25) : clamp(P.vx * 0.035, -0.3, 0.3) + (G.char === 'a' ? P.swing * P.swingDir * 0.5 : 0);
+  let rot = clamp(P.vx * 0.032, -0.28, 0.28) + (G.char === 'a' ? P.swing * P.swingDir * 0.45 : 0);
   if (P.roll > 0) rot += (1 - P.roll / 0.24) * TAU * (P.rdx >= 0 ? 1 : -1);
   if (!P.alive) rot += P.deadT * 8;
   const blink = P.inv > 0 && P.roll <= 0 && !P.dash && Math.floor(G.time * 20) % 2 === 0 ? 0.45 : 1;
-  if (P.upper && P.alive) { // rune aura
-    const sc = G.L.P.c.Sh, n = 8, R_ = 0.95 + P.up * 0.5;
-    for (let i = 0; i < n; i++) { const an = G.time * 2.2 + i / n * TAU; spr(1, P.x + Math.cos(an) * R_, P.y + Math.sin(an) * R_ * 0.85, 0.55, 0.55, 0, sRune(i * 3 + Math.floor(G.time * 2)), mix3(sc, [1, 1, 1], 0.3), 0.85, dk, 0.6, 1.2); }
+  // ASCII aura when ascending into illuminated MAJUSCULE (CAPITAL form!)
+  if (P.upper && P.alive) {
+    const sc = G.L.P.c.Sh, n = 8, R_ = 1.05 + P.up * 0.55;
+    for (let i = 0; i < n; i++) {
+      const an = G.time * 2.2 + i / n * TAU;
+      spr(1, P.x + Math.cos(an) * R_, P.y + Math.sin(an) * R_ * 0.85, 0.56, 0.56, 0, i % 4 === 0 ? sAct('✦') : sRune(i * 3 + Math.floor(G.time * 2)), mix3(sc, [0.95, 0.9, 0.72], 0.35), 0.92 * blink, dk, 0.85 * blink, 0.95);
+    }
   }
-  gspr(P.dash || G.time - (P.dashEnd || -9) < 0.15 ? 2 : 1, slot, P.x, P.y, size, rot, ch.col, blink, dk, blink, 0.65 + P.up * 0.6, P.flash, sx, sy);
+  gspr(P.dash || G.time - (P.dashEnd || -9) < 0.15 ? 2 : 1, slot, P.x, P.y, size, rot, mix3(ch.col, [0.98, 0.94, 0.82], P.up * 0.18), blink, dk, blink, 0.55 + P.up * 0.65, P.flash, sx, sy);   // the illuminated drop-cap: a blackletter hero
   if (!P.alive) return;
-  const a = P.ang, wr = 0.62 + P.up * 0.45, wx = P.x + Math.cos(a) * wr, wy = P.y + Math.sin(a) * wr;
-  if (G.char === 'a' && !P.upper) gspr(1, sAct('/'), wx, wy, 0.85, a + PI / 2 + P.swing * P.swingDir * 1.2, [0.85, 0.9, 1], 1, dk, 1, 0.5);
-  else if (G.char === 'b' && !P.upper && P.cd < 0.25) gspr(1, sAct('¥'), wx, wy, 0.9, a + PI / 2, [0.85, 0.8, 0.72], 1, dk, 1, 0.3);
+  const a = P.ang, wr = 0.72 + P.up * 0.48, wx = P.x + Math.cos(a) * wr, wy = P.y + Math.sin(a) * wr;
+  if (G.char === 'a' && !P.upper) gspr(1, sAct('†'), wx, wy, 1.05, a + PI / 2 + P.swing * P.swingDir * 1.25, [0.88, 0.9, 0.86], 1, dk, 1, 0.45);
+  else if (G.char === 'b' && !P.upper && P.cd < 0.25) gspr(1, sAct('¶'), wx, wy, 1.05, a + PI / 2, [0.9, 0.78, 0.58], 1, dk, 1, 0.35);
   else if (G.char === 'c' && !(P.upper && G.capsOn) && !P.boom) gspr(1, sAct(')'), wx, wy, 0.95, a, ch.col, 1, dk, 1, 0.8);
   else if (G.char === 'c' && P.upper && G.capsOn) { gspr(1, sAct('<'), P.x + Math.cos(a) * 1.15, P.y + Math.sin(a) * 1.15, 1.1, a + PI, ch.col, 0.9, dk, 0.8, 1); if (P.mouth > 0) text(2, '' + P.mouth, P.x, P.y - 1.6, 0.6, 0, 'act', YEL, 1, dk, 1, { glow: 0.6 }); }
   if (P.boom) { const b = P.boom; if (b.again) gspr(1, SLOT.SOFT, b.x, b.y, 2.4 + 0.25 * Math.sin(G.time * 25), 0, [1, 1, 0.8], 0.4, dk, 0, 1);   /* a throw is queued: it glows */ gspr(1, sAct(')'), b.x, b.y, 1.4, b.spin, ch.col, 1, dk, 1, 1.1); after(b.x, b.y, sAct(')'), 1.2, b.spin - 0.6, ch.col, 0.12); }

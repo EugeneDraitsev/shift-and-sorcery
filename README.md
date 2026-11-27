@@ -122,4 +122,4 @@ The bot reads bullet paths and blast rings, so it dodges better than a person an
 difficulty signal. `tools/test-music.mjs` plays through the menu and every chapter and checks the right track is looping.
 `window.__SH` exposes debug hooks (`play`, `god`, `sim`, `freeze`, `shiftKey`, `lock`, `tp`, `state`…).
 
-Fonts: JetBrains Mono and Noto Sans Runic, SIL Open Font License 1.1, embedded.
+Fonts: JetBrains Mono, Noto Sans Runic, Blankenburg, and EB Garamond, SIL Open Font License 1.1, embedded.
