@@ -129,7 +129,7 @@ AI.gunner = AI.watch = (e, dt) => {
     const mv = d > 8 ? 1 : d < 3 ? -1 : 0, dx = (P.x - e.x) / d, dy = (P.y - e.y) / d;
     e.vx = smooth(e.vx, dx * mv * e.spd, 6, dt); e.vy = smooth(e.vy, dy * mv * e.spd, 6, dt);
     if (e.burst > 0) { e.bt -= dt; if (e.bt <= 0) { enemyShoot(e, 0.06, 13); e.burst--; e.bt = 0.11; if (!e.burst) e.cd = rnd(1.0, 1.5) * (e.kind === 'watch' ? 1.3 : 1); } }
-    else if (e.cd <= 0 && onScreen(e, 0.6)) { e.aim += dt; if (e.aim > (e.kind === 'watch' ? 0.36 : 0.48)) { e.burst = e.kind === 'watch' ? 2 : 3; e.bt = 0; e.aim = 0; } }   // nobody shoots you from off-screen
+    else if (e.cd <= 0 && onScreen(e, 0.6)) { e.aim += dt; if (e.aim > (e.kind === 'watch' ? 0.36 : 0.55)) { e.burst = e.kind === 'watch' ? 2 : 3; e.bt = 0; e.aim = 0; } }   // nobody shoots you from off-screen
   } else { e.aim = Math.max(0, e.aim - dt); chase(e, e.spd * 1.25, dt); faceMove(e, 6, dt); }
 };
 AI.shield = (e, dt) => {
@@ -268,9 +268,9 @@ function addKill(e, cause) {
   if (cause === 'shred') { P.meter = 100; burst(P.x, P.y - 1.6, 'MANA FULL', 0.85, [1, 0.6, 0.2, 1], WHT, { life: 1.1 }); }   // feed the grinder, it feeds you
   const bonus = { door: 200, shred: 250, squish: 250, pit: 250, explode: 150, reflect: 300, crush: 100, dash: 100, chomp: 150, spit: 100, teamkill: 300, pound: 100, fire: 120, shatter: 200, zap: 120, arcane: 100, stone: 250 }[cause] || 0;
   const pts = Math.round((EDEF[e.kind].score + bonus) * (1 + (G.combo - 1) * 0.5));
-  G.score += pts; popup(e.x, e.y - 0.7, '+' + pts);
+  G.score += pts; { const m = G.fxs.find(f => f.k === 'pop' && f.sum && f.t < 0.15 && dist(f.x, f.y, e.x, e.y) < 7); if (m) { m.sum += pts; m.n++; m.txt = '+' + m.sum + ' ×' + m.n; m.t = Math.min(m.t, 0.05); } else { popup(e.x, e.y - 0.7, '+' + pts); const f = G.fxs[G.fxs.length - 1]; f.sum = pts; f.n = 1; } }
   const spell = cause === 'fire' || cause === 'zap' || cause === 'arcane' || cause === 'stone' || cause === 'shatter' || cause === 'ice';
-  P.meter = Math.min(100, P.meter + (cause === 'zap' ? 6 + Math.min(4, G.combo) : spell ? 10 + Math.min(8, G.combo * 2) : cause === 'crush' ? 6 : 12 + Math.min(10, G.combo * 2)));   // steel refills the mana best; trampling and words less
+  P.meter = Math.min(100, P.meter + (cause === 'zap' ? 5 + Math.min(3, G.combo) : spell ? 10 + Math.min(8, G.combo * 2) : cause === 'crush' ? 6 : 12 + Math.min(10, G.combo * 2)));   // steel refills the mana best; trampling and words less
   if (G.combo >= 2) SFX.combo(G.combo);
 }
 function killEnemy(e, cause, dx = 0, dy = 0, power = 6) {
@@ -301,7 +301,7 @@ function killEnemy(e, cause, dx = 0, dy = 0, power = 6) {
   const special = ['door', 'shred', 'squish', 'pit', 'reflect', 'explode', 'teamkill', 'pound'].includes(cause);
   if (WORDS[cause] && cause !== 'pit' && cause !== 'pound' && cause !== 'explode' && !(G.combo >= 5 && G.combo % 5 === 0) && !(IN.touch && G.fxs.filter(f => f.k === 'burst' && f.t < 0.5).length >= 2) && (chance(0.55) || G.combo >= 3 || special)) burst(e.x, e.y - 0.3, pick(WORDS[cause]), 0.75 + Math.min(0.45, G.combo * 0.05), pick([YEL, RED4, CYN, MAG]), WHT);
   if (G.combo >= 5 && G.combo % 5 === 0) { G.inv = 0.38; hitstop(0.1); shake(0.45); punch(0.12); speedLines(P.x, P.y, 30, YEL, 5); banner(G.combo + 'x ' + pick(['RAMPAGE!', 'TYPHOON!', 'ALL CAPS!', 'UNSTOPPABLE!', 'MASSACRE!']), YEL, 1.2); }
-  else if (G.combo >= 3 && G.combo % 2 === 1) burst(P.x + rnd(-2, 2), P.y - 2, G.combo + 'x COMBO!', 0.6 + Math.min(0.6, G.combo * 0.04), YEL, RED4, { life: 0.7 });
+  else if (G.combo >= 3 && G.combo % 2 === 1) { const old = G.fxs.find(f => f.k === 'burst' && f.combo && f.t < 0.3); if (old) { old.txt = G.combo + 'x COMBO!'; old.t = Math.min(old.t, 0.08); old.size = 0.6 + Math.min(0.6, G.combo * 0.04); } else { burst(P.x + rnd(-2, 2), P.y - 2, G.combo + 'x COMBO!', 0.6 + Math.min(0.6, G.combo * 0.04), YEL, RED4, { life: 0.7 }); G.fxs[G.fxs.length - 1].combo = true; } }
 }
 function hitEnemy(e, dmg, cause, dx, dy, o = {}) {
   if (e.dead) return false;
@@ -504,9 +504,9 @@ function bossUpdate(b, dt) {
   b.capsT -= dt;
   if (b.capsT <= 0) {
     G.capsOn = !G.capsOn; b.capsT = G.capsOn ? (b.phase === 2 ? 5.5 : 6.5) : (b.phase === 2 ? 5 : 7);
-    SFX.caps(G.capsOn); if (!G.capsOn) banner('caps lock: off', YEL);   // ON is said by the caps line under the bar flash(0.25, G.capsOn ? [0.2, 1, 0.5] : [1, 1, 1]); shake(0.3);
+    SFX.caps(G.capsOn); if (!G.capsOn) banner('caps lock: off', YEL); flash(0.25, G.capsOn ? [0.2, 1, 0.5] : [1, 1, 1]); shake(0.3);   // ON is said by the caps line under the bar
   }
-  if (b.phase === 1 && b.hp <= b.maxhp / 2) { b.phase = 2; banner('checkpoint', RED4, 1.4); G.ck = { lvl: G.lvl }; b.atk = null; b.atkT = 0.9; hitstop(0.2); shake(0.9); punch(0.18); G.inv = 0.38; SFX.pound(); SFX.caps(true); ring(b.x, b.y, 9, 0.5, RED4, 0.6); speedLines(b.x, b.y, 30, [1, 0.3, 0.3], 7); figBurst(b.x, b.y - 4.2, 'ALL CAPS', 0.26, [1, 0.9, 0.5], [1, 0.2, 0.2], 1.4); for (const bl of G.bullets) if (bl.own === 'e') bl.dead = true; }   // phase 2 lands like a new act
+  if (b.phase === 1 && b.hp <= b.maxhp / 2) { b.phase = 2; later(1.3, () => banner('checkpoint', RED4, 1.4)); G.ck = { lvl: G.lvl }; b.atk = null; b.atkT = 0.9; hitstop(0.2); shake(0.9); punch(0.18); G.inv = 0.38; SFX.pound(); SFX.caps(true); ring(b.x, b.y, 9, 0.5, RED4, 0.6); speedLines(b.x, b.y, 30, [1, 0.3, 0.3], 7); figBurst(b.x, b.y - 4.2, 'ALL CAPS', 0.26, [1, 0.9, 0.5], [1, 0.2, 0.2], 1.4); for (const bl of G.bullets) if (bl.own === 'e') bl.dead = true; }   // phase 2 lands like a new act
   if (!b.atk) {
     b.atkT -= dt;
     if (b.phase === 2 && P.alive) { const dx = P.x - b.x, dy = P.y - b.y, d = Math.hypot(dx, dy) || 1; b.x = clamp(b.x + dx / d * 1.3 * dt, 3, WD.w - 3); b.y = clamp(b.y + dy / d * 1.3 * dt, 3, WD.h - 3); }
@@ -572,10 +572,10 @@ function shocksUpdate(dt) {
 const LICH = ['  ^ ^ ^ ^  ', ' [CAPSLOCK]', '  |o   o|  ', '  |  ^  |  ', '   \\===/   ', ' _/|###|\\_ ', '/  |###|  \\', '\\__|___|__/'];
 function bossDraw(b) {
   const z = b.z, oy = -z * 0.55, s = 1 + z * 0.05, dk = [0, 0, 0], cw = 0.46 * s, rh = 0.6 * s;
-  for (const sh of G.shocks) { const n = clamp(Math.round(TAU * sh.r / 0.5), 10, 120); for (let i = 0; i < n; i++) { const an = i / n * TAU; spr(0, sh.x + Math.cos(an) * sh.r, sh.y + Math.sin(an) * sh.r, 0.7, 0.7, an, sAct(i & 1 ? '#' : '%'), [1, 0.3, 0.25], 0.95, dk, 0.6, 1); } const r2 = sh.r + sh.speed * 0.25; if (r2 < sh.max) { const pu = 0.5 + 0.5 * Math.sin(G.time * 24); dotRing(sh.x, sh.y, r2, mix3([1, 1, 1], [1, 0.3, 0.25], pu), 0.75, '-', 0.3); } }   // a faint ring where the wave will be in a quarter second: when to roll
+  for (const sh of G.shocks) { const n = clamp(Math.round(TAU * sh.r / 0.5), 10, 120), al = (sh.age || 0) < 0.12 ? 0.35 : 0.95; for (let i = 0; i < n; i++) { const an = i / n * TAU; spr(0, sh.x + Math.cos(an) * sh.r, sh.y + Math.sin(an) * sh.r, 0.7, 0.7, an, sAct(i & 1 ? '#' : '%'), [1, 0.3, 0.25], al, dk, 0.6 * al, 1); } const r2 = sh.r + sh.speed * 0.25; if (r2 < sh.max) { const pu = 0.5 + 0.5 * Math.sin(G.time * 24); dotRing(sh.x, sh.y, r2, mix3([1, 1, 1], [1, 0.3, 0.25], pu), 0.75, '-', 0.3); } }   // a faint ring where the wave will be in a quarter second: when to roll
   if (b.gone) return;
   const A = b.atk; if (A && A.k === 'spiral' && A.wu && A.t < A.wu) { const arms = b.phase === 2 ? 4 : 3; for (let i = 0; i < arms; i++) { const a = A.base + i * TAU / arms; glyphLine(0, b.x + Math.cos(a) * 1.8, b.y + Math.sin(a) * 1.4, b.x + Math.cos(a) * 9, b.y + Math.sin(a) * 9, [1, 0.3, 0.3], 0.35 + 0.6 * A.t / A.wu, 0.55, 'dot', 0, 1); } }   // the spiral's wind-up: where its arms start
-  { const ex = Math.max(0, Math.abs(P.x - b.x) - b.w / 2), ey = Math.max(0, Math.abs(P.y - b.y) - b.h / 2); if (P.alive && b.state === 'fight' && b.z < 0.6 && Math.hypot(ex, ey) < 1.5) { const n = 40; for (let i = 0; i < n; i++) { const an = i / n * TAU; spr(0, b.x + Math.cos(an) * (b.w / 2 + 0.2), b.y + Math.sin(an) * (b.h / 2 + 0.2), 0.5, 0.5, 0, sAct('·'), [1, 0.35, 0.3], 0.55, dk, 0.3, 0.6); } } }   // his body, when you are close enough to touch it
+  { const ex = Math.max(0, Math.abs(P.x - b.x) - b.w / 2), ey = Math.max(0, Math.abs(P.y - b.y) - b.h / 2); if (P.alive && b.state === 'fight' && b.z < 0.6 && Math.hypot(ex, ey) < 1.5) { const n = 40; for (let i = 0; i < n; i++) { const an = i / n * TAU; spr(0, b.x + Math.cos(an) * (b.w / 2 + 0.2), b.y + Math.sin(an) * (b.h / 2 + 0.2), 0.8, 0.8, 0, sAct('·'), [1, 0.35, 0.3], 0.9, dk, 0.5, 0.8); } } }   // his body, when you are close enough to touch it
   const hit = b.flash > 0, caps = G.capsOn, x0 = b.x - 5 * cw, y0 = b.y + oy - 3.5 * rh;
   for (let r = 0; r < LICH.length; r++) for (let c = 0; c < LICH[r].length; c++) {
     const ch = LICH[r][c]; if (ch === ' ') continue;
@@ -586,7 +586,7 @@ function bossDraw(b) {
     const sway = r >= 5 ? Math.sin(G.time * 3 + r * 0.8) * 0.08 : r === 0 ? 0 : 0;
     const bob = r < 2 ? Math.sin(G.time * 4) * 0.05 : 0;
     const jx = hit ? rnd(-0.08, 0.08) : 0;
-    gspr(r < 3 ? 2 : 1, sAct(ch), x0 + c * cw + sway + jx, y0 + r * rh + bob, 0.95 * s, 0, hit ? [1, 1, 1] : col, 1, dk, 1, glow);
+    gspr(r < 3 && !(P.alive && dist(P.x, P.y, b.x, b.y) < 3.8) ? 2 : 1, sAct(ch), x0 + c * cw + sway + jx, y0 + r * rh + bob, 0.95 * s, 0, hit ? [1, 1, 1] : col, 1, dk, 1, glow);
   }
   if (b.state === 'dying') for (let i = 0; i < 3; i++) spr(2, b.x + rnd(-2.5, 2.5), b.y + rnd(-2, 2), 0.8, 0.8, rnd(0, TAU), sAct(pick(['#', '%', '@', '*'])), [1, rnd(0.3, 0.9), 0.2], 1, dk, 0.5, 1);
 }
@@ -610,9 +610,10 @@ function enemiesDraw() {
     const alerted = e.state === 'chase' || e.state === 'alert';
     let col = alerted ? mix3(D.col, [1, 1, 1], 0.15) : D.col;
     let rot = clamp(e.vx * 0.04, -0.3, 0.3), size = e.size;
-    const bob = Math.abs(Math.sin(e.bob)) * Math.min(1, Math.hypot(e.vx, e.vy) / 2), sx = 1 + bob * 0.05, sy = 1 - bob * 0.07;
+    const bob = Math.abs(Math.sin(e.bob)) * Math.min(1, Math.hypot(e.vx, e.vy) / 2); let sx = 1 + bob * 0.05, sy = 1 - bob * 0.07;
     if (e.kind === 'roller') rot = Math.sin(e.spin) * 0.4;
     if (e.wind > 0) size *= 1 + 0.18 * Math.sin(e.wind * 40);
+    if (e.kind === 'dasher' && e.aimT > 0 && e.aimT < 0.3) { col = mix3(col, [1, 0.3, 0.25], 0.6); sx *= 1.25; sy *= 0.72; }   // the crouch: it is about to go
     if (e.state === 'stun' && !e.ice) { rot = PI / 2 + Math.sin(G.time * 8) * 0.15; for (let i = 0; i < 3; i++) { const a = G.time * 5 + i * TAU / 3; spr(2, e.x + Math.cos(a) * 0.55, e.y - 0.7 + Math.sin(a) * 0.2, 0.5, 0.5, a, sAct('*'), YEL, 1, dk, 1, 1); } }
     if (e.ice) { col = [0.6, 0.9, 1]; rot = 0; gspr(1, sAct('['), e.x - 0.5, e.y, size * 0.9, 0, [0.7, 0.95, 1], 0.9, dk, 0.8, 1); gspr(1, sAct(']'), e.x + 0.5, e.y, size * 0.9, 0, [0.7, 0.95, 1], 0.9, dk, 0.8, 1); }
     if (e.burnT > 0) col = mix3(col, [1, 0.5, 0.1], 0.5 + 0.5 * Math.sin(G.time * 30));
@@ -627,7 +628,7 @@ function enemiesDraw() {
       else if (e.kind === 'shield') gspr(1, sAct('['), e.x + Math.cos(a) * 0.62, e.y + Math.sin(a) * 0.62, 1.4, a, [0.75, 0.8, 0.9], 1, dk, 1, 0.3);
       else if (e.kind === 'heavy') gspr(1, sAct('|'), e.x + Math.cos(a + 0.5) * 0.85, e.y + Math.sin(a + 0.5) * 0.85, 1.2, a + PI / 2 + (e.wind > 0 ? -1 : 0), [0.55, 0.4, 0.25], 1, dk, 1);
       else if (e.kind === 'bomber') { spr(1, e.x + rnd(-0.06, 0.06), e.y - 0.55, 0.6, 0.6, 0, sAct(pick(['^', '*', '\''])), [1, 0.8, 0.3], 1, dk, 0.5, 1.4); }
-      if ((e.kind === 'gunner' || e.kind === 'watch') && e.aim > 0) { const L = rayLen(e.x, e.y, a, 14), k = e.aim / (e.kind === 'watch' ? 0.36 : 0.48); glyphLine(0, e.x + Math.cos(a) * 0.8, e.y + Math.sin(a) * 0.8, e.x + Math.cos(a) * L, e.y + Math.sin(a) * L, [1, 0.25, 0.25], 0.35 + 0.6 * k, 0.45, 'dot', 0, 0.8); }
+      if ((e.kind === 'gunner' || e.kind === 'watch') && e.aim > 0) { const L = rayLen(e.x, e.y, a, 14), k = e.aim / (e.kind === 'watch' ? 0.36 : 0.55); glyphLine(0, e.x + Math.cos(a) * 0.8, e.y + Math.sin(a) * 0.8, e.x + Math.cos(a) * L, e.y + Math.sin(a) * L, [1, 0.25, 0.25], 0.35 + 0.6 * k, 0.45, 'dot', 0, 0.8); }
       if (e.kind === 'shield' && e.wind > 0) { gspr(2, sAct('!'), e.x, e.y - e.size * 0.7, 1.45, 0, [1, 0.3, 0.25], 1, dk, 1, 1.4); glyphLine(0, e.x + Math.cos(a) * 0.7, e.y + Math.sin(a) * 0.7, e.x + Math.cos(a) * 1.3, e.y + Math.sin(a) * 1.3, [1, 0.25, 0.25], 0.5 + 0.5 * Math.sin(G.time * 30), 0.55, 'dash', 0, 1); }   // the bash is coming
       if (e.kind === 'dasher' && e.aimT > 0) { const L = rayLen(e.x, e.y, e.dashA, 12), bl = Math.floor(G.time * 16) % 2 ? 1 : 0.5; glyphLine(0, e.x, e.y, e.x + Math.cos(e.dashA) * L, e.y + Math.sin(e.dashA) * L, [1, 0.2, 0.25], bl, 0.6, 'dash', 0, 1); }
     }

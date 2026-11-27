@@ -41,7 +41,7 @@ const LEVELS = [
     narr: 'The ogres dug too deep and too greedy. Now the mine floor is giving up, one cracked stone at a time.',
     teach: 'cracks give way under you · an ogre takes 3 hits, or one chasm',
     music: M_(106, 48, 'hm', [0, 5, 1, 4], 'x...x..xx...x...', '....x.......x...', '..x...x...x...x.', 'x..xx..xx..xx..x', '0...1...2...3...', { lp: 1800 }) },
-  { name: 'THE HAUNTED SCRIPTORIUM', num: 'IX', mech: 'WRAITHS', style: 8, void: 2, parK: { b: 1.5, c: 1.4 }, amb: [0.1, 0.11, 0.1], runes: true,
+  { name: 'THE HAUNTED SCRIPTORIUM', num: 'IX', mech: 'WRAITHS', style: 8, void: 2, parK: { b: 1.9, c: 1.4 }, amb: [0.1, 0.11, 0.1], runes: true,
     pal: { paper: '#070505', ink: '#020101', fa: '#9a3434', fb: '#e8c050', wall: '#2a180c', wallInk: '#c9a227', acc: '#b388ff', acc2: '#7a4a24', sh: '#b388ff', va: '#1a1410', vb: '#050403', lamp: '#ffcc80', door: '#6a4020' },
     narr: 'In the old scriptorium the quills move by themselves. The wraiths are writing. You can guess whose name.',
     teach: 'wraiths show only while you are CAPITAL · listen for them',

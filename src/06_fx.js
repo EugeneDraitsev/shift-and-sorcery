@@ -90,7 +90,7 @@ function unstack(x, y, hw = 1.1) {
   for (let k = 0; k < 4 && clash(y); k++) y -= 0.8;
   const tpp = (G.cam.zoom || 60) * innerHeight / Math.max(1, R.H), camTop = G.cam.y - R.H / 2 / (G.cam.zoom || 60);
   const top = IN.touch ? camTop + (innerHeight > innerWidth ? 150 : 90) / tpp : G.msgT > 0 ? camTop + 110 / tpp : -1e9;
-  if (y < top) { y = top; for (let k = 0; k < 5 && clash(y); k++) y += 0.8; }   // pinned under the HUD strip (or the banner), later ones stack downward
+  if (y < top) { y = top; for (let k = 0; k < 5 && clash(y); k++) y += 0.8; const r = heroR(); if (P.alive && Math.abs(x - P.x) < hw + r && Math.abs(y - P.y) < 0.5 + r) { y = P.y + r + 0.75; for (let k = 0; k < 5 && clash(y); k++) y += 0.8; } }   // pinned under the HUD strip (or the banner), later ones stack downward; never onto the hero
   return y;
 }
 function burst(x, y, txt, size = 1, c1 = YEL, c2 = WHT, o = {}) {
@@ -127,7 +127,7 @@ function dyn(x, y, rad, col, int, life) { G.dyn.push({ x, y, rad, col, int, life
 // a glyph size (in tiles) that is at least px CSS pixels tall on this screen: popups stay readable on a phone
 const minText = px => px / Math.max(1, (G.cam.zoom || 60) * innerHeight / Math.max(1, R.H || innerHeight)) / 0.62;
 function fxUpdate(dt) {
-  for (const f of G.fxs) { f.t += dt; if (f.k === 'bub' && f.e) { f.x = f.e.x; f.y = f.e.y; } if ((f.k === 'burst' || f.k === 'pop') && f.t < 0.35 && P.alive) { const r = heroR(); if (Math.abs(f.x - P.x) < (f.hw || 1) + r && Math.abs(f.y - P.y) < (f.hh || 0.4) + r) f.y -= 6 * dt; } }   // a word the hero lands on drifts off him
+  for (const f of G.fxs) { f.t += dt; if (f.k === 'bub' && f.e) { f.x = f.e.x; f.y = f.e.y; } if ((f.k === 'burst' || f.k === 'pop') && P.alive) { const r = heroR(); if (Math.abs(f.x - P.x) < (f.hw || 1) + r && Math.abs(f.y - P.y) < (f.hh || 0.4) + r) f.y -= 6 * dt; } }   // a word the hero lands on drifts off him
   if (G.fxs.length) G.fxs = G.fxs.filter(f => f.t < f.life);
   for (const r of G.rips) r.t += dt; G.rips = G.rips.filter(r => r.t < 0.7);
   for (const d of G.dyn) d.t += dt; G.dyn = G.dyn.filter(d => d.t < d.life);

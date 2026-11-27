@@ -129,7 +129,7 @@ function toIssues() {
     const el = document.createElement('button'); el.className = 'ch'; el.style.animationDelay = (i * 0.03) + 's';
     const mk = (c, t) => { const x = document.createElement('span'); x.className = c; x.textContent = t; return x; };
     const d = G.done[i];
-    el.append(mk('n', L.num), mk('t', L.name.toLowerCase()), mk('m', L.mech.toLowerCase()), mk('g' + (d ? '' : ' no'), d ? d.g : '—'));
+    el.append(mk('n', L.num), mk('t', L.name.toLowerCase()), mk('m', L.mech.toLowerCase()), mk('g' + (d ? '' : ' no'), d ? d.g : ''));
     el.onclick = () => { auInit(); SFX.ui(); toIntro(i); };
     g.append(el);
   });
@@ -160,7 +160,7 @@ function openExit() {
 function levelComplete() {
   G.state = 'results'; G.inc = null; G.resAt = G.time; padReset();
   // par: 10 s plus 2.4 s a foe; every second under par is worth 40, every second over costs 40. Combos are where the points are.
-  const par = (10 + G.total * 2.4) * ({ a: 1, b: 1.2, c: 1.2 }[G.char] || 1) * ((G.L.parK || {})[G.char] || 1), tb = Math.round((par - G.lt) * 40), final = Math.max(0, G.score + tb);
+  const par = (10 + G.total * 2.4) * ({ a: 1, b: 1.35, c: 1.2 }[G.char] || 1) * ((G.L.parK || {})[G.char] || 1), tb = Math.round((par - G.lt) * 40), final = Math.max(0, G.score + tb);
   const ratio = final / Math.max(1, G.total * 300);
   const gk = (G.L.gk || 1) * ({ a: 1, b: 0.95, c: 1 }[G.char] || 1), grade = ratio >= 2.6 * gk ? 'S' : ratio >= 1.8 * gk ? 'A' : ratio >= 1.2 * gk ? 'B' : ratio >= 0.7 * gk ? 'C' : 'D';   // gk: how many combos a chapter allows
   $('rTitle').textContent = G.L.num + ' · ' + G.L.name.toLowerCase();
@@ -174,7 +174,7 @@ function levelComplete() {
 function nextIssue() { if (G.state !== 'results') return; if (G.lvl < LEVELS.length - 1) toIntro(G.lvl + 1); else toIssues(); }
 function toEnding() {
   G.state = 'ending'; G.done[G.lvl] = { g: 'S', s: G.score }; store.set('done', G.done); padReset();
-  $('eStats').textContent = `Deleted by the ${CH[G.char].name.toLowerCase()} ${G.char.toUpperCase()} in ${G.lt.toFixed(1)}s. Deaths along the way: ${G.deaths}.`;
+  $('eStats').textContent = `Deleted by the ${CH[G.char].name.toLowerCase()} ${G.char.toUpperCase()} ${G.lt > 0.5 ? ' in ' + G.lt.toFixed(1) + 's' : ''}. Deaths along the way: ${G.deaths}.`;
   G.endAt = G.time; show('ending'); musPlay(MENU_MUSIC);
 }
 
@@ -211,7 +211,7 @@ function playerLit() {
 // --- update
 function gameUpdate(rdt) {
   if (G.hitstop > 0) { G.hitstop -= rdt; return; }
-  G.lt += G.inc && !G.inc.dry && !G.inc.idle ? rdt * 0.35 : rdt;   // the clock follows the world: the Conjurer's held pen barely counts
+  G.lt += G.inc && !G.inc.dry && !G.inc.idle ? rdt * 0.15 : rdt;   // the clock follows the world: the Conjurer's held pen barely counts
   let ts = 1, ps = 1;
   if (P.alive && P.upper && G.char === 'a' && !G.capsOn) { ts = 0.3; ps = 0.92; }   // CAPS LOCK's forced capitals get no slow-motion
   else if (P.alive && P.upper && G.char === 'c' && !G.capsOn && !(G.inc && G.inc.dry)) { ts = 0.6; ps = 0.92; }   // a dry pen gets no slow-motion
@@ -222,7 +222,7 @@ function gameUpdate(rdt) {
   if (G.slowT > 0) { G.slowT -= rdt; ts *= 0.3; }
   if (G.inc && !incCan()) incCancel();
   if (G.stopT > 0) { G.stopT -= rdt; ts = Math.min(ts, 0.04); }   // STOP: the world waits, you do not
-  if (G.inc && !G.inc.dry && !G.inc.idle) { ts = Math.min(ts, CHARGE_TS); ps = CHARGE_PS; if (G.inc.t >= G.inc.max) { const S = chargeSpell(); if (S && spellTargets(S)) { incCast(); if (IN.shift) IN.fresh = true; } else { G.inc.idle = true; fizzle('no target'); buzz(30); } } }   // the pen is up: the world all but stops, she can still walk
+  if (G.inc && !G.inc.dry && !G.inc.idle) { ts = Math.min(ts, CHARGE_TS); ps = CHARGE_PS; if (G.inc.t >= G.inc.max) { const S = chargeSpell(); if (S && spellTargets(S)) { incCast(); if (IN.shift && !G.cleared && G.enemies.some(e => !e.dead && e.kind !== 'boss')) IN.fresh = true; } else { G.inc.idle = true; fizzle('no target'); buzz(30); } } }   // the pen is up: the world all but stops, she can still walk
   if (G.freeCaps > 0) G.freeCaps -= rdt;
   G.ts = ts; G.pScale = ps;
   const wdt = rdt * ts;
@@ -260,7 +260,7 @@ function camUpdate(rdt) {
     if (IN.touch && G.state === 'play' && P.alive) {   // phones: the hero stays above the thumbs and below the HUD strip (and the CAPS LORD stays in the picture)
       const tpp = (c.zoom || 60) * innerHeight / R.H, top = (innerHeight > innerWidth ? 120 : 64) / tpp, bot = Math.min(hh * 0.6, innerHeight * 0.27 / tpp);
       let lo = P.y - hh + bot, hi = P.y + hh - top - 1;
-      const B = G.boss; if (B && !B.dead && B.state !== 'dying') { const bhi = B.y - 2.4 + hh - top; if (bhi < lo) lo = Math.max(P.y - hh + 1.4, bhi); hi = Math.max(lo, Math.min(hi, bhi)); }
+      const B = G.boss; if (B && !B.dead && B.state !== 'dying') { const bhi = B.y - 2.4 + hh - top; if (bhi < lo) lo = Math.max(P.y - hh + 90 / tpp, bhi); hi = Math.max(lo, Math.min(hi, bhi)); }
       ty = clamp(ty, lo, hi);
     } }
   if (G.camSnap) { c.x = tx; c.y = ty; G.camSnap = false; }
@@ -303,7 +303,7 @@ function hudUpdate(rdt) {
     el.querySelector('.tk').style.left = upMin() + '%';
   });
   hset('letter', G.char + (P.upper ? '1' : '0'), () => { const el = $('hLetter'); el.textContent = P.upper ? G.char.toUpperCase() : G.char; el.style.color = hexc; el.style.transform = P.upper ? 'scale(1.25) rotate(-4deg)' : ''; });
-  G.titleT -= rdt; hset('title', G.titleT > 0 && G.state === 'play', v => { const el = $('hTitle'); el.classList.toggle('on', v); document.body.classList.toggle('cardOn', v); if (v && IN.touch) { const uv = worldToUV(P.x, P.y); const port = innerHeight > innerWidth, high = 1 - uv[1] < 0.45; el.style.top = port && high ? '56%' : ''; el.style.left = !port && high ? (uv[0] < 0.5 ? '66%' : '34%') : ''; el.style.width = !port && high ? '56vw' : ''; } });
+  G.titleT -= rdt; hset('title', G.titleT > 0 && G.state === 'play', v => { const el = $('hTitle'); el.classList.toggle('on', v); document.body.classList.toggle('cardOn', v); if (v && IN.touch) { const uv = worldToUV(P.x, P.y); const port = innerHeight > innerWidth, hy = (1 - uv[1]) * innerHeight, tpp = (G.cam.zoom || 60) * innerHeight / Math.max(1, R.H); el.style.top = el.style.left = el.style.width = ''; const rc = el.getBoundingClientRect(), high = hy > rc.top - tpp * 1.2 && hy < rc.bottom + tpp * 1.2; el.style.top = port && high ? '56%' : ''; el.style.left = !port && high ? (uv[0] < 0.5 ? '66%' : '34%') : ''; el.style.width = !port && high ? '56vw' : ''; } });
   if (IN.touch && G.state === 'play') { const uv = worldToUV(P.x, P.y); hset('spfar', uv[0] > 0.7, v => $('hSpell').classList.toggle('far', v)); }
   // the Conjurer's words: the ones she knows and can pay for are lit; while the pen is up, the armed one is big
   const I = G.inc, book = G.char === 'c' && !G.capsOn && G.state === 'play' && P.alive ? bookNow() : [];
@@ -321,9 +321,9 @@ function hudUpdate(rdt) {
   });
   const b = G.boss;
   hset('boss', b && !b.gone && b.state !== 'intro' ? Math.round(Math.max(0, b.hp) / b.maxhp * 200) : -1, v => { const el = $('hBoss'); el.style.display = v >= 0 ? 'block' : 'none'; if (v >= 0) el.firstChild.style.width = (v / 2) + '%'; });
-  hset('caps', G.L.boss && G.capsOn ? 1 : 0, v => { const el = $('hCaps'); el.style.display = v ? 'block' : 'none'; el.textContent = IN.touch ? 'CAPS LOCK · hold ⇧ to be small' : 'CAPS LOCK · hold ⇧ to be small and hurt it'; });
+  hset('caps', G.L.boss && G.capsOn ? 1 : 0, v => { const el = $('hCaps'); el.style.display = v ? 'block' : 'none'; el.textContent = IN.touch ? (innerWidth < 600 ? 'CAPS LOCK · hold ⇧' : 'CAPS LOCK · hold ⇧ to be small') : 'CAPS LOCK · hold ⇧ to be small and hurt it'; });
   G.msgT = (G.msgT || 0) - rdt;
-  hset('msg', G.msgT > 0 ? G.msg : '', v => { const el = $('hMsg'); if (v) { el.textContent = v; const c = G.msgCol || YEL; el.style.color = `rgb(${c[0] * 255},${c[1] * 255},${c[2] * 255})`; } el.classList.toggle('on', !!v); });
+  hset('msg', G.msgT > 0 ? G.msg : '', v => { const el = $('hMsg'); if (v) { const hy = (1 - worldToUV(P.x, P.y)[1]) * innerHeight; el.style.top = ''; el.textContent = v; const rc = el.getBoundingClientRect(); if (P.alive && hy > rc.top - 60 && hy < rc.bottom + 60) el.style.top = '62%'; const c = G.msgCol || YEL; el.style.color = `rgb(${c[0] * 255},${c[1] * 255},${c[2] * 255})`; } el.classList.toggle('on', !!v); });
   let hint = '';   // the whole tutorial: two prompts, gone for good once you have let go of ⇧ once; and roll, the first time arrows fly
   if (G.state === 'play' && P.alive && !G.tutRoll && G.bullets.some(b => b.own === 'e' && dist(b.x, b.y, P.x, P.y) < 4)) G.rollHint = G.time;
   if (P.roll > 0 && G.rollHint) { G.tutRoll = true; store.set('tutRoll', true); }
@@ -376,10 +376,11 @@ function exitArrowDraw() {
   spr(2, P.x + Math.cos(a) * k, P.y + Math.sin(a) * k, 1, 1, a, sAct('>'), G.L.P.c.Acc, 1, [0, 0, 0], 1, 1); spr(2, P.x + Math.cos(a) * (k + 0.4), P.y + Math.sin(a) * (k + 0.4), 1, 1, a, sAct('>'), G.L.P.c.Acc, 0.6, [0, 0, 0], 0.6, 1);
 }
 // the last belt tile before a grinder, when it is running into it: a pulsing red arrow
-function beltWarnDraw() { for (const [x, y] of G.beltEdge || []) { const d = convDir(x + 0.5, y + 0.5); if (tt(x + 0.5 + d[0], y + 0.5 + d[1]) !== T.SHRED) continue; spr(0, x + 0.5, y + 0.5, 1.05, 1.05, Math.atan2(d[1], d[0]), sAct('>'), [1, 0.25, 0.15], 0.55 + 0.45 * Math.sin(G.time * 12), [0, 0, 0], 0.6, 1.3); } }
+function beltWarnDraw() { for (const [x, y] of G.beltEdge || []) { const d = convDir(x + 0.5, y + 0.5); if (tt(x + 0.5 + d[0], y + 0.5 + d[1]) !== T.SHRED) continue; spr(0, x + 0.5, y + 0.5, 1.35, 1.35, Math.atan2(d[1], d[0]), sAct('>'), [1, 0.25, 0.15], 0.8 + 0.2 * Math.sin(G.time * 12), [0, 0, 0], 0.7, 1.5); } }
+function crackDraw() { if (G.L.mech !== 'CHASMS' || !P.alive) return; const x = Math.floor(P.x), y = Math.floor(P.y), s = WD.s[y * WD.w + x]; if (WD.t[y * WD.w + x] !== T.CRACK || s < 0.05) return; spr(0, x + 0.5, y + 0.5, 1.6, 1.3, 0, SLOT.SOFT, [1, 0.2, 0.1], Math.min(0.8, s * 0.9), [0, 0, 0], 0, 1.2); }
 function render() {
   SBn[0] = SBn[1] = SBn[2] = 0; FBn[0] = FBn[1] = 0;
-  beltWarnDraw(); doorsDraw(); lampsDraw(); runesDraw(); barrelsDraw(); enemiesDraw();
+  beltWarnDraw(); crackDraw(); doorsDraw(); lampsDraw(); runesDraw(); barrelsDraw(); enemiesDraw();
   if (['play', 'dead', 'paused', 'results', 'intro'].includes(G.state)) playerDraw();
   bulletsDraw(); partsDraw(); fxDraw(); cursorDraw(); exitArrowDraw();
   collectLights();
@@ -453,7 +454,7 @@ window.__SH = {
   // test helpers: spell('ZAP', x, y) opens the book, types the word and casts it at (x, y); state() is a summary for bots
   shiftKey(on) { if (on) shiftPress(); else shiftRelease(); },   // the bot's ⇧
   freeze(v = true) { G.frozen = v; },   // stop the page's own loop from updating the game (the harness drives it with sim)
-  chargeWord() { const s = chargeSpell(); return G.inc && G.inc.done ? G.inc.done.w : ''; },
+  chargeWord() { return G.inc && G.inc.done ? G.inc.done.w : ''; },
   capital(sec = 99) { G.linger = sec; },
   state() { return { state: G.state, lvl: G.lvl, char: G.char, alive: P.alive, upper: P.upper, mana: Math.round(P.meter), x: +P.x.toFixed(2), y: +P.y.toFixed(2), inc: G.inc ? (G.inc.done ? G.inc.done.w : '') + '|' + chargeWriting() : null, score: Math.round(G.score), kills: G.kills, total: G.total, cleared: G.cleared, lt: +G.lt.toFixed(1), casts: G.casts, lastWord: G.lastWord, killer: G.killer, boss: G.boss ? { hp: G.boss.hp, state: G.boss.state, caps: G.capsOn } : null, foes: G.enemies.filter(e => !e.dead && !e.gone).map(e => ({ k: e.kind, g: e.g, x: +e.x.toFixed(1), y: +e.y.toFixed(1), st: e.state, hp: e.hp })) }; },
   BOOK, bookNow, LEVELS, AIM, aimFoe, incOpen, incCast, incCancel, toSelect, toIssues, toTitle, toEnding, pause, restart

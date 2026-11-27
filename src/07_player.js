@@ -22,14 +22,14 @@ function playerUpdate(rdt) {
   // One rule for all three letters: hold ⇧ to be CAPITAL, let go to unleash it (see shiftPress / shiftRelease below).
   // a, b: CAPITAL drains mana while held. c: holding ⇧ holds her pen up; the spell costs its price when it is cast.
   const free = G.capsOn || G.freeCaps > 0, mage = G.char === 'c'; let want;
+  P.upCd -= rdt;
+  if (IN.fresh && IN.shift && !G.capsOn) shiftTry();   // ⇧ was pressed (or is still held) during the cooldown: transform the moment it ends
   if (G.capsOn) want = !IN.shift;   // the CAPS LORD's rule: stuck CAPITAL, no spells, ⇧ makes you small
   else if (!mage) want = IN.shift || G.linger > 0;
   else {
     if (G.inc && !IN.shift) incCast();
-    want = !!G.inc || G.linger > 0;
+    want = !!G.inc || G.linger > 0 || (IN.shift && P.upper);   // still holding ⇧ between two pens: stay CAPITAL
   }
-  P.upCd -= rdt;
-  if (IN.fresh && IN.shift && !G.capsOn) shiftTry();   // ⇧ was pressed during the cooldown: transform the moment it ends
   if (want && !P.upper && P.upCd <= 0 && (P.meter >= upMin() || free) && (!mage || G.capsOn)) goUpper();
   else if (P.upper && !P.dash && (!want || (P.meter <= 0 && !free && !mage))) { goLower(P.meter <= 0 && !free && !mage); G.linger = 0; }
   if (G.linger > 0 && !G.inc) G.linger -= rdt;
@@ -98,7 +98,7 @@ function shiftRelease() {
   if (G.char === 'c') { if (G.inc) incCast(); return; }
   if (!P.upper || IN.struck) return;   // already struck while holding (a click): letting go just lets go
   // only when there is someone to strike: ⇧ held just to pass a ward, turn a belt or see a wraith lets go quietly
-  if (G.char === 'a') { if (strikeWorth() && aDash(true)) G.linger = Math.max(G.linger, 0.2); else standDown(); }
+  if (G.char === 'a') { if (strikeWorth() && aDash(true)) { G.linger = Math.max(G.linger, 0.2); if (G.shoutFx) G.shoutFx.life = Math.min(G.shoutFx.life, G.shoutFx.t + 0.1); } else standDown(); }
   else if (G.char === 'b') { if (quakeWorth()) bPound(true); else standDown(); }
 }
 const foeLive = e => !e.dead && !e.gone && !(e.kind === 'ghost' && !e.vis) && !(e.kind === 'boss' && e.state !== 'fight');
@@ -113,7 +113,7 @@ function goUpper() {
   flash(0.12, sc); punch(-0.09); shake(0.25); aberr(7); if (G.char !== 'c') hitstop(0.045);   // the pen's timing starts at once
   ring(P.x, P.y, 3.2, 0.3, [sc[0], sc[1], sc[2], 1], 0.4); ripple(P.x, P.y, 0.03);
   if (G.char !== 'c') shoveNova();   // the Conjurer's nova goes off when she casts, not when she lifts the pen
-  if (G.char !== 'c' && G.time - (G.shoutT || -9) > 1.5) { G.shoutT = G.time; figBurst(P.x, P.y - 2.3, pick(SHOUT[G.char]), 0.21, [1, 1, 1], CH[G.char].col, 0.75); }
+  if (G.char !== 'c' && G.time - (G.shoutT || -9) > 1.5) { G.shoutT = G.time; figBurst(P.x - Math.cos(P.ang) * 1.5, P.y - Math.sin(P.ang) * 1.5 - 1.2, pick(SHOUT[G.char]), 0.21, [1, 1, 1], CH[G.char].col, 0.75); G.shoutFx = G.fxs[G.fxs.length - 1]; }
   speedLines(P.x, P.y, 16, mix3(sc, [1, 1, 1], 0.4), 3); impact(P.x, P.y, sAct(G.char.toUpperCase()), CH[G.char].upSize * 0.7, CH[G.char].col);
   if (G.L.flare) flare();
 }
@@ -230,7 +230,7 @@ function dashUpdate(rdt) {
 function bShotgun() {
   if (P.cd > 0) return; P.cd = 0.55; const a = P.ang;
   const mx = P.x + Math.cos(a) * 0.9, my = P.y + Math.sin(a) * 0.9;
-  const vol = G.vol = (G.vol || 0) + 1; for (let i = 0; i < 5; i++) { const s = a + (i - 2) * 0.26 + rnd(-0.04, 0.04), v = rnd(17, 21), off = (i - 2) * 0.15; bullet({ x: mx - Math.sin(a) * off, y: my + Math.cos(a) * off, vx: Math.cos(s) * v, vy: Math.sin(s) * v, own: 'p', life: rnd(0.28, 0.33), r: 0.18, kind: 'pellet', dmg: 1, cause: 'shot', slot: sAct('¥'), vol }); }
+  const vol = G.vol = (G.vol || 0) + 1; for (let i = 0; i < 5; i++) { const s = a + (i - 2) * 0.26 + rnd(-0.04, 0.04), v = rnd(17, 21), off = (i - 2) * 0.3, fw = Math.abs(i - 2) * 0.1; bullet({ x: mx - Math.sin(a) * off + Math.cos(a) * fw, y: my + Math.cos(a) * off + Math.sin(a) * fw, vx: Math.cos(s) * v, vy: Math.sin(s) * v, own: 'p', life: rnd(0.28, 0.33), r: 0.18, kind: 'pellet', dmg: 1, cause: 'shot', slot: sAct('¥'), vol }); }
   P.vx -= Math.cos(a) * 3; P.vy -= Math.sin(a) * 3;
   SFX.hurl(); kickCam(a, 0.25); shake(0.15); noise(P.x, P.y, 8); slashFx(P.x, P.y, a, 1.3, CH.b.col, P.swingDir *= -1, 0.14);
 }
@@ -251,7 +251,7 @@ function bPound(release) {
   ring(P.x, P.y, R_, 0.4, [...CH.b.col, 1], 0.45); ring(P.x, P.y, R_ * 0.6, 0.25, [1, 1, 1, 1], 0.3);
   burst(P.x, P.y - 0.6, 'KRA-THOOM!', 1.25, CYN, WHT); debris(P.x, P.y, ['.', ',', "'", '`'], 18, G.L.P.c.FB, 8);
   SFX.pound(); shake(0.8); hitstop(0.08); punch(0.14); aberr(12); ripple(P.x, P.y, 0.035); noise(P.x, P.y, 16); flash(0.08, [1, 0.8, 0.5]);
-  speedLines(P.x, P.y, 22, CH.b.col, 4.2); stamp(P.x, P.y, 2.2, [0.06, 0.05, 0.05], 0.55); dyn(P.x, P.y, 9, CH.b.col, 0.9, 0.4);
+  speedLines(P.x, P.y, 22, CH.b.col, 4.2); stamp(P.x, P.y, 2.2, [0.06, 0.05, 0.05], 0.55); dyn(P.x, P.y, 9, CH.b.col, 0.6, 0.4);
   return true;
 }
 function bCrush() {
