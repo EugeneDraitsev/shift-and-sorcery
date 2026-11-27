@@ -123,8 +123,8 @@ function goUpper() {
   flash(0.12, sc); punch(-0.09); shake(0.25); aberr(7); if (G.char !== 'c') hitstop(0.045);   // the pen's timing starts at once
   ring(P.x, P.y, G.char === 'b' ? QUAKE_TAP : 3.2, 0.3, [sc[0], sc[1], sc[2], 1], 0.4); ripple(P.x, P.y, 0.03); sparks(P.x, P.y, 10, mix3(sc, YEL, 0.5), 11);
   if (G.char !== 'c') shoveNova();   // the Conjurer's nova goes off when she casts, not when she lifts the pen
-  if (G.char !== 'c' && !G.capsOn && G.time - (G.shoutT || -9) > 1.5) { G.shoutT = G.time; { const sx = P.x - Math.cos(P.ang) * 1.5, lo = Math.sin(P.ang) < -0.45 || shoutLow(), busy = (x, y) => G.enemies.some(e => foeLive(e) && Math.abs(e.x - x) < 2.4 && Math.abs(e.y - y) < 1.4); let x = sx, y = lo ? P.y + 2.3 : P.y - 2.7;   // the shout never sits on a foe
-    if (busy(x, y)) { const y2 = lo ? P.y - 2.7 : P.y + 2.3; if (!busy(x, y2)) y = y2; else { x = P.x + (Math.cos(P.ang) > 0 ? -3.4 : 3.4); y = P.y; } }
+  if (G.char !== 'c' && !G.capsOn && G.time - (G.shoutT || -9) > 1.5) { G.shoutT = G.time; { const sx = P.x - Math.cos(P.ang) * 1.5, lo = Math.sin(P.ang) < -0.45 || shoutLow(), busy = (x, y) => G.enemies.some(e => foeLive(e) && Math.abs(e.x - x) < 2.4 && Math.abs(e.y - y) < 1.8); let x = sx, y = lo ? P.y + 2.3 : P.y - 2.7;   // the shout never sits on a foe
+    if (busy(x, y)) { const y2 = lo ? P.y - 2.7 : P.y + 2.3; if (!busy(x, y2)) y = y2; else { const sd = Math.cos(P.ang) > 0 ? -3.4 : 3.4; const c = [[P.x + sd, P.y], [P.x - sd, P.y], [P.x, P.y - 3.6]].find(([cx, cy]) => !busy(cx, cy)); [x, y] = c || [P.x, P.y - 3.6]; } }
     figBurst(x, y, pick(SHOUT[G.char]), 0.21, [1, 1, 1], CH[G.char].col, 0.75); } G.shoutFx = G.fxs[G.fxs.length - 1]; }
   speedLines(P.x, P.y, 16, mix3(sc, [1, 1, 1], 0.4), 3); impact(P.x, P.y, sGoth(G.char.toUpperCase()), CH[G.char].upSize * 0.7, CH[G.char].col);
   if (G.L.flare) flare();
@@ -221,8 +221,9 @@ function blinkLen(a) {
   const [tx, ty, ex] = blinkTo(); let L = clamp(Math.hypot(tx - P.x, ty - P.y) + 0.8 + ex, 2.5, 7);
   if (IN.touch) { const r = PAD.sh ? PAD.reach : PAD.relReach; if (r) L = Math.max(L, Math.min(7, r)); }   // on a phone the ⇧ drag's length stretches the blink past the locked foe
   for (const b of G.barrels) { if (!b.alive) continue; const dk = (b.x - P.x) * Math.cos(a) + (b.y - P.y) * Math.sin(a); if (dk > 0 && dk < L && segDist(b.x, b.y, P.x, P.y, P.x + Math.cos(a) * L, P.y + Math.sin(a) * L) < 0.9) L = Math.max(L, Math.min(10, dk + 2.9)); }
-  const bad = l => { const t = tt(P.x + Math.cos(a) * l, P.y + Math.sin(a) * l); return t === T.SHRED || t === T.PIT; };   // never land in a grinder or a chasm
-  if (bad(L)) { let l2 = L; while (bad(l2) && l2 < L + 2.6) l2 += 0.2; if (!bad(l2)) L = l2 + 0.2; else { l2 = L; while (bad(l2) && l2 > 1) l2 -= 0.2; if (!bad(l2)) L = Math.max(0.8, l2 - 0.2); } }
+  const ca = Math.cos(a), sa = Math.sin(a), hz = l => { const t = tt(P.x + ca * l, P.y + sa * l); return t === T.SHRED || t === T.PIT; }, bad = l => hz(l) || hz(l + 0.6), wall = l => solid(P.x + ca * l, P.y + sa * l);   // never land in a grinder or a chasm, nor skid into one
+  if (bad(L)) { let l2 = L; while (bad(l2) && l2 < L + 2.6) l2 += 0.2; const gv = G.vault; G.vault = true; const ry = rayLen(P.x, P.y, a, l2 + 0.8); G.vault = gv;
+    if (!bad(l2) && !wall(l2) && !wall(l2 + 0.2 + P.r + 0.1) && ry >= l2 + 0.6) L = l2 + 0.2; else { l2 = L; while (bad(l2) && l2 > 1) l2 -= 0.2; if (!bad(l2)) L = Math.max(0.8, l2); } }   // over it if she can get there, else short of it
   return L;
 }
 // nobody threatens her: no foe within 6, no archer or lantern in sight within 12, no arrow within 5 (CAPITAL then costs a third)
@@ -253,7 +254,7 @@ function dashUpdate(rdt) {
   G.stopHeld = null;
   const head = hit && hit.nx * D.dx + hit.ny * D.dy < -0.7;   // a wall it only grazes, it slides along
   if ((k >= 1 || head) && tt(P.x, P.y) === T.TABLE) { for (let i = 0; i < 12 && solid(P.x, P.y); i++) { P.x += D.dx * 0.25; P.y += D.dy * 0.25; } if (solid(P.x, P.y)) pushOut(P); }   // landed on a table: carry on to the floor beyond
-  if (k >= 1 || head) { for (const br of G.barrels) if (br.alive && br.fuse >= 0 && dist(br.x, br.y, P.x, P.y) < 2.9) P.ride = br;   /* a wall stopped her inside a keg's blast: she rides it out */ P.dash = null; P.dashEnd = G.time; P.vx *= 0.25; P.vy *= 0.25; if (P.lowerAfter) { P.lowerAfter = false; G.linger = 0; IN.fresh = false; G.clrDown = true; if (P.upper) goLower(false); } if (head) { sparks(P.x, P.y, 6); shake(0.1); if (D.done < 1.2 && !D.hit.size) { P.meter = Math.min(100, P.meter + 9); burst(P.x, P.y - 1, 'TINK', 0.5, WHT, WHT, { tc: [0.1, 0.1, 0.1] }); SFX.clang(); } } throughBoss(D.dx, D.dy); P.inv = Math.max(P.inv, 0.3); if (D.stops.n) hitstop(Math.min(0.18, 0.09 + 0.03 * (D.stops.n - 1))); }
+  if (k >= 1 || head) { for (const br of G.barrels) if (br.alive && br.fuse >= 0 && dist(br.x, br.y, P.x, P.y) < 2.9) P.ride = br;   /* a wall stopped her inside a keg's blast: she rides it out */ P.dash = null; P.dashEnd = G.time; P.vx *= 0.25; P.vy *= 0.25; { const t = tt(P.x + D.dx * 0.6, P.y + D.dy * 0.6); if (t === T.PIT || t === T.SHRED) P.vx = P.vy = 0; } if (P.lowerAfter) { P.lowerAfter = false; G.linger = 0; IN.fresh = false; G.clrDown = true; if (P.upper) goLower(false); } if (head) { sparks(P.x, P.y, 6); shake(0.1); if (D.done < 1.2 && !D.hit.size) { P.meter = Math.min(100, P.meter + 9); burst(P.x, P.y - 1, 'TINK', 0.5, WHT, WHT, { tc: [0.1, 0.1, 0.1] }); SFX.clang(); } } throughBoss(D.dx, D.dy); P.inv = Math.max(P.inv, 0.3); if (D.stops.n) hitstop(Math.min(0.18, 0.09 + 0.03 * (D.stops.n - 1))); }
 }
 // --- b
 function bShotgun() {

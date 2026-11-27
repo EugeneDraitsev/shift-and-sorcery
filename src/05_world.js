@@ -58,7 +58,7 @@ function startWave(x, y, state) {
   if (WAVE.r >= 999) { WAVE.prev = WAVE.state; WAVE.fr.length = 0; }
   else if (WAVE.fr.length >= WAVE_N) { WAVE.q = state === WAVE.state ? null : { x, y, state }; WAVE.fr[0].b = 5; return; }   // every ring is busy: this state starts when the oldest lands (sped up)
   else WAVE.fr.push({ x: WAVE.x, y: WAVE.y, r: WAVE.r, s: WAVE.state, b: WAVE.boost || 1 });
-  WAVE.x = x; WAVE.y = y; WAVE.r = 0; WAVE.state = state; WAVE.boost = 1; WAVE.q = null;
+  WAVE.x = x; WAVE.y = y; WAVE.r = 1.5; WAVE.state = state; WAVE.boost = 1; WAVE.q = null;   // her own tile flips with her
 }
 function waveUpdate(dt) {
   if (WAVE.r >= 999) return;
