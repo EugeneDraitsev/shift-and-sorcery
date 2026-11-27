@@ -1,7 +1,7 @@
 // ===== chapters (maps live in MAPS from 03_maps.js) =====
 const M_ = (bpm, root, sc, prog, kick, snare, hat, bass, arp, o = {}) => Object.assign({ bpm, root, sc, prog, kick, snare, hat, bass, arp, ao: 12, lp: 2400, wave: 'triangle' }, o);
 const LEVELS = [
-  { name: 'the lowercase hamlet', num: 'I', mech: 'DOORS', style: 0, void: 0, amb: [0.3, 0.26, 0.22], runes: true,
+  { name: 'the lowercase hamlet', num: 'I', mech: 'DOORS', style: 0, void: 0, gk: 0.62, amb: [0.3, 0.26, 0.22], runes: true,
     pal: { paper: '#0c0907', ink: '#040302', fa: '#d6a86e', fb: '#8a6440', wall: '#2a1d14', wallInk: '#b08a62', acc: '#ffcf5a', acc2: '#a8743e', sh: '#ff4fd8', va: '#1d4f26', vb: '#4f9a3a', lamp: '#ffb05a', door: '#9a6432' },
     narr: 'Once upon a lowercase time, the Symbol Horde marched out of the CAPS LORD\'s tower and took the hamlet. Tonight one small letter has had enough.',
     teach: 'burst through a door: it knocks goblins flat',

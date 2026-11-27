@@ -53,7 +53,8 @@ function tileSh(x, y) { const d = Math.hypot(Math.floor(x) + 0.5 - WAVE.x, Math.
 function startWave(x, y, state) { WAVE.prev = WAVE.r < 999 ? WAVE.state : WAVE.prev; if (WAVE.r >= 999) WAVE.prev = WAVE.state; WAVE.x = x; WAVE.y = y; WAVE.r = 0; WAVE.state = state; }
 function waveUpdate(dt) { if (WAVE.r < 999) { WAVE.r += WAVE.speed * dt; if (WAVE.r > 150) { WAVE.r = 999; WAVE.prev = WAVE.state; } } }
 function solidT(t, x, y) {
-  if (t === T.VOID || t === T.WALL || t === T.GLASS || t === T.TABLE || t === T.STONE) return true;
+  if (t === T.TABLE) return !G.vault;   // the Assassin's blink vaults furniture
+  if (t === T.VOID || t === T.WALL || t === T.GLASS || t === T.STONE) return true;
   if (t === T.PLO) return tileSh(x, y) === 0;
   if (t === T.PUP) return tileSh(x, y) === 1;
   return false;
@@ -185,6 +186,7 @@ function crumble(tx, ty) {
   WD.t[ty * WD.w + tx] = T.PIT; WD.s[ty * WD.w + tx] = 0; refreshMap(); G.flowDirty = true;
   for (let i = 0; i < 8; i++) part({ x: tx + rnd(0, 1), y: ty + rnd(0, 1), z: 0.3, vx: rnd(-1.5, 1.5), vy: rnd(-1.5, 1.5), vz: rnd(0.5, 2), sz: rnd(0.25, 0.45), slot: sMono(pick([',', '.', "'", ':', '▒'])), c: G.L.P.c.FB, life: rnd(0.6, 1.2), k: 'fall', vr: rnd(-6, 6) });
   SFX.crumble(); shake(0.12);
+  if (!G.tutLeap && P.alive && dist(P.x, P.y, tx + 0.5, ty + 0.5) < 6) { G.tutLeap = true; banner(IN.touch ? '» a roll leaps a gap' : 'space · a roll leaps a gap', [1, 0.8, 0.5, 1], 2.2); }
   return true;
 }
 function crumbleRadius(x, y, r) { let n = 0; for (let ty = Math.floor(y - r); ty <= y + r; ty++) for (let tx = Math.floor(x - r); tx <= x + r; tx++) if (Math.hypot(tx + 0.5 - x, ty + 0.5 - y) < r && crumble(tx, ty)) n++; return n; }

@@ -11,7 +11,7 @@
 <style>
 /* minimal: near-black, one typeface (JetBrains Mono), one accent (torch gold) + the three heroes' colours.
    No boxes, no frames: type, space and motion. The game itself is the picture. */
-:root{--bg:#060509;--fg:#ece3cf;--dim:#7d7568;--faint:rgba(236,227,207,.12);--gold:#ffcf5a;--a:#ff5ad8;--b:#ffb347;--c:#5fd7ff;--red:#ff4a5a;--grn:#7fe07a;--vio:#c08cff;
+:root{--bg:#060509;--fg:#ece3cf;--dim:#9a9184;--faint:rgba(236,227,207,.12);--gold:#ffcf5a;--a:#ff5ad8;--b:#ffb347;--c:#5fd7ff;--red:#ff4a5a;--grn:#7fe07a;--vio:#c08cff;
   --mono:'JetBrains Mono','DejaVu Sans Mono',Menlo,Consolas,monospace;--sat:env(safe-area-inset-top,0px);--sab:env(safe-area-inset-bottom,0px);--sal:env(safe-area-inset-left,0px);--sar:env(safe-area-inset-right,0px)}
 *{box-sizing:border-box;min-width:0}
 html,body{margin:0;height:100%;background:var(--bg);overflow:hidden;user-select:none;-webkit-user-select:none;-webkit-tap-highlight-color:transparent;touch-action:none;overscroll-behavior:none;-webkit-touch-callout:none}
@@ -64,7 +64,7 @@ body:not(.touch) .tc{display:none!important}body.touch .kb{display:none!importan
 
 /* choose your letter */
 #select{background:rgba(6,5,9,.86);gap:min(4vh,30px)}
-.chars{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:min(4vw,40px);width:min(1000px,96vw)}
+.chars{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:min(4vw,40px);width:min(1000px,100%)}
 .char{display:flex;flex-direction:column;align-items:center;gap:6px;padding:14px 6px;text-align:center;letter-spacing:0;animation:rise .5s cubic-bezier(.2,1.4,.4,1) both}
 .char:nth-child(2){animation-delay:.07s}.char:nth-child(3){animation-delay:.14s}
 @keyframes rise{from{opacity:0;transform:translateY(30px)}to{opacity:1;transform:none}}
@@ -83,7 +83,7 @@ body:not(.touch) .tc{display:none!important}body.touch .kb{display:none!importan
 
 /* chapters */
 #issues{background:rgba(6,5,9,.9)}
-.toc{width:min(700px,96vw);display:flex;flex-direction:column;gap:14px}
+.toc{width:min(700px,100%);display:flex;flex-direction:column;gap:14px}
 #issueGrid{display:flex;flex-direction:column}
 .ch{display:flex;align-items:baseline;gap:14px;padding:8px 6px;font-size:15px;width:100%;text-align:left;min-height:40px;letter-spacing:.02em;animation:rise .4s cubic-bezier(.2,1.2,.4,1) both;border-bottom:1px solid var(--faint)}
 .ch .n{width:2.6em;text-align:right;color:var(--dim);font-weight:800;flex:none}
@@ -118,7 +118,7 @@ body:not(.touch) .tc{display:none!important}body.touch .kb{display:none!importan
 #hSpell{position:absolute;left:50%;bottom:calc(20px + var(--sab));transform:translateX(-50%);display:none;white-space:nowrap;font-size:13px;font-weight:800;letter-spacing:.16em;text-shadow:0 0 6px #000,0 0 2px #000}
 #hSpell.on{display:flex;gap:16px;align-items:baseline}
 #hSpell .sp{opacity:.28;transition:opacity .1s,transform .12s;display:inline-flex;gap:5px;align-items:baseline}
-#hSpell .sp i{font-style:normal;font-size:10px;color:var(--dim);letter-spacing:0}
+#hSpell .sp i{font-style:normal;font-size:11px;color:var(--dim);letter-spacing:0}
 #hSpell .sp.ok{opacity:.7}#hSpell.open .sp.ok{opacity:.95}
 #hSpell .sp u{text-decoration:none;opacity:.3}
 #hSpell .sp.arm{opacity:1;transform:scale(1.35) translateY(-2px);text-shadow:0 0 14px currentColor}
@@ -180,12 +180,20 @@ body.touch #hTitle{top:calc(70px + var(--sat))}body.touch #hTitle .t{font-size:2
 body.touch .stk{width:var(--sr2,120px);height:var(--sr2,120px);margin:calc(var(--sr2,120px)/-2) 0 0 calc(var(--sr2,120px)/-2)}
 @media (max-width:760px),(max-height:500px){
   .chars{gap:8px}.char .ds{font-size:12px;max-width:18ch}.char .nm{font-size:11px;letter-spacing:.25em}.char .L{font-size:min(20vw,22vh)}
-  #issueGrid{display:grid;grid-template-columns:1fr 1fr;column-gap:28px}
   .ch .m{display:none}.ch{font-size:13px;min-height:34px;padding:5px 4px}
   #hTitle{top:18%}
   .trio{margin:14px 0 20px}
 }
 @media (max-height:420px){#tShift{width:80px;height:80px;font-size:30px}#tRoll{width:56px;height:56px;right:calc(118px + var(--sar))}#hBoss::before{display:none}}
+@media (max-height:500px) and (orientation:landscape){#issueGrid{display:grid;grid-template-columns:1fr 1fr;column-gap:28px}}
+@media (orientation:portrait){.ch{min-height:44px}}
+@media (max-height:420px){.pp button{font-size:17px;min-height:38px;padding:6px 4px}.pp .vols{flex-direction:row;gap:14px;margin-top:10px}.pp .vol input{width:min(120px,22vw)}.epanel p{font-size:12px;line-height:1.6}}
+body.touch .foot{font-size:12px}
+body.touch #hBoss{top:calc(40px + var(--sat));width:min(360px,46vw)}
+body.touch #hCaps{top:calc(56px + var(--sat))}
+@media (orientation:portrait){body.touch #hLeft{top:calc(62px + var(--sat))}body.touch #hHint{max-width:calc(100vw - 150px);white-space:normal;text-align:center;top:calc(88px + var(--sat))}body.touch #hBoss{top:calc(62px + var(--sat))}body.touch #hCaps{top:calc(76px + var(--sat))}}
+body.touch #hTitle .ns{display:none}
+#hSpell .sp em{font-style:normal;font-size:9px;color:var(--gold);letter-spacing:.1em;margin-left:2px}
 @media (prefers-reduced-motion:reduce){*{animation:none!important}}
 </style>
 </head>
@@ -205,7 +213,7 @@ body.touch .stk{width:var(--sr2,120px);height:var(--sr2,120px);margin:calc(var(-
   <div id="select" class="screen">
     <div class="kick">choose your letter</div>
     <div class="chars">
-      <button class="char ca" data-c="a"><b class="L">a</b><span class="nm">assassin</span><span class="ds">dagger<br>⇧ time crawls · <b>let go</b> to blink-strike</span><span class="k kb">1</span></button>
+      <button class="char ca" data-c="a"><b class="L">a</b><span class="nm">assassin</span><span class="ds">dagger<br>⇧ time crawls · <b>let go</b> to <span class="nw">blink-strike</span></span><span class="k kb">1</span></button>
       <button class="char cb" data-c="b"><b class="L">b</b><span class="nm">barbarian</span><span class="ds">throws axes<br>⇧ berserk · <b>let go</b> to quake</span><span class="k kb">2</span></button>
       <button class="char cc" data-c="c"><b class="L">c</b><span class="nm">conjurer</span><span class="ds">moon-blade<br><span class="nw">tap ⇧ ZAP</span> · hold for bigger words · <b>let go</b></span><span class="k kb">3</span></button>
     </div>
@@ -244,7 +252,7 @@ body.touch .stk{width:var(--sr2,120px);height:var(--sr2,120px);margin:calc(var(-
     <div class="tb" id="tPause">II</div>
   </div>
 
-  <div id="dead" class="screen"><div class="rk"><span class="kb">R</span><span class="tc">↻</span></div><div id="tomb"></div><div class="sub"><span class="kb">R · retry &nbsp; esc · chapters</span><span class="tc">tap · retry</span></div><div class="corner bl tc"><button id="dIssues" class="lnk">chapters</button></div></div>
+  <div id="dead" class="screen"><div class="rk"><span class="kb">R</span><span class="tc">↻</span></div><div id="tomb"></div><div class="sub"><span class="kb">R · retry &nbsp; esc · chapters</span><span class="tc">tap · retry</span></div><div class="corner tl tc"><button id="dIssues" class="lnk">← chapters</button></div></div>
 
   <div id="results" class="screen">
     <div class="kick" id="rTitle"></div>
@@ -262,6 +270,7 @@ body.touch .stk{width:var(--sr2,120px);height:var(--sr2,120px);margin:calc(var(-
       <button id="pRestart" class="lnk">restart</button>
       <button id="pIssues" class="lnk">chapters</button>
       <button id="pMenu" class="lnk">menu</button>
+      <button id="pFx" class="lnk" style="font-size:13px;color:var(--dim);margin-top:8px">flashes</button>
       <div class="vols">
         <label class="vol"><span>music</span><input type="range" min="0" max="100" step="5" data-vol="mus" aria-label="music volume"><b></b></label>
         <label class="vol"><span>sound</span><input type="range" min="0" max="100" step="5" data-vol="sfx" aria-label="sound volume"><b></b></label>

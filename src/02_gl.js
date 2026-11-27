@@ -199,8 +199,8 @@ void main(){
   vec2 dv=dir==0?vec2(1,0):dir==1?vec2(0,1):dir==2?vec2(-1,0):vec2(0,-1);
   bool side=(dir==0||dir==2)?((sb.y==0&&TT(ti+ivec2(0,-1))!=6)||(sb.y==CY-1&&TT(ti+ivec2(0,1))!=6)):((sb.x==0&&TT(ti+ivec2(-1,0))!=6)||(sb.x==CX-1&&TT(ti+ivec2(1,0))!=6));
   bg=uWall*0.7*(0.6+0.5*lum);ns=true;
-  if(side){code=(((ci.x+ci.y+int(uTime*8.0))&3)<2)?61:45;gc=uWallInk*(0.4+lum);}
-  else{float al=dot(cc,dv)*3.0-uTime*5.0*3.0;float f=fract(al/4.0);code=f<0.3?(dir==0?62:dir==2?60:dir==1?118:94):(f<0.55?(dir==0||dir==2?45:124):32);gc=mix(uAcc,vec3(1.0),0.15)*(0.8+0.6*sin(al*0.8));}
+  if(side){code=(((ci.x+ci.y+int(uTime*8.0))&3)<2)?61:45;gc=uWallInk*(0.8+1.2*lum);}
+  else{float al=dot(cc,dv)*3.0-uTime*5.0*3.0;float f=fract(al/4.0);code=f<0.3?(dir==0?62:dir==2?60:dir==1?118:94):(f<0.55?(dir==0||dir==2?45:124):32);gc=mix(uAcc,vec3(1.0),0.3)*(1.15+0.6*sin(al*0.8));}
  }else if(t==7){
   float f=sin(w.x*3.0+uTime*4.0)+sin(w.y*2.6-uTime*3.0);
   bg=mix(vec3(0.35,0.04,0.02),vec3(0.9,0.25,0.03),0.5+0.25*f);code=f>0.8?134:(f>-0.2?126:(h<0.5?42:46));gc=mix(vec3(1.0,0.85,0.3),vec3(1.0,0.4,0.1),h)*1.3;ns=true;
@@ -291,8 +291,8 @@ uniform sampler2D uScene,uBloom;uniform vec2 uRes,uFocus;uniform float uTime,uAb
 uniform vec3 uFlashCol,uInkC;uniform vec4 uRip[4];out vec4 o;
 float h21(vec2 p){p=fract(p*vec2(233.34,851.73));p+=dot(p,p+23.45);return fract(p.x*p.y);}
 void main(){vec2 fc=gl_FragCoord.xy;vec2 uv=fc/uRes;vec2 asp=vec2(uRes.x/uRes.y,1.0);
- for(int i=0;i<4;i++){vec4 r=uRip[i];if(r.w==0.0)continue;vec2 d=(uv-r.xy)*asp;float L=length(d);float ring=exp(-pow((L-r.z)/0.045,2.0));uv-=(d/max(L,1e-4))/asp*ring*r.w;}
- vec2 px=1.0/uRes;float ab=uAb;vec3 col;
+ for(int i=0;i<4;i++){vec4 r=uRip[i];if(r.w==0.0)continue;vec2 d=(uv-r.xy)*asp;float L=length(d);float ring=exp(-pow((L-r.z)/0.045,2.0))*smoothstep(0.03,0.12,r.z);uv-=(d/max(L,1e-4))/asp*ring*r.w;}
+ vec2 px=1.0/uRes;float ab=uAb*smoothstep(0.06,0.45,length((uv-uFocus)*asp));vec3 col;
  col.r=texture(uScene,uv+vec2(ab,ab*0.45)*px).r;col.g=texture(uScene,uv).g;col.b=texture(uScene,uv-vec2(ab*0.8,-ab*0.55)*px).b;
  col+=texture(uBloom,uv).rgb*uBloomK;
  if(uSpeed>0.001){vec2 d=(uv-uFocus)*asp;float an=atan(d.y,d.x);float L=length(d);float st=floor(an/6.28318*120.0);

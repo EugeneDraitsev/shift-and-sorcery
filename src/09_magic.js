@@ -10,13 +10,13 @@ const ELEMDEF = {
 };
 // The whole book, in the order the pen writes it. A spell is learnt in its chapter (ch, 0-based) and stays learnt.
 const BOOK = [
-  { w: 'ZAP', fx: 'bolt', el: 'storm', cost: 15, ch: 0, tag: 'lightning, foe to foe' },
+  { w: 'ZAP', fx: 'bolt', el: 'storm', cost: 18, ch: 0, tag: 'lightning, foe to foe' },
   { w: 'FIRE', fx: 'inferno', el: 'fire', cost: 25, ch: 0, tag: 'a ring of fire around you' },
   { w: 'ICE', fx: 'frost', el: 'ice', cost: 30, ch: 1, tag: 'freezes every foe in sight' },
-  { w: 'BOOM', fx: 'meteor', el: 'fire', cost: 30, ch: 3, tag: 'a falling star at the aim' },
-  { w: 'VOID', fx: 'vortex', el: 'arcane', cost: 40, ch: 7, tag: 'a black hole at the aim' }
+  { w: 'BOOM', fx: 'meteor', el: 'fire', cost: 24, ch: 3, tag: 'a falling star at the aim' },
+  { w: 'VOID', fx: 'vortex', el: 'arcane', cost: 34, ch: 7, tag: 'a black hole at the aim' }
 ];
-const LETTER_T = 0.07, WORD_GAP = 0.3, CHARGE_MAX = 4.5, CHARGE_TS = 0.12, CHARGE_PS = 0.55, CHARGE_DRAIN = 3, SPELL_N = 4, AFTERCAST = 0.4;
+const LETTER_T = 0.07, WORD_GAP = 0.3, CHARGE_MAX = 4.5, CHARGE_TS = 0.12, CHARGE_PS = 0.55, CHARGE_DRAIN = 5, SPELL_N = 4, AFTERCAST = 0.4;
 const bookNow = () => BOOK.filter(s => s.ch <= G.lvl);
 const bookNew = () => BOOK.filter(s => s.ch === G.lvl);
 const bookMin = () => Math.min(...bookNow().map(s => s.cost));
@@ -25,10 +25,11 @@ const bookWord = w => bookNow().find(s => s.w === w) || null;
 // --- the pen
 function incCan() { return G.char === 'c' && G.state === 'play' && P.alive && !G.capsOn && !P.dash && !P.bite; }
 function incOpen() {
-  if (G.inc || !incCan() || P.meter < bookMin()) return false;
-  G.inc = { t: 0, k: 0, li: 1, lt: 0, gap: 0, done: null, poor: null, max: CHARGE_MAX, wt: -1 };   // the first letter is on the page at once
-  SFX.inhale(); SFX.type(1); punch(-0.05); aberr(5); P.pop = 0.6;
-  chargeLetter(bookNow()[0], 1);
+  if (G.inc || !incCan()) return false;
+  const dry = P.meter < bookMin();   // no mana for any word: she still goes CAPITAL (wards, wraiths), but nothing is written
+  G.inc = { t: 0, k: 0, li: dry ? 0 : 1, lt: 0, gap: 0, done: null, poor: dry ? bookNow()[0] : null, max: dry ? 99 : CHARGE_MAX, wt: -1, dry };   // the first letter is on the page at once
+  SFX.inhale(); punch(-0.05); aberr(5); P.pop = 0.6;
+  if (!dry) { SFX.type(1); chargeLetter(bookNow()[0], 1); }
   return true;
 }
 function chargeLetter(s, n) { const D = ELEMDEF[s.el]; ring(P.x, P.y, 1.6 + n * 0.25, 0.12, [...D.col, 1], 0.22, { chars: [s.w[n - 1]] }); }
@@ -43,7 +44,7 @@ function chargeTick(rdt) {   // real time: the pen writes the next letter every 
   I.poor = null; I.lt += rdt;
   while (I.lt >= LETTER_T && I.li < s.w.length) { I.lt -= LETTER_T; I.li++; SFX.type(I.li + I.k * 2); P.pop = 0.35; punch(0.012); chargeLetter(s, I.li); }
   if (I.li >= s.w.length) {   // a word is finished: it is armed, the pen moves on to the next
-    I.done = s; I.wt = G.time; I.k++; I.li = 0; I.lt = 0; I.gap = WORD_GAP;
+    I.done = s; I.wt = G.time; I.k++; I.li = 0; I.lt = 0; I.gap = WORD_GAP; buzz(10);
     const D = ELEMDEF[s.el]; SFX.power(0); flash(0.06, D.col2); aberr(6); shake(0.12); punch(0.04); P.pop = 0.8;
     ring(P.x, P.y, 2.6, 0.3, [...D.col2, 1], 0.32, { chars: [s.w[0], '·', '*', '·'] }); dyn(P.x, P.y, 7, D.col, 2, 0.35);
     if (book[I.k] && P.meter >= book[I.k].cost) I.li = 0;
@@ -56,17 +57,19 @@ function incClose(cast) {
   G.inc = null;
   if (P.upper && !G.capsOn) G.linger = cast ? (G.L.mech === 'WRAITHS' ? 1.1 : AFTERCAST) : 0;   // after a spell she stays CAPITAL for a moment while it lands (longer among wraiths, so she can see them)
 }
-function incCancel() { if (!G.inc) return; incClose(false); SFX.fizzle(); P.meter = Math.max(0, P.meter - 5); P.upCd = 0.8; }   // putting the pen down costs a little
+function incCancel() { if (!G.inc) return; const paid = !!G.inc.done; incClose(false); SFX.fizzle(); if (paid) P.meter = Math.max(0, P.meter - 5); P.upCd = 0.6; }   // putting the pen down costs a little once a word is written
 function fizzle(txt) { burst(P.x, P.y - 1.8, txt, 0.55, [0.7, 0.7, 0.8, 1], WHT, { dy: 0.4 }); SFX.fizzle(); }
 function incCast() {
   const I = G.inc; if (!I) return false;
+  if (I.dry && !I.done && P.meter < bookMin()) { incClose(false); return false; }   // a dry pen just goes down
   const S = chargeSpell();
   if (!S) { incClose(false); fizzle('NO MANA'); return false; }
-  incClose(true);
+  if (!spellTargets(S)) { incClose(false); SFX.shiftOff(); return false; }   // nothing the spell would touch: the pen goes down for free
+  incClose(true); P.upCd = 0.6;
   P.meter -= S.cost;
   const D = ELEMDEF[S.el], word = S.w, ang = Math.atan2(IN.wy - P.y, IN.wx - P.x), col = CH[G.char].col;
   G.casts++; G.lastWord = word; G.castT = 1.4; if (!G.tutCast) { G.tutCast = true; store.set('tutCast', true); }
-  hitstop(0.06); shake(0.4); aberr(10); punch(0.08); kickCam(ang + PI, 0.3); flash(0.15, D.col2); ripple(['inferno', 'frost'].includes(S.fx) ? P.x : IN.wx, ['inferno', 'frost'].includes(S.fx) ? P.y : IN.wy, 0.035); shoveNova();
+  hitstop(0.06); shake(0.4); aberr(10); punch(0.08); kickCam(ang + PI, 0.3); flash(0.08, D.col2); ripple(['inferno', 'frost'].includes(S.fx) ? P.x : IN.wx, ['inferno', 'frost'].includes(S.fx) ? P.y : IN.wy, 0.035); shoveNova();
   ring(P.x, P.y, 2.8, 0.3, [...D.col, 1], 0.35, { chars: [word[0], '·', '*', '·'] });
   if (!['inferno', 'frost'].includes(S.fx)) beam(P.x, P.y, IN.wx, IN.wy, 0.5, [...D.col2, 1], [...D.col, 1], 0.25, 1, 'dot');
   figBurst(P.x, P.y - 3.2, word, 0.32, [1, 1, 0.85], D.col, 1.2, 4);
@@ -78,6 +81,15 @@ function incCast() {
 }
 
 // --- the spells
+// does the spell have anything to touch? (a let-go with nothing marked costs nothing)
+function spellTargets(S) {
+  const vis = e => !e.dead && !e.gone && !(e.kind === 'ghost' && !e.vis) && !(e.kind === 'boss' && e.state !== 'fight');
+  if (S.fx === 'bolt') return boltChain(IN.wx, IN.wy, 1).length > 0;
+  if (S.fx === 'inferno') return G.enemies.some(e => vis(e) && dist(e.x, e.y, P.x, P.y) < INFERNO_R(SPELL_N) + 0.6 && (e.kind === 'boss' || los(P.x, P.y, e.x, e.y))) || G.barrels.some(b => b.alive && dist(b.x, b.y, P.x, P.y) < INFERNO_R(SPELL_N));
+  if (S.fx === 'frost') return G.enemies.some(e => vis(e) && dist(e.x, e.y, P.x, P.y) < FROST_R && (e.kind === 'boss' || los(P.x, P.y, e.x, e.y))) || G.bullets.some(b => b.own === 'e');
+  const sp = freeSpot(IN.wx, IN.wy) || [IN.wx, IN.wy], r = S.fx === 'meteor' ? METEOR_R(SPELL_N) : 10;
+  return G.enemies.some(e => vis(e) && dist(e.x, e.y, sp[0], sp[1]) < r) || G.barrels.some(b => b.alive && dist(b.x, b.y, sp[0], sp[1]) < r);
+}
 const foesNear = (x, y, r) => G.enemies.filter(e => !e.dead && !e.gone && !(e.kind === 'ghost' && !e.vis) && dist(e.x, e.y, x, y) < r);
 function freeSpot(x, y) {
   const ok = (a, b) => !solid(a, b) && tt(a, b) !== T.PIT && tt(a, b) !== T.SHRED && tt(a, b) !== T.VOID && tt(a, b) !== T.CONV;
@@ -95,7 +107,7 @@ function boltChain(x, y, hops) {
   }
   return out;
 }
-const INFERNO_R = n => 1.7 + (3 + n) * 0.65, METEOR_R = n => 3.3 + 0.3 * n, VORTEX_R = n => 2.8 + 0.2 * n, FROST_R = 16;
+const INFERNO_R = n => 1.7 + (3 + n) * 0.65, METEOR_R = n => 3.8 + 0.3 * n, VORTEX_R = n => 3.7 + 0.2 * n, FROST_R = 12;
 const SPELL_FX = {
   bolt(c) {
     const D = ELEMDEF.storm, chain = boltChain(c.x, c.y, 3);
@@ -111,13 +123,13 @@ const SPELL_FX = {
   },
   meteor(c) {
     const sp = freeSpot(c.x, c.y) || [c.x, c.y];
-    G.spells.push({ k: 'meteor', x: sp[0], y: sp[1], r: METEOR_R(c.n), t: 0, life: 0.45, end(o) { explode(o.x, o.y, o.r, true); for (let i = 0; i < 26; i++) { const a = rnd(0, TAU), r = rnd(0, o.r * 0.8), x = o.x + Math.cos(a) * r, y = o.y + Math.sin(a) * r; if (floorLike(tt(x, y))) WD.burn.set(Math.floor(y) * WD.w + Math.floor(x), { t: rnd(1.5, 3) }); } shake(0.5); flash(0.4, [1, 0.8, 0.4]); G.inv = 0.5; } });
+    G.spells.push({ k: 'meteor', x: sp[0], y: sp[1], r: METEOR_R(c.n), t: 0, life: 0.3, end(o) { explode(o.x, o.y, o.r, true); for (let i = 0; i < 26; i++) { const a = rnd(0, TAU), r = rnd(0, o.r * 0.8), x = o.x + Math.cos(a) * r, y = o.y + Math.sin(a) * r; if (floorLike(tt(x, y))) WD.burn.set(Math.floor(y) * WD.w + Math.floor(x), { t: rnd(1.5, 3) }); } shake(0.5); flash(0.12, [1, 0.8, 0.4]); G.inv = 0.5; } });
     SFX.fall();
   },
   frost(c) {
-    flash(0.4, [0.7, 0.9, 1]); shake(0.4); ring(P.x, P.y, FROST_R, 0.4, [0.6, 0.9, 1, 1], 0.7, { chars: ['*', '+', '·', 'x'] }); SFX.rune('ice');
+    flash(0.12, [0.7, 0.9, 1]); shake(0.4); G.inv = 0.35; ring(P.x, P.y, FROST_R, 0.4, [0.6, 0.9, 1, 1], 0.7, { chars: ['*', '+', '·', 'x'] }); SFX.rune('ice');
     for (const e of G.enemies) {
-      if (e.dead || e.gone || dist(e.x, e.y, P.x, P.y) > FROST_R) continue;
+      if (e.dead || e.gone || dist(e.x, e.y, P.x, P.y) > FROST_R || (e.kind !== 'boss' && !los(P.x, P.y, e.x, e.y))) continue;   // only what she can see
       if (e.kind === 'boss') hitEnemy(e, 3, 'ice', 0, 0); else if (e.kind === 'ghost') { if (e.vis) hitEnemy(e, 2, 'ice', 0, 0); }
       else { stun(e, (e.kind === 'heavy' ? 0.6 : 1) * (2.5 + 0.7 * c.n), true); stamp(e.x, e.y, 0.9, [0.35, 0.65, 0.95], 0.5); }
     }
@@ -151,10 +163,10 @@ const SPELL_FX = {
         for (const br of G.barrels) if (br.alive) { const d = dist(br.x, br.y, o.x, o.y); if (d < 8 && d > 0.3) { br.vx += (o.x - br.x) / d * 40 * dt; br.vy += (o.y - br.y) / d * 40 * dt; } }
       },
       end(o) {
-        for (const e of foesNear(o.x, o.y, VORTEX_R(o.n))) { const d = dist(e.x, e.y, o.x, o.y) || 1; hitEnemy(e, 4, 'arcane', (e.x - o.x) / d, (e.y - o.y) / d, { power: 14 }); }
+        for (const e of foesNear(o.x, o.y, VORTEX_R(o.n))) { const d = dist(e.x, e.y, o.x, o.y) || 1; hitEnemy(e, e.kind === 'boss' ? 4 : 99, 'arcane', (e.x - o.x) / d, (e.y - o.y) / d, { power: 14 }); }
         for (const b of G.bullets) if (dist(b.x, b.y, o.x, o.y) < 3.5) b.dead = true;
         for (const br of G.barrels) if (br.alive && dist(br.x, br.y, o.x, o.y) < 2.6) barrelBoom(br, 0.05);
-        flash(0.4, D.col2); shake(0.8); hitstop(0.07); aberr(14); punch(0.09); ripple(o.x, o.y, 0.08); G.inv = 0.6; SFX.boom();
+        flash(0.15, D.col2); shake(0.8); hitstop(0.07); aberr(10); punch(0.09); ripple(o.x, o.y, 0.04); G.inv = 0.6; SFX.boom();
         ring(o.x, o.y, 7, 0.4, [...D.col, 1], 0.5, { chars: ['@', '·', '*', 'O'] }); burst(o.x, o.y - 1, 'FWOMP', 1.3, [...D.col, 1], WHT);
       }
     });
@@ -183,7 +195,7 @@ function spellPreview() {
   const mark = e => { const s = e.kind === 'boss' ? 4 : e.size; spr(2, e.x, e.y - s * 0.62, 0.9, 0.9, G.time * 4, sAct('*'), col, Math.min(1, a + 0.25), dk, 0.8, 1.4); };
   const grow = fresh ? 1 + (1 - (G.time - I.wt) / 0.25) * 0.25 : 1;
   if (S.fx === 'inferno') { dotRing(P.x, P.y, INFERNO_R(n) * grow, col, a, '^'); dotRing(P.x, P.y, 1.7, col, a * 0.6, '^'); for (const e of foesNear(P.x, P.y, INFERNO_R(n) + 0.5)) if (e.kind === 'boss' || los(P.x, P.y, e.x, e.y)) mark(e); }
-  else if (S.fx === 'frost') { for (const e of G.enemies) if (!e.dead && !e.gone && !(e.kind === 'ghost' && !e.vis) && dist(e.x, e.y, P.x, P.y) <= FROST_R) mark(e); dotRing(P.x, P.y, 2.2 * grow, col, a, '*'); }
+  else if (S.fx === 'frost') { for (const e of G.enemies) if (!e.dead && !e.gone && !(e.kind === 'ghost' && !e.vis) && dist(e.x, e.y, P.x, P.y) <= FROST_R && (e.kind === 'boss' || los(P.x, P.y, e.x, e.y))) mark(e); dotRing(P.x, P.y, 2.2 * grow, col, a, '*'); }
   else if (S.fx === 'bolt') {
     const ch = boltChain(IN.wx, IN.wy, 3); let px = P.x, py = P.y;
     if (!ch.length) aimLine(IN.wx, IN.wy);
@@ -194,7 +206,7 @@ function spellPreview() {
 }
 // the pen over her head: the armed word big and burning, the next one being written beside it, ghost-letters still to come
 function chargeDraw() {
-  const I = G.inc, book = bookNow(), dk = [0, 0, 0], S = I.done, y0 = P.y - 3.2;
+  const I = G.inc, book = bookNow(), dk = [0, 0, 0], S = I.done, camTop = G.cam.y - R.H / 2 / (G.cam.zoom || 60), low = P.y - 5.4 < camTop + 0.8, y0 = low ? P.y + 2.6 : P.y - 3.2;
   const fresh = S ? clamp((G.time - I.wt) / 0.3, 0, 1) : 1;
   if (S) {
     const D = ELEMDEF[S.el], cell = 0.34 * (1 + (1 - outBack(fresh)) * 0.6 + 0.03 * Math.sin(G.time * 14));
@@ -203,14 +215,14 @@ function chargeDraw() {
   }
   const s = book[I.k];
   if (s) {
-    const D = ELEMDEF[s.el], poor = P.meter < s.cost, txt = s.w, x0 = P.x - (txt.length - 1) * 0.38, yy = S ? y0 - 1.9 : y0;
+    const D = ELEMDEF[s.el], poor = P.meter < s.cost, txt = s.w, x0 = P.x - (txt.length - 1) * 0.42, yy = S ? (low ? y0 + 1.9 : y0 - 1.9) : y0;
     for (let i = 0; i < txt.length; i++) {
-      const on = !poor && i < I.li, x = x0 + i * 0.76;
-      if (on) gspr(2, sAct(txt[i]), x, yy + Math.sin(G.time * 20 + i) * 0.04, 1.2, 0, D.col2, 1, dk, 1, 1.4);
-      else gspr(2, sAct(txt[i]), x, yy, 1.0, 0, poor ? [0.55, 0.3, 0.3] : [0.55, 0.55, 0.65], poor ? 0.6 : 0.35, dk, 0.5, 0);
+      const on = !poor && i < I.li, x = x0 + i * 0.84;
+      if (on) gspr(2, sAct(txt[i]), x, yy + Math.sin(G.time * 20 + i) * 0.04, 1.5, 0, D.col2, 1, dk, 1, 1.4);
+      else gspr(2, sAct(txt[i]), x, yy, 1.3, 0, poor ? [0.6, 0.32, 0.32] : [0.6, 0.6, 0.7], poor ? 0.65 : 0.55, dk, 0.6, 0);
     }
     if (poor) text(2, 'no mana', P.x, yy + 0.7, 0.42, 0, 'act', [1, 0.4, 0.4], 0.8, dk, 0.6);
-    if (!poor && I.li < txt.length) { const x = x0 + I.li * 0.76; gspr(2, sAct('_'), x, yy + 0.1, 0.9, 0, [1, 1, 1], 0.5 + 0.5 * Math.sin(G.time * 30), dk, 0.6, 1); }
+    if (!poor && I.li < txt.length) { const x = x0 + I.li * 0.84; gspr(2, sAct('_'), x, yy + 0.1, 0.9, 0, [1, 1, 1], 0.5 + 0.5 * Math.sin(G.time * 30), dk, 0.6, 1); }
   }
 }
 function runesDraw() {

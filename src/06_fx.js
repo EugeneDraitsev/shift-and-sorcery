@@ -110,6 +110,8 @@ function aberr(a) { G.ab = Math.max(G.ab, a); }
 function ripple(x, y, s = 0.03) { G.rips.push({ x, y, t: 0, s }); if (G.rips.length > 4) G.rips.shift(); }
 function dyn(x, y, rad, col, int, life) { G.dyn.push({ x, y, rad, col, int, life, t: 0 }); }
 
+// a glyph size (in tiles) that is at least px CSS pixels tall on this screen: popups stay readable on a phone
+const minText = px => px / Math.max(1, (G.cam.zoom || 60) * innerHeight / Math.max(1, R.H || innerHeight)) / 0.62;
 function fxUpdate(dt) {
   for (const f of G.fxs) { f.t += dt; if (f.k === 'bub' && f.e) { f.x = f.e.x; f.y = f.e.y; } }
   if (G.fxs.length) G.fxs = G.fxs.filter(f => f.t < f.life);
@@ -133,7 +135,7 @@ function fxDraw() {
     const k = f.t / f.life;
     if (f.k === 'burst') {
       const sA = f.t < 0.08 ? outBack(f.t / 0.08) : k > 0.75 ? Math.max(0, 1 - (k - 0.75) / 0.25) : 1;
-      const y = f.y - f.dy * outCubic(k), sz = f.size * 0.72 * sA, txt = f.deco ? '*' + f.txt + '*' : f.txt;
+      const y = f.y - f.dy * outCubic(k), sz = Math.max(f.size * 0.72, minText(14)) * sA, txt = f.deco ? '*' + f.txt + '*' : f.txt;
       text(2, txt, f.x, y, sz, f.rot, 'act', f.c1, sA, [0, 0, 0], sA * 0.9, { pop: f.t, glow: 0.9 });
     } else if (f.k === 'fig') {
       const fa = k > 0.8 ? 1 - (k - 0.8) / 0.2 : 1;
@@ -163,7 +165,7 @@ function fxDraw() {
     } else if (f.k === 'aft') {
       spr(1, f.x, f.y, f.size, f.size, f.rot, f.slot, f.col, (1 - k) * 0.5, ink, (1 - k) * 0.3, 0.6);
     } else if (f.k === 'pop') {
-      text(2, f.txt, f.x, f.y - k * 1.2, 0.55, 0, 'act', f.col, 1 - k * k, [0, 0, 0], 1 - k * k, { pop: f.t, glow: 0.4 });
+      text(2, f.txt, f.x, f.y - k * 1.2, Math.max(0.55, minText(12)), 0, 'act', f.col, 1 - k * k, [0, 0, 0], 1 - k * k, { pop: f.t, glow: 0.4 });
     } else if (f.k === 'bub') {
       const s = f.t < 0.12 ? outBack(f.t / 0.12) : k > 0.8 ? (1 - (k - 0.8) / 0.2) : 1, by = f.y - 1.05 - Math.abs(Math.sin(f.t * 10)) * 0.12;
       gspr(2, sAct(f.txt[0]), f.x, by, 1.25 * s, 0, f.col, 1, [0, 0, 0], 1, 1);

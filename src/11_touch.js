@@ -42,21 +42,21 @@ cv_.addEventListener('pointerdown', e => {
   try { cv_.setPointerCapture(e.pointerId); } catch (er) { }
   const x = e.clientX, y = e.clientY, id = e.pointerId, R = padRects();
   if (padHit('tPause', x, y)) { pause(true); return; }
-  if (!PAD.sh && padHit('tShift', x, y)) { PAD.sh = { id, x0: R.tShift.x, y0: R.tShift.y, x, y, drag: false, t: G.time }; padAim(); buzz(12); shiftPress(); return; }
+  if (!PAD.sh && padHit('tShift', x, y)) { PAD.sh = { id, x0: x, y0: y, x, y, drag: false, max: 0, t: G.time }; padAim(); buzz(12); shiftPress(); return; }
   if (padHit('tRoll', x, y)) { IN.rollP = true; buzz(8); $('tRoll').classList.add('on'); setTimeout(() => $('tRoll').classList.remove('on'), 120); return; }
   if (x < innerWidth * 0.45) { if (!PAD.move) PAD.move = { id, x0: x, y0: y, x, y }; }
   else if (!PAD.aim) { PAD.aim = { id, x0: x, y0: y, x, y, drag: false, t: G.time }; padAim(); IN.fire = true; IN.fireP = true; }   // aim before the strike: a tap hits the nearest foe, wherever it is
 }, { passive: false });
 cv_.addEventListener('pointermove', e => {
   if (e.pointerType !== 'touch') return;
-  for (const k of ['move', 'aim', 'sh']) { const s = PAD[k]; if (s && s.id === e.pointerId) { s.x = e.clientX; s.y = e.clientY; } }
+  for (const k of ['move', 'aim', 'sh']) { const s = PAD[k]; if (s && s.id === e.pointerId) { s.x = e.clientX; s.y = e.clientY; s.max = Math.max(s.max || 0, Math.hypot(s.x - s.x0, s.y - s.y0)); if (G.titleT > 0.5 && k !== 'sh') G.titleT = 0.5; } }   // the first thumb on the glass closes the chapter card
 });
 function padUp(e) {
   if (e.pointerType !== 'touch') return;
   if (PAD.move && PAD.move.id === e.pointerId) { PAD.move = null; IN.mvx = IN.mvy = 0; }
   if (PAD.aim && PAD.aim.id === e.pointerId) { PAD.aim = null; IN.fire = false; }
   if (PAD.sh && PAD.sh.id === e.pointerId) {
-    const s = PAD.sh, back = s.drag && Math.hypot(s.x - s.x0, s.y - s.y0) < 16;   // dragged out and brought back to the button: cancel
+    const s = PAD.sh, back = s.max > STICK_R() * 0.7 && Math.hypot(s.x - s.x0, s.y - s.y0) < 14;   // dragged well out and brought back: cancel
     padAim(); PAD.sh = null;
     if (back) { if (G.inc) incCancel(); else IN.struck = true; }
     shiftRelease(); buzz(back ? 6 : G.char === 'b' ? 30 : 15);
@@ -66,6 +66,7 @@ cv_.addEventListener('pointerup', padUp); cv_.addEventListener('pointercancel', 
 
 function padUpdate() {
   if (!IN.touch || G.state !== 'play') return;
+  if (G.titleT > 0.5 && (PAD.move || PAD.aim)) G.titleT = 0.5;
   const R = STICK_R(), m = PAD.move;
   if (m) {   // the move stick: analog, and its base follows a thumb that slides too far
     let dx = m.x - m.x0, dy = m.y - m.y0, l = Math.hypot(dx, dy);
@@ -112,7 +113,7 @@ function padDraw() {
   const R2 = Math.round(STICK_R() * 2); if (PADV.r2 !== R2) { PADV.r2 = R2; $('pad').style.setProperty('--sr2', R2 + 'px'); }
   if (PAD.sh && PAD.sh.drag) { const R = STICK_R(), dx = PAD.sh.x - PAD.sh.x0, dy = PAD.sh.y - PAD.sh.y0, l = Math.hypot(dx, dy), q = l > R ? R / l : 1; sb.lastChild.style.transform = `translate(${dx * q}px,${dy * q}px)`; }
   else sb.lastChild.style.transform = '';
-  if (mage !== PADV.mage) { PADV.mage = mage; sb.firstChild.textContent = '⇧'; }
+  const lab = G.inc && G.inc.done ? G.inc.done.w : '⇧'; if (PADV.lab !== lab) { PADV.lab = lab; sb.firstChild.textContent = lab; sb.style.fontSize = lab.length > 1 ? '20px' : ''; }   // the armed word shows under the thumb
 }
 
 if (matchMedia('(pointer: coarse)').matches && !matchMedia('(pointer: fine)').matches) IN.touch = true;   // a phone or a tablet: start with the sticks
