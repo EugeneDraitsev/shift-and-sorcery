@@ -525,7 +525,7 @@ function bossUpdate(b, dt) {
         b.z = 0; shake(0.75); SFX.pound(); hitstop(0.06); punch(0.08); ripple(b.x, b.y, 0.06);
         G.shocks.push({ x: b.x, y: b.y, r: Math.max(b.w, b.h) / 2 + 0.3, speed: b.phase === 2 ? 9.5 : 7.5, th: 0.35, max: 13 }); b.landT = G.time;
         if (!G.tutShock) { G.tutShock = true; banner(IN.touch ? 'roll » INTO the wave' : 'roll (space) INTO the wave', [1, 0.5, 0.4, 1], 2.2); }
-        burst(b.x, b.y + b.h / 2 + 1, 'KA-CHUNK!', 1.2, YEL, WHT); debris(b.x, b.y, ['.', ',', "'"], 14, G.L.P.c.FB, 8);
+        burst(b.x, b.y + b.h / 2 + 1.8, 'KA-CHUNK!', 1.2, YEL, WHT); debris(b.x, b.y, ['.', ',', "'"], 14, G.L.P.c.FB, 8);
         if (P.alive && bossBody(b, P.x, P.y, P.r + 0.3)) killPlayer('boss');
         b.atk = null; b.atkT = b.phase === 2 ? 1.0 : 1.6;
       }

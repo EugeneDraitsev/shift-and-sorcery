@@ -292,6 +292,16 @@ function worldToUV(x, y) {
 const HUD = {};
 function hset(k, v, fn) { if (HUD[k] !== v) { HUD[k] = v; fn(v); } }
 const ELCOL = { fire: '#ff9a3a', ice: '#7fe0ff', storm: '#b4c0ff', stone: '#d8c49a', arcane: '#e08cff' };
+// the banner takes the first slot that clears both the hero and the CAPS LORD's whole body
+function placeMsg(force) {
+  const el = $('hMsg'); if (!el.textContent) return;
+  const tpp = (G.cam.zoom || 60) * innerHeight / Math.max(1, R.H), hy = (1 - worldToUV(P.x, P.y)[1]) * innerHeight, B = G.boss && !G.boss.dead && !G.boss.gone ? G.boss : null;
+  const by = B ? (1 - worldToUV(B.x, B.y - B.z * 0.55)[1]) * innerHeight : 0, bh = B ? (B.h / 2 + 0.8) * tpp : 0;
+  const clear = r => (!P.alive || hy < r.top - 60 || hy > r.bottom + 60) && (!B || by + bh < r.top || by - bh > r.bottom);
+  const cur = el.style.top; if (!force && clear(el.getBoundingClientRect())) return;
+  for (const s of ['', '62%', '80%', '30%']) { el.style.top = s; if (clear(el.getBoundingClientRect())) return; }
+  el.style.top = cur || '';
+}
 function hudUpdate(rdt) {
   if (!['play', 'dead', 'paused'].includes(G.state)) return;
   hset('score', Math.round(G.score), v => $('hScore').textContent = fmtInt(v));
@@ -323,8 +333,8 @@ function hudUpdate(rdt) {
   const b = G.boss;
   hset('boss', b && !b.gone && b.state !== 'intro' ? Math.round(Math.max(0, b.hp) / b.maxhp * 200) : -1, v => { const el = $('hBoss'); el.style.display = v >= 0 ? 'block' : 'none'; if (v >= 0) el.firstChild.style.width = (v / 2) + '%'; });
   hset('caps', G.L.boss && G.capsOn ? 1 : 0, v => { const el = $('hCaps'); el.style.display = v ? 'block' : 'none'; el.textContent = IN.touch ? (innerWidth < 600 ? 'CAPS LOCK · hold ⇧' : 'CAPS LOCK · hold ⇧ to be small') : 'CAPS LOCK · hold ⇧ to be small and hurt it'; });
-  G.msgT = (G.msgT || 0) - rdt;
-  hset('msg', G.msgT > 0 ? G.msg : '', v => { const el = $('hMsg'); if (v) { const hy = (1 - worldToUV(P.x, P.y)[1]) * innerHeight; el.style.top = ''; el.textContent = v; const rc = el.getBoundingClientRect(); const B = G.boss, by = B && !B.dead ? (1 - worldToUV(B.x, B.y)[1]) * innerHeight : -1e9; if ((P.alive && hy > rc.top - 60 && hy < rc.bottom + 60) || (by > rc.top - 90 && by < rc.bottom + 90)) el.style.top = '62%'; const c = G.msgCol || YEL; el.style.color = `rgb(${c[0] * 255},${c[1] * 255},${c[2] * 255})`; } el.classList.toggle('on', !!v); });
+  G.msgT = (G.msgT || 0) - rdt; if (G.msgT > 0 && lim('placeMsg', 150)) placeMsg(false);
+  hset('msg', G.msgT > 0 ? G.msg : '', v => { const el = $('hMsg'); if (v) { const hy = (1 - worldToUV(P.x, P.y)[1]) * innerHeight; el.style.top = ''; el.textContent = v; const rc = el.getBoundingClientRect(); placeMsg(true); const c = G.msgCol || YEL; el.style.color = `rgb(${c[0] * 255},${c[1] * 255},${c[2] * 255})`; } el.classList.toggle('on', !!v); });
   let hint = '';   // the whole tutorial: two prompts, gone for good once you have let go of ⇧ once; and roll, the first time arrows fly
   if (G.state === 'play' && P.alive && !G.tutRoll && G.bullets.some(b => b.own === 'e' && dist(b.x, b.y, P.x, P.y) < 4)) G.rollHint = G.time;
   if (P.roll > 0 && G.rollHint) { G.tutRoll = true; store.set('tutRoll', true); }
