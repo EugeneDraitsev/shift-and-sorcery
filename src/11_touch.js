@@ -108,6 +108,7 @@ function padAim() {
       if (lockOk(L, Math.min(cap, far + 1.5))) { const aL = angOf(L, ux, uy); if (aL < (s === PAD.sh ? 0.8 : 0.55) && !(best && best !== L && angOf(best, ux, uy) + Math.min(0.3, 0.5 * aL) < aL)) e = L; }   // keep the lock unless the stick turns nearer another foe (pointing straight at one always takes it)
       if (e && !e.kind) { tx = e.x; ty = e.y; }   // a keg: aimed at, never locked
       else if (e) { [tx, ty] = lead(e); PAD.target = e; if (e !== PAD.lock && PAD.lock && lim('lockTick', 150)) { buzz(8); SFX.tick(); AIM.s *= 1.25; } PAD.lock = e; PAD.lockT = G.time; } else { tx = P.x + ux * reach; ty = P.y + uy * reach; }   // a detent when the lock moves
+      if (s === PAD.sh && G.char === 'a' && e && e.kind) { const ax = Math.cos(Math.atan2(e.y - P.y, e.x - P.x)), ay = Math.sin(Math.atan2(e.y - P.y, e.x - P.x)); for (const f of G.enemies) if (foeLive(f) && f.kind !== 'boss' && dist(f.x, f.y, P.x, P.y) < 6.2 && segDist(f.x, f.y, P.x, P.y, P.x + ax * 7, P.y + ay * 7) < f.r + 0.45 && los(P.x, P.y, f.x, f.y)) PAD.reach = Math.max(PAD.reach, dist(f.x, f.y, P.x, P.y) + 0.3); }   // the drag at a foe reaches through every foe on its line
     } else if (!s.drag) {   // a tap or a held ⇧ without a drag: the foe already locked, else the nearest in reach
       const far = s === PAD.sh ? Math.min(cap, 9) : 11, near = padAssist(0, 0, 0, far), L = lockOk(PAD.lock, far) && G.time - (PAD.lockT || -9) < 2.5 ? PAD.lock : null;
       const dN = near ? dist(near.x, near.y, P.x, P.y) : 99, dL = L ? dist(L.x, L.y, P.x, P.y) : 99;

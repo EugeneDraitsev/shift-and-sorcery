@@ -170,11 +170,12 @@ function openExit() {
     const hit = f => f.k === 'pop' && Math.abs(f.x - C.x) < cw + f.hw * bigOf(f) && Math.abs(f.y - C.y) < chh + f.hh * bigOf(f) + 0.1;
     for (const f of G.fxs) if (hit(f)) C.y = C.y < P.y ? Math.max(lo, f.y - f.hh * bigOf(f) - chh - 0.15) : Math.min(hi, f.y + f.hh * bigOf(f) + chh + 0.15);
     for (const f of G.fxs) if (hit(f)) f.y = C.y + (f.y < C.y ? -1 : 1) * (chh + f.hh * bigOf(f) + 0.15);
-    for (const f of G.fxs) if ((f.k === 'fig' && f !== C) || (f.k === 'burst' && Math.abs(f.x - C.x) < cw + f.hw && Math.abs(f.y - C.y) < chh + f.hh)) f.life = Math.min(f.life, f.t + 0.12);   // the cast word, the shout and any sound-word under it bow out: CLEAR is the moment
+    for (const f of G.fxs) if ((f.k === 'fig' && f !== C && !/^(DOUBLE|TRIPLE|×\d+)$/.test(f.txt)) || (f.k === 'burst' && Math.abs(f.x - C.x) < cw + f.hw && Math.abs(f.y - C.y) < chh + f.hh)) f.life = Math.min(f.life, f.t + 0.12);   // the cast word, the shout and any sound-word under it bow out: CLEAR is the moment
     if (G.msgT > 0 && /^\d+x /.test(G.msg)) G.msgT = Math.min(G.msgT, 0.12); } SFX.clear(); G.slowT = Math.max(G.slowT, 1.1); flash(0.12, [1, 1, 0.8]); G.inv = 0.4;
   punch(0.16); shake(0.5); aberr(8); ripple(P.x, P.y, 0.04); speedLines(P.x, P.y, 26, G.L.P.c.Acc, 5); later(1.0, () => banner('the way out is open', G.L.P.c.Acc.concat(1), 1.8));
   if (G.inc) incClose(false);
-  if (P.upper) goLower(false);
+  if (P.upper && P.dash) P.lowerAfter = true; else if (P.upper) goLower(false);   // mid-blink: CAPITAL ends when she lands, never over the lava
+  P.inv = Math.max(P.inv, ...G.barrels.filter(b => b.alive && b.fuse >= 0).map(b => b.fuse + 0.1));   // a keg her last kill lit cannot kill her after CLEAR
 }
 function levelComplete() {
   G.state = 'results'; G.inc = null; G.resAt = G.time; padReset();
@@ -437,16 +438,22 @@ function cursorDraw() {
   gspr(hl ? 1 : 2, sAct(up ? '{' : '['), AIM.lx, AIM.ly, AIM.s, AIM.rot, bc, (hl ? 0.35 : 1) * mem, dk, (hl ? 0.3 : 1) * mem, glow, 0, AIM.sx, 1);
   gspr(hr ? 1 : 2, sAct(up ? '}' : ']'), AIM.rx, AIM.ry, AIM.s, AIM.rot, bc, (hr ? 0.35 : 1) * mem, dk, (hr ? 0.3 : 1) * mem, glow, 0, AIM.sx, 1);
   spr(2, IN.touch && foe ? foe.x : IN.wx, IN.touch && foe ? foe.y : IN.wy, 0.6, 0.6, 0, sAct(up ? '+' : '·'), [1, 1, 1], 1, dk, 1, 0.6);
-  if (G.char === 'a' && up && IN.shift && !(G.linger > 0) && !P.dash && !G.capsOn) {   // the blink's line while ⇧ is held: where she lands, who is on the line, ×N for a multi-kill
-    const ba = Math.atan2(IN.wy - P.y, IN.wx - P.x), bl = blinkLen(ba), L = Math.min(bl, rayLen(P.x, P.y, ba, bl)), ex = P.x + Math.cos(ba) * L, ey = P.y + Math.sin(ba) * L, gold = [1, 0.85, 0.35];
-    if (!strikeWorth()) spr(1, ex, ey, 0.9, 0.9, 0, SLOT.RING, [0.55, 0.55, 0.6], 0.3, dk, 0, 0);   // letting go would do nothing: a quiet grey ring only
+  if (G.char === 'a' && up && IN.shift && !(G.linger > 0) && !P.dash && !G.capsOn) {   // the blink's line while ⇧ is held: where she lands, who dies on the line, ×N for a multi-kill
+    G.vault = true; const ba = Math.atan2(IN.wy - P.y, IN.wx - P.x), bl = blinkLen(ba), L = Math.min(bl, rayLen(P.x, P.y, ba, bl)); G.vault = false;   // she vaults tables, so does the preview
+    const ex = P.x + Math.cos(ba) * L, ey = P.y + Math.sin(ba) * L, gold = [1, 0.85, 0.35], grey = [0.55, 0.55, 0.6], k = IN.touch ? 1.4 : 1;
+    let n = 0; const live = strikeWorth();
+    if (live) for (const e of G.enemies) if (foeLive(e) && e.kind !== 'boss' && segDist(e.x, e.y, P.x, P.y, ex, ey) < e.r + 0.55) {
+      const dies = e.hp <= 2, o = e.size * 0.42 + 0.25; if (dies) n++; if (e === foe && dies) continue;
+      spr(2, e.x - o, e.y, 0.8 * k, 0.8 * k, 0, sAct(dies ? '[' : '('), dies ? gold : grey, 0.9, dk, 0.8, dies ? 0.9 : 0); spr(2, e.x + o, e.y, 0.8 * k, 0.8 * k, 0, sAct(dies ? ']' : ')'), dies ? gold : grey, 0.9, dk, 0.8, dies ? 0.9 : 0);   // grey ( ) on a foe she hits but does not kill
+    }
+    if (n > (AIM.lineN || 0)) { SFX.tick(); buzz(8); AIM.lineT = G.time; } AIM.lineN = n;
+    if (!live || !n) { glyphLine(1, P.x + Math.cos(ba) * 1.2, P.y + Math.sin(ba) * 1.2, ex, ey, grey, 0.25, 0.5, 'line', 0, 0); spr(1, ex, ey, 0.9, 0.9, 0, SLOT.RING, grey, 0.3, dk, 0, 0); }   // letting go would whiff (or do nothing): grey
     else {
-      glyphLine(2, P.x + Math.cos(ba) * 1.2, P.y + Math.sin(ba) * 1.2, ex, ey, mix3(CH.a.col, [1, 1, 1], 0.5), 0.75, 0.5, 'line', 0, 0.8);
-      let n = 0; for (const e of G.enemies) if (foeLive(e) && e.kind !== 'boss' && segDist(e.x, e.y, P.x, P.y, ex, ey) < e.r + 0.55) { n++; if (e === foe) continue; spr(2, e.x - e.size * 0.42, e.y, 0.55, 0.55, 0, sAct('['), gold, 0.85, dk, 0.7, 0.8); spr(2, e.x + e.size * 0.42, e.y, 0.55, 0.55, 0, sAct(']'), gold, 0.85, dk, 0.7, 0.8); }
+      glyphLine(2, P.x + Math.cos(ba) * 1.2, P.y + Math.sin(ba) * 1.2, ex, ey, mix3(CH.a.col, gold, 0.5), 0.8, 0.6 * k, 'line', 0, 0.9);
       const keg = G.barrels.find(b => (b.alive || b.fuse >= 0) && dist(b.x, b.y, ex, ey) < 2.9), pu = 0.5 + 0.5 * Math.sin(G.time * 50);
-      spr(1, ex, ey, 0.9, 0.9, 0, SLOT.RING, keg ? [1, 0.25 + 0.2 * pu, 0.2] : CH.a.col, keg ? 0.6 + 0.4 * pu : 0.7, dk, 0, 0.6);   // the landing ring, under the foes
-      if (keg) dotRing(keg.x, keg.y, 2.7, [1, 0.3, 0.25], 0.25 + 0.2 * pu, '·', 0.9);
-      if (n >= 2) text(2, '×' + n, ex + 0.9, ey, 0.8, 0, 'act', gold, 1, dk, 1, { glow: 0.8 });
+      spr(1, ex, ey, 0.9 * k, 0.9 * k, 0, SLOT.RING, keg ? [1, 0.55 + 0.15 * pu, 0.2] : CH.a.col, keg ? 0.6 + 0.4 * pu : 0.75, dk, 0, 0.6);   // a keg at the landing: orange, she rides its blast out
+      if (keg) dotRing(keg.x, keg.y, 2.7, [1, 0.6, 0.25], 0.2 + 0.15 * pu, '·', 0.9);
+      if (n >= 2) { const pk = clamp(1 - (G.time - (AIM.lineT || -9)) / 0.15, 0, 1); text(2, '×' + n, ex, ey - (foe ? AIM.s / 2 : 0) - 0.9 * k, (1 + 0.3 * pk) * k, 0, 'act', gold, 1, dk, 1, { glow: 0.9 }); }
     }
   }   // on a phone the dot sits on the held foe (the throw still leads)
   if (G.char === 'c' && !G.inc && !G.capsOn && !IN.touch && bookNow().length) { const s = selSpell(), ok = P.meter >= s.cost, pk = clamp(1 - (G.time - G.selT) / 0.3, 0, 1); text(2, s.w, IN.wx, IN.wy + (foe ? AIM.s / 2 + 0.75 : 1.15), 0.5 * (1 + pk * 0.5), 0, 'act', ok ? ELEMDEF[s.el].col2 : [0.55, 0.55, 0.6], (ok ? 0.65 : 0.4) + pk * 0.35, dk, 0.5, { glow: 0.5 }); }
@@ -476,7 +483,7 @@ function render() {
   const c = G.cam, f = worldToUV(P.x, P.y);
   glFrame({
     cx: c.vx, cy: c.vy, zoom: c.zoom, rot: c.rot, time: G.time, beat: MUS.beat, exit: G.cleared && !G.L.boss ? 1 : 0,
-    wave: [WAVE.x, WAVE.y, WAVE.r, WAVE.state, WAVE.prev], amb: G.L.amb, pal: G.L.P, sky: G.sky, air: G.L.air || 0.026,
+    wave: [WAVE.x, WAVE.y, WAVE.r, WAVE.state, WAVE.prev], cut: [WAVE.cx || 0, WAVE.cy || 0, WAVE.cut || 0, WAVE.cin || 0], amb: G.L.amb, pal: G.L.P, sky: G.sky, air: G.L.air || 0.026,
     post: { ab: (0.25 + Math.min(G.ab, 8)) * FXQ.k, flash: G.flash * FXQ.k, flashCol: G.flashCol, inv: G.inv > 0.3 && FXQ.k > 0.5 ? 1 : 0,   /* a crisp negative for a few frames, never a grey fade */ speed: G.speed, fx: f[0], fy: f[1], desat: G.desat, vig: G.vig, bloom: 0.9, thr: 0.46, scan: 0.09 }
   });
 }

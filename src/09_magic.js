@@ -29,7 +29,7 @@ function incOpen() {
   if (G.inc || !incCan()) return false;
   const s = selSpell(), dry = P.meter < s.cost;   // no mana for the picked word: she still goes CAPITAL (wards, wraiths), but nothing is written
   if (dry && G.L.mech === 'WRAITHS' && P.meter < 18) { if (lim('drysight', 400)) noMana(); return false; }   // among wraiths an empty pen is no free sight: CAPITAL needs what a needs
-  G.inc = { t: 0, k: bookNow().indexOf(s), li: dry ? 0 : 1, lt: 0, done: null, poor: dry ? s : null, max: dry ? 99 : CHARGE_MAX, wt: -1, dry, re: IN.shift && (G.castAt || -9) > IN.shAt, aimless: G.time - (G.aimClose || -9) < 0.4 ? (G.aimCarry || 0) : 0 };   // a pen re-opened at once keeps its aimless clock: no free slow-motion by pulsing
+  G.inc = { t: 0, k: bookNow().indexOf(s), li: dry ? 0 : 1, lt: 0, done: null, poor: dry ? s : null, max: dry ? 99 : CHARGE_MAX, wt: -1, dry, re: IN.shift && (G.castAt || -9) > IN.shAt, aimless: Math.max(0, (G.aimCarry || 0) - 0.5 * (G.time - (G.aimClose || -9))) };   // a pen re-opened at once keeps its aimless clock: no free slow-motion by pulsing
   if (G.inc.re) { G.inc.idle = 're'; G.inc.max = 99; } else G.linger = 0;   // a fresh pen never replays the last cast's slow-motion   // a pen a held ⇧ re-opened after a cast: letting go of it is quiet (a click casts, as with a and b)   // the first letter is on the page at once
   SFX.inhale(); punch(-0.05); aberr(5); P.pop = 0.6;
   if (!dry) { SFX.type(1); chargeLetter(s, 1); } else { SFX.tick(); noMana(); }
@@ -40,7 +40,7 @@ function chargeTick(rdt) {   // real time: the pen writes the picked word a lett
   const I = G.inc, s = selSpell(); I.t += rdt;
   if (!I.used && (I.t > 1.5 || G.L.flare || [[0, 0], [1.2, 0], [-1.2, 0], [0, 1.2], [0, -1.2]].some(([ox, oy]) => [T.PLO, T.PUP, T.CONV].includes(tt(Math.floor(P.x + ox), Math.floor(P.y + oy)))) || G.enemies.some(e => e.kind === 'ghost' && !e.dead && e.vis))) I.used = true;   // ⇧ held for the chapter's own trick (or long): letting go without a target stays quiet
   if (!I.dry) { const tg = spellTargets(s); I.aimless = tg ? 0 : (I.aimless || 0) + rdt; if (I.aimless > 0.6 && !I.idle) I.idle = 'aim'; else if (tg && I.idle === 'aim') I.idle = false; }   // aimed at nothing for a while: the world runs on and the hold costs
-  if (I.idle === 'aim') P.meter = Math.max(0, P.meter - CH.c.drain * (alone() ? 0.35 : 1) * rdt);   // an aimless pen is a peek: it costs what CAPITAL costs a and b
+  if (I.aimless > 0 && !I.dry) P.meter = Math.max(0, P.meter - CH.c.drain * (alone() ? 0.35 : 1) * rdt);   // an aimless pen is a peek: it costs what CAPITAL costs a and b
   const dry = P.meter < s.cost;
   if (dry !== I.dry) { I.dry = dry; I.poor = dry ? s : null; I.li = 0; I.lt = LETTER_T; I.done = null; if (dry) I.max = 99; else if (I.max > 90) I.max = I.t + CHARGE_MAX; }   // mana came in (or a dearer word was picked)
   if (I.dry && G.L.mech === 'WRAITHS') { P.meter = Math.max(0, P.meter - 4 * rdt); if (P.meter <= 0) { incClose(false); standDown(); return; } }   // among wraiths an empty pen's sight is not free

@@ -247,7 +247,7 @@ function dashUpdate(rdt) {
   G.stopHeld = null;
   const head = hit && hit.nx * D.dx + hit.ny * D.dy < -0.7;   // a wall it only grazes, it slides along
   if ((k >= 1 || head) && tt(P.x, P.y) === T.TABLE) { for (let i = 0; i < 12 && solid(P.x, P.y); i++) { P.x += D.dx * 0.25; P.y += D.dy * 0.25; } if (solid(P.x, P.y)) pushOut(P); }   // landed on a table: carry on to the floor beyond
-  if (k >= 1 || head) { for (const br of G.barrels) if (br.alive && br.fuse >= 0 && dist(br.x, br.y, P.x, P.y) < 2.9) P.ride = br;   /* a wall stopped her inside a keg's blast: she rides it out */ P.dash = null; P.dashEnd = G.time; P.vx *= 0.25; P.vy *= 0.25; if (head) { sparks(P.x, P.y, 6); shake(0.1); if (D.done < 1.2 && !D.hit.size) { P.meter = Math.min(100, P.meter + 9); burst(P.x, P.y - 1, 'TINK', 0.5, WHT, WHT, { tc: [0.1, 0.1, 0.1] }); SFX.clang(); } } throughBoss(D.dx, D.dy); P.inv = Math.max(P.inv, 0.3); if (D.stops.n) hitstop(Math.min(0.18, 0.09 + 0.03 * (D.stops.n - 1))); }
+  if (k >= 1 || head) { for (const br of G.barrels) if (br.alive && br.fuse >= 0 && dist(br.x, br.y, P.x, P.y) < 2.9) P.ride = br;   /* a wall stopped her inside a keg's blast: she rides it out */ P.dash = null; P.dashEnd = G.time; P.vx *= 0.25; P.vy *= 0.25; if (P.lowerAfter) { P.lowerAfter = false; if (P.upper) goLower(false); } if (head) { sparks(P.x, P.y, 6); shake(0.1); if (D.done < 1.2 && !D.hit.size) { P.meter = Math.min(100, P.meter + 9); burst(P.x, P.y - 1, 'TINK', 0.5, WHT, WHT, { tc: [0.1, 0.1, 0.1] }); SFX.clang(); } } throughBoss(D.dx, D.dy); P.inv = Math.max(P.inv, 0.3); if (D.stops.n) hitstop(Math.min(0.18, 0.09 + 0.03 * (D.stops.n - 1))); }
 }
 // --- b
 function bShotgun() {
@@ -258,7 +258,7 @@ function bShotgun() {
   SFX.hurl(); kickCam(a, 0.28); shake(0.18); noise(P.x, P.y, 8); slashFx(P.x, P.y, a, 1.35, CH.b.col, P.swingDir *= -1, 0.15);
 }
 function bPound(release) {
-  if ((P.cd > 0 && !release) || P.meter < 20) { if (release || P.cd <= 0) noMana(); return false; } P.cd = 0.8; P.meter -= 20; IN.struck = !release; newStrike('pound'); G.strike.tap = !!release && G.time - IN.shAt < 0.2; G.reveal = { x: P.x, y: P.y, t: G.time + 1.5 }; const R_ = QUAKE_R;
+  if ((P.cd > 0 && !release) || P.meter < 20) { if (release || P.cd <= 0) noMana(); return false; } P.cd = 0.8; P.meter -= 20; IN.struck = !release; newStrike('pound'); G.strike.tap = G.time - IN.shAt < 0.2; G.reveal = { x: P.x, y: P.y, t: G.time + 1.5 }; const R_ = G.strike.tap ? 2.6 : QUAKE_R;
   for (const e of G.enemies) {
     if (e.dead) continue;
     if (e.kind === 'boss') { if (bossNear(e, P.x, P.y, R_)) hitEnemy(e, 3, 'pound', 0, 0); continue; }

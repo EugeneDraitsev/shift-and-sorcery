@@ -61,7 +61,7 @@ precision highp float;precision highp int;
 uniform vec2 uRes,uCam,uMapSize;uniform float uZoom,uRot,uTime,uBeat,uExit,uPrev;
 uniform sampler2D uMap,uLight,uDecal,uFont;
 uniform vec3 uPaper,uInk,uFA,uFB,uWall,uWallInk,uAcc,uAcc2,uSh,uVA,uVB,uLampC;
-uniform int uStyle,uVoid;uniform vec4 uWave;uniform vec3 uSky;uniform float uAir;
+uniform int uStyle,uVoid;uniform vec4 uWave,uCut;uniform vec3 uSky;uniform float uAir;
 out vec4 o;
 // Rayleigh & subterranean mist scattering
 const vec3 BR=vec3(0.22,0.36,0.82);
@@ -95,7 +95,7 @@ float HT(ivec2 t){
  if(k==0||k==11)return -99.0;
  if(k==2)return ZT;if(k==3)return 1.02;if(k==5)return 0.44;
  if(k==15)return 0.96*clamp((1.0-m.b)/0.04,0.0,1.0)*clamp(m.b/0.06,0.0,1.0);
- if(k==8||k==9){float s=distance(vec2(t)+0.5,uWave.xy)<uWave.z?uWave.w:uPrev;return ((k==8)==(s<0.5))?0.82:0.0;}
+ if(k==8||k==9){vec2 q=vec2(t)+0.5;float dc=distance(q,uCut.xy);float s=distance(q,uWave.xy)<uWave.z?uWave.w:(dc<uCut.z&&dc>=uCut.w?1.0-uPrev:uPrev);return ((k==8)==(s<0.5))?0.82:0.0;}
  return 0.0;}
 
 // Classic ASCII dungeon floor patterns blended with Vermis stone weathering
@@ -169,7 +169,7 @@ void main(){
  vec4 dc=(inMap&&kind==0)?texelFetch(uDecal,ci,0):vec4(0);
  float h=h21(cell),h2=h21(cell+31.7),h3=h21(cell*1.7+5.1);
  float nW=vnoise(w*2.4),nM=vnoise(w*1.45+vec2(4.2,1.9));
- float dW=distance(cc,uWave.xy);float sh=dW<uWave.z?uWave.w:uPrev;
+ float dW=distance(cc,uWave.xy);float dC=distance(cc,uCut.xy);float sh=dW<uWave.z?uWave.w:(dC<uCut.z&&dC>=uCut.w?1.0-uPrev:uPrev);
  float front=(uWave.z>0.0&&uWave.z<140.0)?exp(-pow((dW-uWave.z)*1.25,2.0)):0.0;
  float beatPulse=1.0+uBeat*0.07;
 
@@ -521,7 +521,7 @@ function glInit() {
     const u = {}; for (const n of names) u[n] = gl.getUniformLocation(p, n); return { p, u };
   };
   R.pLight = mk(VS_FULL, FS_LIGHT, ['uMap', 'uMapSize', 'uAmb', 'uN', 'uLP', 'uLC', 'uLD']);
-  R.pWorld = mk(VS_FULL, FS_WORLD(), ['uRes', 'uCam', 'uMapSize', 'uZoom', 'uRot', 'uTime', 'uBeat', 'uExit', 'uPrev', 'uMap', 'uLight', 'uDecal', 'uFont', 'uPaper', 'uInk', 'uFA', 'uFB', 'uWall', 'uWallInk', 'uAcc', 'uAcc2', 'uSh', 'uVA', 'uVB', 'uLampC', 'uStyle', 'uVoid', 'uWave', 'uSky', 'uAir']);
+  R.pWorld = mk(VS_FULL, FS_WORLD(), ['uRes', 'uCam', 'uMapSize', 'uZoom', 'uRot', 'uTime', 'uBeat', 'uExit', 'uPrev', 'uMap', 'uLight', 'uDecal', 'uFont', 'uPaper', 'uInk', 'uFA', 'uFB', 'uWall', 'uWallInk', 'uAcc', 'uAcc2', 'uSh', 'uVA', 'uVB', 'uLampC', 'uStyle', 'uVoid', 'uWave', 'uCut', 'uSky', 'uAir']);
   R.pSpr = mk(VS_SPR, FS_SPR, ['uRes', 'uCam', 'uZoom', 'uRot', 'uFont', 'uLift']);
   R.pFx = mk(VS_FX, FS_FX, ['uRes', 'uCam', 'uZoom', 'uRot', 'uInkC']);
   R.pBright = mk(VS_FULL, FS_BRIGHT, ['uTex', 'uOut', 'uThr']);
@@ -639,7 +639,7 @@ function glFrame(V) {
   gl.uniform1f(p.u.uZoom, V.zoom); gl.uniform1f(p.u.uRot, V.rot); gl.uniform1f(p.u.uTime, V.time); gl.uniform1f(p.u.uBeat, V.beat);
   gl.uniform1f(p.u.uExit, V.exit); gl.uniform1f(p.u.uPrev, V.wave[4]);
   for (const k of ['Paper', 'Ink', 'FA', 'FB', 'Wall', 'WallInk', 'Acc', 'Acc2', 'Sh', 'VA', 'VB', 'LampC']) gl.uniform3fv(p.u['u' + k], pal.c[k]);
-  gl.uniform1i(p.u.uStyle, pal.style); gl.uniform1i(p.u.uVoid, pal.void); gl.uniform3fv(p.u.uSky, V.sky); gl.uniform1f(p.u.uAir, V.air); gl.uniform4f(p.u.uWave, V.wave[0], V.wave[1], V.wave[2], V.wave[3]);
+  gl.uniform1i(p.u.uStyle, pal.style); gl.uniform1i(p.u.uVoid, pal.void); gl.uniform3fv(p.u.uSky, V.sky); gl.uniform1f(p.u.uAir, V.air); gl.uniform4f(p.u.uWave, V.wave[0], V.wave[1], V.wave[2], V.wave[3]); const cu = V.cut || [0, 0, 0, 0]; gl.uniform4f(p.u.uCut, cu[0], cu[1], cu[2], cu[3]);
   gl.drawArrays(gl.TRIANGLES, 0, 3);
   gl.enable(gl.BLEND); gl.blendFunc(gl.ONE, gl.ONE_MINUS_SRC_ALPHA);
   const drawS = l => {

@@ -38,7 +38,7 @@ function parseLevel(idx) {
   WD.u8 = new Uint8Array(W * H * 4);
   WD.dW = W * CPTX; WD.dH = H * CPTY; WD.dec = new Uint8Array(WD.dW * WD.dH * 4);
   WD.flow = new Int16Array(W * H); WD.q = new Int32Array(W * H); WD.stone = new Map(); WD.burn = new Map();
-  WAVE.r = 999; WAVE.state = 0; WAVE.prev = 0;
+  WAVE.r = 999; WAVE.state = 0; WAVE.prev = 0; WAVE.cut = 0; WAVE.cin = 0;
   refreshMap(); WD.decDirty = true;
   return info;
 }
@@ -49,9 +49,9 @@ function refreshMap() {
 }
 const tt = (x, y) => { x = Math.floor(x); y = Math.floor(y); return (x < 0 || y < 0 || x >= WD.w || y >= WD.h) ? T.VOID : WD.t[y * WD.w + x]; };
 function setT(x, y, t) { x = Math.floor(x); y = Math.floor(y); if (x < 0 || y < 0 || x >= WD.w || y >= WD.h) return; WD.t[y * WD.w + x] = t; refreshMap(); G.flowDirty = true; }
-function tileSh(x, y) { const d = Math.hypot(Math.floor(x) + 0.5 - WAVE.x, Math.floor(y) + 0.5 - WAVE.y); return d < WAVE.r ? WAVE.state : WAVE.prev; }
-function startWave(x, y, state) { if (WAVE.r >= 999) WAVE.prev = WAVE.state;   /* a wave cut short keeps the far tiles' state: they never flip at once (no strobe sight) */ WAVE.x = x; WAVE.y = y; WAVE.r = 0; WAVE.state = state; WAVE.boost = 1; }
-function waveUpdate(dt) { if (WAVE.r < 999) { WAVE.r += WAVE.speed * (WAVE.boost || 1) * dt; if (WAVE.r > 150) { WAVE.r = 999; WAVE.prev = WAVE.state; } } }
+function tileSh(x, y) { const cx = Math.floor(x) + 0.5, cy = Math.floor(y) + 0.5, d = Math.hypot(cx - WAVE.x, cy - WAVE.y); if (d < WAVE.r) return WAVE.state; if (WAVE.cut) { const dc = Math.hypot(cx - WAVE.cx, cy - WAVE.cy); if (dc < WAVE.cut && dc >= WAVE.cin) return 1 - WAVE.prev; } return WAVE.prev; }
+function startWave(x, y, state) { if (WAVE.r >= 999) { WAVE.prev = WAVE.state; WAVE.cut = 0; } else if (WAVE.state !== WAVE.prev) { WAVE.cx = WAVE.x; WAVE.cy = WAVE.y; WAVE.cut = WAVE.r; WAVE.cin = 0; } else if (WAVE.cut) WAVE.cin = Math.max(WAVE.cin, WAVE.r);   /* a wave cut short keeps the far tiles' state (no strobe sight) and the disc it flipped: the next ring takes that back tile by tile */ WAVE.x = x; WAVE.y = y; WAVE.r = 0; WAVE.state = state; WAVE.boost = 1; }
+function waveUpdate(dt) { if (WAVE.r < 999) { WAVE.r += WAVE.speed * (WAVE.boost || 1) * dt; if (WAVE.cut && WAVE.r > WAVE.cut + Math.hypot(WAVE.cx - WAVE.x, WAVE.cy - WAVE.y)) WAVE.cut = 0; if (WAVE.r > 150) { WAVE.r = 999; WAVE.prev = WAVE.state; WAVE.cut = 0; } } }
 function solidT(t, x, y) {
   if (t === T.TABLE) return !G.vault;   // the Assassin's blink vaults furniture
   if (t === T.VOID || t === T.WALL || t === T.GLASS || t === T.STONE) return true;
