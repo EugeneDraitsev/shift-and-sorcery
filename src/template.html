@@ -13,7 +13,7 @@
 #tShift.ping{animation:tping .6s ease-out}@keyframes tping{0%,60%{box-shadow:0 0 0 12px rgba(95,215,255,.35),0 0 30px rgba(95,215,255,.7)}100%{box-shadow:none}}
 #hTitle .m{text-wrap:balance}
 #hCaps{background:rgba(6,5,9,.72);padding:2px 8px;border-radius:4px}@media (max-width:360px){#hCaps.ping{animation-name:cping2}@keyframes cping2{0%{transform:translateX(-50%) scale(1.15);color:#fff}100%{transform:translateX(-50%) scale(1)}}}
-body.cardOn #pad .tb{opacity:.35;transition:opacity .2s}
+body.cardOn #pad .tb{opacity:.35;transition:opacity .2s,transform .08s,border-color .1s,box-shadow .1s}body.cardOn #pad .tb.up,body.cardOn #pad .tb.on,body.cardOn #pad #tShift.drag{opacity:1}
 </style>
 <style>
 /* minimal: near-black, one typeface (JetBrains Mono), one accent (torch gold) + the three heroes' colours.
@@ -174,7 +174,7 @@ body.touch #pad.on{display:block}
 .stk{position:absolute;left:0;top:0;width:120px;height:120px;margin:-60px 0 0 -60px;border-radius:50%;border:1.5px solid rgba(236,227,207,.22);opacity:0;transition:opacity .12s}
 .stk.on{opacity:1}
 .stk i{position:absolute;left:50%;top:50%;width:46px;height:46px;margin:-23px 0 0 -23px;border-radius:50%;background:rgba(236,227,207,.18);border:1.5px solid rgba(236,227,207,.45)}
-.tb{position:absolute;display:grid;place-items:center;border-radius:50%;font-weight:800;color:var(--fg);border:1.5px solid rgba(236,227,207,.32);background:rgba(6,5,9,.35);transition:transform .08s,border-color .1s,box-shadow .1s}
+.tb{position:absolute;display:grid;place-items:center;border-radius:50%;font-weight:800;color:var(--fg);border:1.5px solid rgba(236,227,207,.32);background:rgba(6,5,9,.35);transition:transform .08s,border-color .1s,box-shadow .1s,opacity .2s}
 .tb.on{transform:scale(.9);border-color:var(--gold);box-shadow:0 0 24px rgba(255,207,90,.45)}
 #tShift{right:calc(26px + var(--sar));bottom:calc(30px + var(--sab));width:92px;height:92px;font-size:36px;--m:0;background:conic-gradient(rgba(95,215,255,.38) calc(var(--m)*1%),rgba(6,5,9,.35) 0)}
 #tShift.ready{border-color:rgba(236,227,207,.7)}

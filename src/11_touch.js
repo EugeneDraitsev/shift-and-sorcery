@@ -43,6 +43,7 @@ cv_.addEventListener('pointerdown', e => {
   const x = e.clientX, y = e.clientY, id = e.pointerId, R = padRects();
   if (padHit('tPause', x, y)) { pause(true); return; }
   { const w = spellHit(x, y); if (w) { spellPick(w); return; } }   // a tap on a word in the list picks it (the other thumb may be holding ⇧)
+  if (G.titleT > 0.5 && (padHit('tShift', x, y) || padHit('tRoll', x, y))) G.titleT = 0.5;   // a thumb on a button closes the chapter card, like one on a stick
   if (!PAD.sh && padHit('tShift', x, y)) { PAD.sh = { id, x0: x, y0: y, x, y, drag: false, max: 0, t: G.time }; padAim(); buzz(12); shiftPress(); return; }
   if (padHit('tRoll', x, y)) { IN.rollP = true; buzz(8); $('tRoll').classList.add('on'); setTimeout(() => $('tRoll').classList.remove('on'), 120); return; }
   if (x < innerWidth * 0.45) { if (!PAD.move) PAD.move = { id, x0: x, y0: y, x, y }; }

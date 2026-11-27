@@ -436,6 +436,14 @@ function buildAtlas() {
   for (let c = 33; c < 127; c++) draw(120 + c - 32, String.fromCharCode(c), bold, 0.76, C * 0.15, C * 0.2);
   for (let i = 0; i < 24; i++) draw(215 + i, RUNES[i], `76px ${FONTS.rune}`, 0.76, C * 0.15, C * 0.2);
   SYMS.forEach((ch, i) => draw(239 + i, ch, bold, 0.76, C * 0.15, C * 0.2));
+  { const slot = 239 + SYMS.indexOf('⇧'), cx = (slot % N) * C + C / 2, cy = Math.floor(slot / N) * C + C / 2, u = C * 0.92;   // the fonts draw ⇧ small and thin: it is drawn by hand, as tall and bold as a capital
+    const pts = [[0, -0.42], [0.37, 0], [0.17, 0], [0.17, 0.38], [-0.17, 0.38], [-0.17, 0], [-0.37, 0]];
+    for (const g of [xf, xo, xg]) g.clearRect(cx - C / 2, cy - C / 2, C, C);
+    const path = g => { g.beginPath(); pts.forEach(([x, y], k) => (k ? g.lineTo : g.moveTo).call(g, cx + x * u, cy + y * u)); g.closePath(); };
+    path(xf); xf.lineWidth = C * 0.085; xf.stroke();
+    path(xo); xo.lineWidth = C * 0.085 + C * 0.15; xo.stroke();
+    path(xg); xg.shadowColor = '#fff'; xg.shadowBlur = C * 0.2; xg.lineWidth = C * 0.085; xg.stroke(); xg.stroke(); xg.shadowBlur = 0;
+    MET[slot * 4] = 0; MET[slot * 4 + 1] = 0; MET[slot * 4 + 2] = 0.74 * 0.92; MET[slot * 4 + 3] = 0.8 * 0.92; }
   const df = xf.getImageData(0, 0, S, S).data, dO = xo.getImageData(0, 0, S, S).data, dg = xg.getImageData(0, 0, S, S).data;
   const out = new Uint8Array(S * S * 4);
   for (let i = 0, j = 3; i < S * S; i++, j += 4) { const k = i * 4; out[k] = df[j]; out[k + 1] = dO[j]; out[k + 2] = dg[j]; out[k + 3] = 255; }

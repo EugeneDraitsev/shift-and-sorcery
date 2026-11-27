@@ -99,6 +99,7 @@ const SCREENS = ['boot', 'title', 'select', 'issues', 'intro', 'dead', 'results'
 function show(id) {
   for (const s of SCREENS) $(s).classList.toggle('on', s === id); $('hud').classList.toggle('on', ['play', 'dead', 'paused'].includes(G.state));
   if (!id && document.activeElement && document.activeElement !== document.body) document.activeElement.blur();   // a menu button must not keep the keyboard during play
+  if (G.state !== 'play') { document.body.classList.remove('cardOn'); $('hTitle').classList.remove('on'); delete HUD.title; }   // a chapter card never outlives play
   padShow();
 }
 // the splash: SHIFT & SORCERY drops in letter by letter, then a wave of ⇧ runs through it now and then (lowercase <-> CAPITAL)
