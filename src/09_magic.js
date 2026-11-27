@@ -39,7 +39,7 @@ function chargeTick(rdt) {   // real time: the pen writes the picked word a lett
   const I = G.inc, s = selSpell(); I.t += rdt;
   if (!I.used && (I.t > 1.5 || G.L.flare || [[0, 0], [1.2, 0], [-1.2, 0], [0, 1.2], [0, -1.2]].some(([ox, oy]) => [T.PLO, T.PUP, T.CONV].includes(tt(Math.floor(P.x + ox), Math.floor(P.y + oy)))) || G.enemies.some(e => e.kind === 'ghost' && !e.dead && e.vis))) I.used = true;   // ⇧ held for the chapter's own trick (or long): letting go without a target stays quiet
   if (!I.dry) { const tg = spellTargets(s); I.aimless = tg ? 0 : (I.aimless || 0) + rdt; if (I.aimless > 0.6 && !I.idle) I.idle = 'aim'; else if (tg && I.idle === 'aim') I.idle = false; }   // aimed at nothing for a while: the world runs on and the hold costs
-  if (I.idle === 'aim') P.meter = Math.max(0, P.meter - 5 * rdt);
+  if (I.idle === 'aim') P.meter = Math.max(0, P.meter - CH.c.drain * (alone() ? 0.35 : 1) * rdt);   // an aimless pen is a peek: it costs what CAPITAL costs a and b
   const dry = P.meter < s.cost;
   if (dry !== I.dry) { I.dry = dry; I.poor = dry ? s : null; I.li = 0; I.lt = LETTER_T; I.done = null; if (dry) I.max = 99; else if (I.max > 90) I.max = I.t + CHARGE_MAX; }   // mana came in (or a dearer word was picked)
   if (I.dry && G.L.mech === 'WRAITHS') { P.meter = Math.max(0, P.meter - 4 * rdt); if (P.meter <= 0) { incClose(false); standDown(); return; } }   // among wraiths an empty pen's sight is not free
@@ -87,7 +87,7 @@ function incClose(cast) {
   G.inc = null;
   if (P.upper && !G.capsOn) { G.linger = cast ? (G.L.mech === 'WRAITHS' ? 1.5 : AFTERCAST) : 0; G.sight = !cast && G.L.mech === 'WRAITHS' ? 0.6 : 0; }   // after a spell she stays CAPITAL (and slowed) while it lands; a pen put down among wraiths keeps her CAPITAL sight a moment, without the slow-motion
 }
-function incCancel() { if (!G.inc) return; const paid = !!G.inc.done && G.inc.t > 0.25; incClose(false); SFX.fizzle(); if (paid) P.meter = Math.max(0, P.meter - 5); P.upCd = 0.6; }   // putting the pen down costs a little once a word is written
+function incCancel() { if (!G.inc) return; const paid = !!G.inc.done && G.inc.t > 0.6; incClose(false); SFX.fizzle(); if (paid) P.meter = Math.max(0, P.meter - 5); P.upCd = 0.6; }   // putting the pen down costs a little once a word is written
 function fizzle(txt) { const atAim = txt === 'no target'; burst(atAim ? IN.wx : P.x, atAim ? IN.wy - 1 : P.y - 1.8, txt, atAim ? 0.8 : 0.55, atAim ? [1, 0.45, 0.4, 1] : [0.7, 0.7, 0.8, 1], WHT, { dy: 0.4 }); if (atAim) G.fxs[G.fxs.length - 1].t = 0.1; SFX.fizzle(); }
 function incCast() {
   const I = G.inc; if (!I) return false;
