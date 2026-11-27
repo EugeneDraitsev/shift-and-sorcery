@@ -82,17 +82,27 @@ const WORDS = {
   fire: ['FWOOSH', 'SCORCH', 'BURN'], ice: ['KRSSH', 'FROZEN'], shatter: ['SHATTER', 'KRISH'], zap: ['KRZZT', 'ZZAP', 'BZZT'], arcane: ['WHOMP', 'FOOM', 'PWANG'], stone: ['KRUNCH', 'ENTOMBED']
 };
 const YEL = [1, 0.82, 0.3, 1], WHT = [1, 1, 1, 1], RED4 = [1, 0.25, 0.3, 1], CYN = [0.4, 0.9, 1, 1], MAG = [1, 0.35, 0.85, 1], GRN = [0.5, 1, 0.55, 1];
-function unstack(x, y) { for (let k = 0; k < 4; k++) { let hit = false; for (const f of G.fxs) if ((f.k === 'burst' || f.k === 'pop') && f.t < 0.5 && Math.abs(f.x - x) < 2.2 && Math.abs(f.y - y) < 0.7) { hit = true; break; } if (!hit) break; y -= 0.8; } if (IN.touch) { const tpp = (G.cam.zoom || 60) * innerHeight / Math.max(1, R.H), top = G.cam.y - R.H / 2 / (G.cam.zoom || 60) + (innerHeight > innerWidth ? 150 : 90) / tpp; if (y < top) { y = top; for (let k = 0; k < 5; k++) { let hit = false; for (const f of G.fxs) if ((f.k === 'burst' || f.k === 'pop') && f.t < 0.5 && Math.abs(f.x - x) < 2.2 && Math.abs(f.y - y) < 0.7) { hit = true; break; } if (!hit) break; y += 0.8; } } } else if (G.msgT > 0) { const tpp = (G.cam.zoom || 60) * innerHeight / Math.max(1, R.H), top = G.cam.y - R.H / 2 / (G.cam.zoom || 60) + 110 / tpp; if (y < top) y = top; } return y; }   // pinned under the HUD strip (or the banner), later ones stack downward
+// text never sits on the hero and never on other text: boxes, not points
+const heroR = () => P.upper && G.char === 'b' ? 1.7 : 0.9;
+function offHero(x, y, hw, hh) { if (!P.alive) return y; const r = heroR(); if (Math.abs(x - P.x) < hw + r && Math.abs(y - P.y) < hh + r) y = P.y - r - hh - 0.25; return y; }
+function unstack(x, y, hw = 1.1) {
+  const clash = yy => G.fxs.some(f => (f.k === 'burst' || f.k === 'pop') && f.t < 0.5 && Math.abs(f.x - x) < (f.hw || 1.1) + hw && Math.abs(f.y - yy) < 0.7);
+  for (let k = 0; k < 4 && clash(y); k++) y -= 0.8;
+  const tpp = (G.cam.zoom || 60) * innerHeight / Math.max(1, R.H), camTop = G.cam.y - R.H / 2 / (G.cam.zoom || 60);
+  const top = IN.touch ? camTop + (innerHeight > innerWidth ? 150 : 90) / tpp : G.msgT > 0 ? camTop + 110 / tpp : -1e9;
+  if (y < top) { y = top; for (let k = 0; k < 5 && clash(y); k++) y += 0.8; }   // pinned under the HUD strip (or the banner), later ones stack downward
+  return y;
+}
 function burst(x, y, txt, size = 1, c1 = YEL, c2 = WHT, o = {}) {
-  if (P.alive) { const dx = x - P.x, dy = y - P.y, d = Math.hypot(dx, dy); if (d < 1.2) { const a = d > 0.05 ? Math.atan2(dy, dx) : -PI / 2; x = P.x + Math.cos(a) * 1.5; y = P.y + Math.sin(a) * 1.5 - 0.4; } }
-  y = unstack(x, y); const tc = o.tc && lumOf(o.tc) > 0.3 ? o.tc : c1;
-  G.fxs.push({ k: 'burst', x: x + rnd(-0.25, 0.25), y: y + rnd(-0.25, 0.25), t: 0, life: o.life || 0.85, txt, size, rot: rnd(-0.12, 0.12), c1: tc, c2, seed: Math.random(), dy: o.dy === undefined ? 0.7 : o.dy, deco: o.star !== false });
+  const hw = (txt.length + 2) * 0.22 * Math.max(size * 0.72, minText(14)) + 0.3, hh = 0.45 * size;
+  y = unstack(x, offHero(x, y, hw, hh), hw); const tc = o.tc && lumOf(o.tc) > 0.3 ? o.tc : c1;
+  G.fxs.push({ k: 'burst', hw, hh, x: x + rnd(-0.25, 0.25), y: y + rnd(-0.12, 0.12), t: 0, life: o.life || 0.85, txt, size, rot: rnd(-0.12, 0.12), c1: tc, c2, seed: Math.random(), dy: o.dy === undefined ? 0.7 : o.dy, deco: o.star !== false });
 }
 function figBurst(x, y, txt, cell = 0.26, cA = YEL, cB = RED4, life = 1.1, depth = 2) { G.fxs.push({ k: 'fig', x, y, txt, cell, cA, cB, t: 0, life, depth }); }
 function ring(x, y, r1, th, col, life = 0.4, o = {}) { G.fxs.push({ k: 'ring', x, y, t: 0, life, r1, th, col, chars: o.chars || ['o', '*', '·', '*'], low: o.low }); }
 // a let-go that does nothing says so, quietly
 function standDown() { ring(P.x, P.y, 1.2, 0.1, [0.6, 0.6, 0.7, 1], 0.25, { chars: ['·'] }); SFX.tick(); P.quiet = 1; }
-function popup(x, y, txt, col = [1, 0.85, 0.35]) { if (P.alive) { const dx = x - P.x, dy = y - P.y, d = Math.hypot(dx, dy); if (d < 1.2) { const a = d > 0.05 ? Math.atan2(dy, dx) : -PI / 2; x = P.x + Math.cos(a) * 1.4; y = P.y + Math.sin(a) * 1.4 - 0.4; } } y = unstack(x, y); G.fxs.push({ k: 'pop', x, y, t: 0, life: 0.9, txt, col }); }   // never on top of the hero
+function popup(x, y, txt, col = [1, 0.85, 0.35]) { const hw = txt.length * 0.13 * Math.max(0.55, minText(12)) / 0.55 + 0.2; y = unstack(x, offHero(x, y, hw, 0.3), hw); G.fxs.push({ k: 'pop', hw, hh: 0.3, x, y, t: 0, life: 0.9, txt, col }); }   // never on top of the hero
 function bubble(e, txt, col = WHT, life = 0.9) { G.fxs.push({ k: 'bub', e, x: e.x, y: e.y, t: 0, life, txt, col }); }
 function slashFx(x, y, ang, r, col, dir, life = 0.17) { G.fxs.push({ k: 'slash', x, y, ang, r, col, dir, t: 0, life }); }
 function beam(x, y, x2, y2, w, c1, c2, life = 0.08, add = 1, style = 'line') { G.fxs.push({ k: 'beam', x, y, x2, y2, w, c1, c2, t: 0, life, add, style, seed: Math.random() }); }
@@ -117,7 +127,7 @@ function dyn(x, y, rad, col, int, life) { G.dyn.push({ x, y, rad, col, int, life
 // a glyph size (in tiles) that is at least px CSS pixels tall on this screen: popups stay readable on a phone
 const minText = px => px / Math.max(1, (G.cam.zoom || 60) * innerHeight / Math.max(1, R.H || innerHeight)) / 0.62;
 function fxUpdate(dt) {
-  for (const f of G.fxs) { f.t += dt; if (f.k === 'bub' && f.e) { f.x = f.e.x; f.y = f.e.y; } }
+  for (const f of G.fxs) { f.t += dt; if (f.k === 'bub' && f.e) { f.x = f.e.x; f.y = f.e.y; } if ((f.k === 'burst' || f.k === 'pop') && f.t < 0.35 && P.alive) { const r = heroR(); if (Math.abs(f.x - P.x) < (f.hw || 1) + r && Math.abs(f.y - P.y) < (f.hh || 0.4) + r) f.y -= 6 * dt; } }   // a word the hero lands on drifts off him
   if (G.fxs.length) G.fxs = G.fxs.filter(f => f.t < f.life);
   for (const r of G.rips) r.t += dt; G.rips = G.rips.filter(r => r.t < 0.7);
   for (const d of G.dyn) d.t += dt; G.dyn = G.dyn.filter(d => d.t < d.life);

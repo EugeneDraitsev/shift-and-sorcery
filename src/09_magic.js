@@ -58,7 +58,7 @@ const chargeSpell = () => { const I = G.inc; if (!I) return null; return I.done 
 const chargeWriting = () => { const I = G.inc; if (!I) return ''; const s = bookNow()[I.k]; return s && !I.poor ? s.w.slice(0, I.li) : ''; };
 function incClose(cast) {
   G.inc = null;
-  if (P.upper && !G.capsOn) G.linger = G.L.mech === 'WRAITHS' ? (cast ? 1.1 : 0.9) : cast ? AFTERCAST : 0;   // among wraiths she keeps her CAPITAL sight a moment, cast or not   // after a spell she stays CAPITAL for a moment while it lands (longer among wraiths, so she can see them)
+  if (P.upper && !G.capsOn) G.linger = G.L.mech === 'WRAITHS' ? 1.5 : cast ? AFTERCAST : 0;   // among wraiths she keeps her CAPITAL sight a moment, cast or not   // after a spell she stays CAPITAL for a moment while it lands (longer among wraiths, so she can see them)
 }
 function incCancel() { if (!G.inc) return; const paid = !!G.inc.done && G.inc.t > 0.25; incClose(false); SFX.fizzle(); if (paid) P.meter = Math.max(0, P.meter - 5); P.upCd = 0.6; }   // putting the pen down costs a little once a word is written
 function fizzle(txt) { burst(P.x, P.y - 1.8, txt, 0.55, [0.7, 0.7, 0.8, 1], WHT, { dy: 0.4 }); SFX.fizzle(); }
@@ -211,6 +211,7 @@ function spellPreview() {
 function chargeDraw() {
   const I = G.inc, book = bookNow(), dk = [0, 0, 0], S = I.done, camTop = G.cam.y - R.H / 2 / (G.cam.zoom || 60), tpp = (G.cam.zoom || 60) * innerHeight / Math.max(1, R.H), hudT = (IN.touch ? (innerHeight > innerWidth ? 150 : 90) : 70) / tpp, low = P.y - 5.4 < camTop + hudT, y0 = low ? P.y + 2.6 : P.y - 3.2;
   const fresh = S ? clamp((G.time - I.wt) / 0.3, 0, 1) : 1;
+  if (S && I.idle) { text(2, S.w, P.x, y0, 0.9, 0, 'act', [0.6, 0.6, 0.65], 0.4, dk, 0.3); return; }   // out of breath: the word greys out
   if (S) {
     const D = ELEMDEF[S.el], cell = 0.34 * (1 + (1 - outBack(fresh)) * 0.6 + 0.03 * Math.sin(G.time * 14));
     spr(2, P.x, y0, S.w.length * 1.6, 3, 0, SLOT.SOFT, dk, 0.6, dk, 0, 0);   // a dark plate, so the word reads over anything
@@ -247,7 +248,7 @@ function runesDraw() {
   // the pen is up: runes circle the Conjurer (they go dark as her breath runs out), the armed spell shows where it lands
   const I = G.inc;
   if (I && P.alive) {
-    const S = I.done, col = S ? ELEMDEF[S.el].col2 : CH[G.char].col, R0 = 1.9 + (S ? 0.25 * Math.sin(G.time * 10) : 0), fill = clamp(I.t / I.max, 0, 1);
+    const S = I.done, col = I.idle ? [0.45, 0.45, 0.5] : S ? ELEMDEF[S.el].col2 : CH[G.char].col, R0 = 1.9 + (S ? 0.25 * Math.sin(G.time * 10) : 0), fill = clamp(I.t / I.max, 0, 1);
     for (let i = 0; i < 12; i++) { const a = G.time * (2.5 + I.k) + i / 12 * TAU, lit = i / 12 < 1 - fill; spr(2, P.x + Math.cos(a) * R0, P.y + Math.sin(a) * R0 * 0.9, 0.5, 0.5, 0, sRune(i * 2 + Math.floor(G.time * 4)), lit ? col : [0.3, 0.3, 0.35], lit ? 0.95 : 0.4, dk, 0.6, lit ? 1.2 : 0); }
     spellPreview(); chargeDraw();
   }

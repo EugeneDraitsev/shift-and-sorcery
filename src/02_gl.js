@@ -218,7 +218,7 @@ void main(){
   bg=uPaper+fa*lt*0.08;gc=fa*(0.16+lt*1.55);ga=clamp(0.4+lum*1.5,0.0,1.0);
   code=floorGlyph(w,ci,ti,sb,h,h2);
   if(t==4&&h2<0.24){code=h3<0.5?47:42;gc=mix(uAcc,vec3(1.0),0.4)*(0.4+lum);}
-  if(t==10){float thr=0.34+st*0.6;if(h2<thr){int cs[5]=int[5](47,92,95,96,118);code=cs[int(h3*4.99)];gc=vec3(0.95,0.72,0.45)*(0.5+1.2*lum);ga=1.0;ns=true;}
+  if(t==10){float thr=0.34+st*0.6;if(h2<thr){int cs[5]=int[5](47,92,95,96,118);code=cs[int(h3*4.99)];gc=mix(vec3(0.95,0.72,0.45),vec3(1.0,0.22,0.12),clamp(st*1.4,0.0,1.0))*(0.5+1.2*lum+st*0.8);ga=1.0;ns=true;}
    bg*=0.7;if(st>0.02)lc+=vec2(sin(uTime*70.0+h*20.0),cos(uTime*63.0+h2*20.0))*0.08*st;}
   if(t==12&&uExit>0.5){float pu=0.5+0.5*sin(uTime*6.0-float(ci.x+ci.y)*0.6);bg=uAcc*0.25*pu;code=((ci.x+ci.y)&1)==0?62:46;gc=mix(uAcc,vec3(1.0),0.5*pu)*1.6;ns=true;ga=1.0;}
  }

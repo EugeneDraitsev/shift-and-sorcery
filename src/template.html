@@ -201,6 +201,11 @@ body.touch #hBoss::before{display:none}
 body.paused #hMsg,body.paused #hHint,body.paused #hTitle{visibility:hidden}
 @media (orientation:landscape) and (max-height:500px){#pause{padding-top:calc(56px + var(--sat))}}
 body.touch.shdrag #hSpell{opacity:.25}
+body.cardOn #hSpell{opacity:0!important}#hSpell{transition:opacity .3s}
+body.dead #hMeter,body.dead #hLeft{opacity:0}
+@media (orientation:landscape) and (max-height:500px){body.touch #hCaps{top:auto;bottom:calc(14px + var(--sab))}}
+@media (orientation:landscape) and (max-height:320px){#pause{padding-top:calc(46px + var(--sat))}.pp button{min-height:30px;padding:3px 4px}.pp .vols{margin-top:6px}}
+@media (max-height:600px){.ch{min-height:36px;padding:4px}}
 #hHint{background:rgba(6,5,9,.6);padding:2px 10px}
 body.touch #hSpell:not(.open){opacity:.45}body.touch #hSpell.far{opacity:0}
 body.touch #hSpell .sp em{font-size:11px}body.touch #hSpell .sp i{font-size:12px}
@@ -226,12 +231,12 @@ body.touch .kick,body.touch .vol,body.touch #rTitle{font-size:13px;letter-spacin
   <div id="select" class="screen">
     <div class="kick">choose your letter</div>
     <div class="chars">
-      <button class="char ca" data-c="a"><b class="L">a</b><span class="nm">assassin</span><span class="ds">dagger<br>⇧ time crawls<br><b>let go</b>: blink-strike</span><span class="k kb">1</span></button>
+      <button class="char ca" data-c="a"><b class="L">a</b><span class="nm">assassin</span><span class="ds">dagger<br>⇧ time crawls<br><b>let go</b>: blink</span><span class="k kb">1</span></button>
       <button class="char cb" data-c="b"><b class="L">b</b><span class="nm">barbarian</span><span class="ds">throws axes<br>⇧ berserk<br><b>let go</b>: quake</span><span class="k kb">2</span></button>
-      <button class="char cc" data-c="c"><b class="L">c</b><span class="nm">conjurer</span><span class="ds">moon-blade<br>⇧ the pen writes<br><b>let go</b>: cast</span><span class="k kb">3</span></button>
+      <button class="char cc" data-c="c"><b class="L">c</b><span class="nm">conjurer</span><span class="ds">moon-blade<br>⇧ pen writes<br><b>let go</b>: cast</span><span class="k kb">3</span></button>
     </div>
     <div class="foot kb"><span class="kc">WASD</span> move &nbsp; <span class="kc">mouse</span> aim &nbsp; <span class="kc">click</span> strike &nbsp; <span class="kc">space</span> roll &nbsp; hold <span class="kc">⇧</span> · let go</div>
-    <div class="foot tc">left: move · right: aim &amp; strike · <b>⇧</b> hold, drag, let go</div>
+    <div class="foot tc"><span class="nw">left: move · right: aim &amp; strike</span> · <span class="nw"><b>⇧</b> hold · drag · let go</span></div>
     <div class="corner tl"><button id="sBack" class="lnk">← back</button></div>
   </div>
 

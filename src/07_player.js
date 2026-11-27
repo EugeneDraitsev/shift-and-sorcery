@@ -86,7 +86,7 @@ function shiftPress() {
 }
 function shiftTry(pressed) {
   if (!P.alive || G.capsOn || G.state !== 'play') { IN.fresh = false; return; }
-  if (P.upCd > 0 && !P.upper) return;
+  if (P.upCd > 0 && (!P.upper || G.char === 'c')) return;
   IN.fresh = false;
   if (G.char === 'c') { if (!P.upper) goUpper(); incOpen(); }
   else if (!P.upper) { if (P.meter < upMin() && G.freeCaps <= 0) { if (pressed) noMana(); return; } goUpper(); }
@@ -174,7 +174,7 @@ function aSlash() {
   slashFx(P.x, P.y, a, R_, ch.col, P.swingDir); SFX.slash(); kickCam(a, 0.12); P.vx += Math.cos(a) * 2.5; P.vy += Math.sin(a) * 2.5;
   for (const e of G.enemies) {
     if (e.dead) continue; const dx = e.x - P.x, dy = e.y - P.y, d = Math.hypot(dx, dy);
-    if (e.kind === 'boss') { if (bossNear(e, P.x + Math.cos(a) * 1.1, P.y + Math.sin(a) * 1.1, 0.9)) hitEnemy(e, 1, 'slash', Math.cos(a), Math.sin(a)); continue; }
+    if (e.kind === 'boss') { if (bossNear(e, P.x + Math.cos(a) * 1.3, P.y + Math.sin(a) * 1.3, 1.1)) hitEnemy(e, 1, 'slash', Math.cos(a), Math.sin(a)); continue; }
     if (d - e.r > R_) continue;
     if (Math.abs(angN(Math.atan2(dy, dx) - a)) > 1.1 && d > 0.6) continue;
     hitEnemy(e, 1, 'slash', dx / (d || 1), dy / (d || 1), { power: 5 });
