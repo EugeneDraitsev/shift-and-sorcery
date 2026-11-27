@@ -296,9 +296,9 @@ function boomUpdate(dt) {
     if (e.dead) continue;
     const hitIt = e.kind === 'boss' ? bossNear(e, b.x, b.y, 0.4) : dist(b.x, b.y, e.x, e.y) < b.r + e.r;
     if (!hitIt) continue; const last = b.hit.get(e); if (last !== undefined && b.t - last < 0.3) continue;
-    b.hit.set(e, b.t); hitEnemy(e, e.kind === 'boss' ? 3 : 1, 'boom', b.vx / vl, b.vy / vl, { power: 7 });   // the moon-blade bites the CAPS LORD harder: her fight should not run twice as long
+    b.hit.set(e, b.t); hitEnemy(e, e.kind === 'boss' ? 1.8 : 1, 'boom', b.vx / vl, b.vy / vl, { power: 7 });   // the moon-blade bites the CAPS LORD a little harder (held click: ~8.6 s phase 1, between a and b); it cuts arrows, not his letters
   }
-  for (const bl of G.bullets) if (bl.own === 'e' && dist(bl.x, bl.y, b.x, b.y) < 0.45) { bl.dead = true; sparks(bl.x, bl.y, 3); SFX.ping(); }
+  for (const bl of G.bullets) if (bl.own === 'e' && bl.kind !== 'glyph' && dist(bl.x, bl.y, b.x, b.y) < 0.45) { bl.dead = true; sparks(bl.x, bl.y, 3); SFX.ping(); }
   for (const br of G.barrels) if (br.alive && dist(br.x, br.y, b.x, b.y) < 0.6) barrelBoom(br, 0.05);
 }
 function cInhale(dt) {
