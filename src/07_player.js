@@ -128,7 +128,7 @@ function shoveNova() {
   for (const b of G.bullets) if (b.own === 'e' && dist(P.x, P.y, b.x, b.y) < 3.2) { b.dead = true; sparks(b.x, b.y, 3); }
 }
 function goLower(out) {
-  P.upper = false; P.upCd = out ? 0.9 : 0.2; P.pop = 0.6; startWave(P.x, P.y, 0); SFX.shiftOff(); punch(0.04);
+  P.upper = false; P.upCd = out ? 0.9 : 0.2; P.pop = 0.6; startWave(P.x, P.y, 0); if (P.quiet) P.quiet = 0; else SFX.shiftOff(); punch(0.04);
   if (G.char === 'c' && P.mouth > 0) cSpit();   // the CAPS LORD's fight only: spit back what the maw swallowed
   if (P.dash) { const D = P.dash; P.dash = null; throughBoss(D.dx, D.dy); P.inv = Math.max(P.inv, 0.3); }
   if (out) burst(P.x, P.y - 1.1, 'OUT OF CAPS!', 0.55, WHT, WHT, { tc: [0.1, 0.1, 0.1] });
@@ -224,13 +224,13 @@ function dashUpdate(rdt) {
   G.stopHeld = null;
   const head = hit && hit.nx * D.dx + hit.ny * D.dy < -0.7;   // a wall it only grazes, it slides along
   if ((k >= 1 || head) && tt(P.x, P.y) === T.TABLE) { for (let i = 0; i < 12 && solid(P.x, P.y); i++) { P.x += D.dx * 0.25; P.y += D.dy * 0.25; } if (solid(P.x, P.y)) pushOut(P); }   // landed on a table: carry on to the floor beyond
-  if (k >= 1 || head) { P.dash = null; P.vx *= 0.25; P.vy *= 0.25; if (head) { sparks(P.x, P.y, 6); shake(0.1); if (D.done < 1.2 && !D.hit.size) { P.meter = Math.min(100, P.meter + 9); burst(P.x, P.y - 1, 'TINK', 0.5, WHT, WHT, { tc: [0.1, 0.1, 0.1] }); SFX.clang(); } } throughBoss(D.dx, D.dy); P.inv = Math.max(P.inv, 0.3); if (D.stops.n) hitstop(Math.min(0.18, 0.09 + 0.03 * (D.stops.n - 1))); }
+  if (k >= 1 || head) { P.dash = null; P.dashEnd = G.time; P.vx *= 0.25; P.vy *= 0.25; if (head) { sparks(P.x, P.y, 6); shake(0.1); if (D.done < 1.2 && !D.hit.size) { P.meter = Math.min(100, P.meter + 9); burst(P.x, P.y - 1, 'TINK', 0.5, WHT, WHT, { tc: [0.1, 0.1, 0.1] }); SFX.clang(); } } throughBoss(D.dx, D.dy); P.inv = Math.max(P.inv, 0.3); if (D.stops.n) hitstop(Math.min(0.18, 0.09 + 0.03 * (D.stops.n - 1))); }
 }
 // --- b
 function bShotgun() {
   if (P.cd > 0) return; P.cd = 0.55; const a = P.ang;
   const mx = P.x + Math.cos(a) * 0.9, my = P.y + Math.sin(a) * 0.9;
-  const vol = G.vol = (G.vol || 0) + 1; for (let i = 0; i < 5; i++) { const s = a + (i - 2) * 0.21 + rnd(-0.05, 0.05), v = rnd(17, 21); bullet({ x: mx, y: my, vx: Math.cos(s) * v, vy: Math.sin(s) * v, own: 'p', life: rnd(0.32, 0.38), r: 0.18, kind: 'pellet', dmg: 1, cause: 'shot', slot: sAct('¥'), vol }); }
+  const vol = G.vol = (G.vol || 0) + 1; for (let i = 0; i < 5; i++) { const s = a + (i - 2) * 0.26 + rnd(-0.04, 0.04), v = rnd(17, 21), off = (i - 2) * 0.15; bullet({ x: mx - Math.sin(a) * off, y: my + Math.cos(a) * off, vx: Math.cos(s) * v, vy: Math.sin(s) * v, own: 'p', life: rnd(0.28, 0.33), r: 0.18, kind: 'pellet', dmg: 1, cause: 'shot', slot: sAct('¥'), vol }); }
   P.vx -= Math.cos(a) * 3; P.vy -= Math.sin(a) * 3;
   SFX.hurl(); kickCam(a, 0.25); shake(0.15); noise(P.x, P.y, 8); slashFx(P.x, P.y, a, 1.3, CH.b.col, P.swingDir *= -1, 0.14);
 }
@@ -373,7 +373,7 @@ function playerDraw() {
     const sc = G.L.P.c.Sh, n = 8, R_ = 0.95 + P.up * 0.5;
     for (let i = 0; i < n; i++) { const an = G.time * 2.2 + i / n * TAU; spr(1, P.x + Math.cos(an) * R_, P.y + Math.sin(an) * R_ * 0.85, 0.55, 0.55, 0, sRune(i * 3 + Math.floor(G.time * 2)), mix3(sc, [1, 1, 1], 0.3), 0.85, dk, 0.6, 1.2); }
   }
-  gspr(P.dash ? 2 : 1, slot, P.x, P.y, size, rot, ch.col, blink, dk, blink, 0.65 + P.up * 0.6, P.flash, sx, sy);
+  gspr(P.dash || G.time - (P.dashEnd || -9) < 0.15 ? 2 : 1, slot, P.x, P.y, size, rot, ch.col, blink, dk, blink, 0.65 + P.up * 0.6, P.flash, sx, sy);
   if (!P.alive) return;
   const a = P.ang, wr = 0.62 + P.up * 0.45, wx = P.x + Math.cos(a) * wr, wy = P.y + Math.sin(a) * wr;
   if (G.char === 'a' && !P.upper) gspr(1, sAct('/'), wx, wy, 0.85, a + PI / 2 + P.swing * P.swingDir * 1.2, [0.85, 0.9, 1], 1, dk, 1, 0.5);

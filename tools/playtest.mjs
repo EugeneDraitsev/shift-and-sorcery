@@ -124,7 +124,7 @@ window.BOT = (() => {
     const tOn = tt(P.x, P.y); if (tOn === T.PLO && B.sh) needUp = true;
     const dT = tgt ? D(tgt, P) : 99, seeT = tgt ? (tgt === boss ? true : los(P.x, P.y, tgt.x, tgt.y)) : false;
     const near = r => foes.filter(e => visibleFoe(e) && D(e, P) < r && los(P.x, P.y, e.x, e.y)).length;
-    const keep = ch === 'a' ? 0.6 : ch === 'b' ? 3.6 : 4.4;
+    const keep = ch === 'a' ? 0.6 : ch === 'b' ? 3.6 : 3.0;
     // move
     const th = threat();
     if (th) {
@@ -179,8 +179,9 @@ window.BOT = (() => {
       const best = (w, c) => { const book = S.bookNow ? S.bookNow() : []; return book.some(s => s.w === w) && mana >= c; };
       let plan = null;
       if (near(5) >= 3 && best('FIRE', 25)) plan = 'FIRE';
+      else if (near(9) >= 3 && best('BOOM', 24) && mana >= 50) plan = 'BOOM';
       else if (near(9) >= 3 && best('ICE', 35)) plan = 'ICE';
-      else if ((tgt.kind === 'gunner' || tgt.kind === 'watch' || tgt.kind === 'ghost' || tgt.kind === 'shield' || tgt === boss || near(7) >= 2) && best('ZAP', 18)) plan = 'ZAP';
+      else if ((tgt.kind === 'gunner' || tgt.kind === 'watch' || tgt.kind === 'ghost' || tgt.kind === 'shield' || tgt === boss || near(7) >= 2 || (mana >= 45 && dT < 7.5)) && best('ZAP', 15)) plan = 'ZAP';
       if (plan && B.castCd <= 0) {
         B.castCd = 1.2;
         if (newApi()) { B.plan = plan; shift(true); }

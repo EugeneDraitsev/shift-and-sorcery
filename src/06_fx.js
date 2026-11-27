@@ -82,7 +82,7 @@ const WORDS = {
   fire: ['FWOOSH', 'SCORCH', 'BURN'], ice: ['KRSSH', 'FROZEN'], shatter: ['SHATTER', 'KRISH'], zap: ['KRZZT', 'ZZAP', 'BZZT'], arcane: ['WHOMP', 'FOOM', 'PWANG'], stone: ['KRUNCH', 'ENTOMBED']
 };
 const YEL = [1, 0.82, 0.3, 1], WHT = [1, 1, 1, 1], RED4 = [1, 0.25, 0.3, 1], CYN = [0.4, 0.9, 1, 1], MAG = [1, 0.35, 0.85, 1], GRN = [0.5, 1, 0.55, 1];
-function unstack(x, y) { for (let k = 0; k < 4; k++) { let hit = false; for (const f of G.fxs) if ((f.k === 'burst' || f.k === 'pop') && f.t < 0.5 && Math.abs(f.x - x) < 2.2 && Math.abs(f.y - y) < 0.7) { hit = true; break; } if (!hit) break; y -= 0.8; } if (IN.touch) { const tpp = (G.cam.zoom || 60) * innerHeight / Math.max(1, R.H), top = G.cam.y - R.H / 2 / (G.cam.zoom || 60) + (innerHeight > innerWidth ? 150 : 90) / tpp; if (y < top) { y = top; for (let k = 0; k < 5; k++) { let hit = false; for (const f of G.fxs) if ((f.k === 'burst' || f.k === 'pop') && f.t < 0.5 && Math.abs(f.x - x) < 2.2 && Math.abs(f.y - y) < 0.7) { hit = true; break; } if (!hit) break; y += 0.8; } } } return y; }   // pinned under the HUD strip, later ones stack downward
+function unstack(x, y) { for (let k = 0; k < 4; k++) { let hit = false; for (const f of G.fxs) if ((f.k === 'burst' || f.k === 'pop') && f.t < 0.5 && Math.abs(f.x - x) < 2.2 && Math.abs(f.y - y) < 0.7) { hit = true; break; } if (!hit) break; y -= 0.8; } if (IN.touch) { const tpp = (G.cam.zoom || 60) * innerHeight / Math.max(1, R.H), top = G.cam.y - R.H / 2 / (G.cam.zoom || 60) + (innerHeight > innerWidth ? 150 : 90) / tpp; if (y < top) { y = top; for (let k = 0; k < 5; k++) { let hit = false; for (const f of G.fxs) if ((f.k === 'burst' || f.k === 'pop') && f.t < 0.5 && Math.abs(f.x - x) < 2.2 && Math.abs(f.y - y) < 0.7) { hit = true; break; } if (!hit) break; y += 0.8; } } } else if (G.msgT > 0) { const tpp = (G.cam.zoom || 60) * innerHeight / Math.max(1, R.H), top = G.cam.y - R.H / 2 / (G.cam.zoom || 60) + 110 / tpp; if (y < top) y = top; } return y; }   // pinned under the HUD strip (or the banner), later ones stack downward
 function burst(x, y, txt, size = 1, c1 = YEL, c2 = WHT, o = {}) {
   if (P.alive) { const dx = x - P.x, dy = y - P.y, d = Math.hypot(dx, dy); if (d < 1.2) { const a = d > 0.05 ? Math.atan2(dy, dx) : -PI / 2; x = P.x + Math.cos(a) * 1.5; y = P.y + Math.sin(a) * 1.5 - 0.4; } }
   y = unstack(x, y); const tc = o.tc && lumOf(o.tc) > 0.3 ? o.tc : c1;
@@ -91,7 +91,7 @@ function burst(x, y, txt, size = 1, c1 = YEL, c2 = WHT, o = {}) {
 function figBurst(x, y, txt, cell = 0.26, cA = YEL, cB = RED4, life = 1.1, depth = 2) { G.fxs.push({ k: 'fig', x, y, txt, cell, cA, cB, t: 0, life, depth }); }
 function ring(x, y, r1, th, col, life = 0.4, o = {}) { G.fxs.push({ k: 'ring', x, y, t: 0, life, r1, th, col, chars: o.chars || ['o', '*', '·', '*'], low: o.low }); }
 // a let-go that does nothing says so, quietly
-function standDown() { ring(P.x, P.y, 1.2, 0.1, [0.6, 0.6, 0.7, 1], 0.25, { chars: ['·'] }); SFX.tick(); }
+function standDown() { ring(P.x, P.y, 1.2, 0.1, [0.6, 0.6, 0.7, 1], 0.25, { chars: ['·'] }); SFX.tick(); P.quiet = 1; }
 function popup(x, y, txt, col = [1, 0.85, 0.35]) { if (P.alive) { const dx = x - P.x, dy = y - P.y, d = Math.hypot(dx, dy); if (d < 1.2) { const a = d > 0.05 ? Math.atan2(dy, dx) : -PI / 2; x = P.x + Math.cos(a) * 1.4; y = P.y + Math.sin(a) * 1.4 - 0.4; } } y = unstack(x, y); G.fxs.push({ k: 'pop', x, y, t: 0, life: 0.9, txt, col }); }   // never on top of the hero
 function bubble(e, txt, col = WHT, life = 0.9) { G.fxs.push({ k: 'bub', e, x: e.x, y: e.y, t: 0, life, txt, col }); }
 function slashFx(x, y, ang, r, col, dir, life = 0.17) { G.fxs.push({ k: 'slash', x, y, ang, r, col, dir, t: 0, life }); }
@@ -99,7 +99,7 @@ function beam(x, y, x2, y2, w, c1, c2, life = 0.08, add = 1, style = 'line') { G
 function after(x, y, slot, size, rot, col, life = 0.25) { G.fxs.push({ k: 'aft', x, y, slot, size, rot, col, t: 0, life }); }
 function disc(x, y, r, c1, c2, life = 0.35) { G.fxs.push({ k: 'disc', x, y, r, c1, c2, t: 0, life, seed: Math.random() * 100 }); }
 function tele(x, y, r, life, col = RED4) { const f = { k: 'tele', x, y, r, t: 0, life, col }; G.fxs.push(f); return f; }
-function banner(txt, col = YEL, life = 1.6) { G.msg = txt; G.msgT = life; G.msgCol = col; }
+function banner(txt, col = YEL, life = 1.6) { G.msg = txt; G.msgT = life; G.msgCol = col; G.fxs = G.fxs.filter(f => f.k !== 'fig' || f.t > f.life * 0.6 || /CLEAR|DELETED|ALL CAPS|CAPS LORD/.test(f.txt)); }
 // a burst of streaks flying out of a point (anime impact lines); ang + spread narrow it to a cone
 function speedLines(x, y, n, col, len = 3, ang = null, spread = PI) { G.fxs.push({ k: 'lines', x, y, t: 0, life: 0.28, col, len, rays: Array.from({ length: n }, () => [ang === null ? rnd(0, TAU) : ang + rnd(-spread, spread), rnd(0.6, 1.2), rnd(0, 0.4)]) }); }
 // one frame of a foe or the hero blown up in white: the impact frame every kill gets

@@ -269,7 +269,7 @@ function addKill(e, cause) {
   const pts = Math.round((EDEF[e.kind].score + bonus) * (1 + (G.combo - 1) * 0.5));
   G.score += pts; popup(e.x, e.y - 0.7, '+' + pts);
   const spell = cause === 'fire' || cause === 'zap' || cause === 'arcane' || cause === 'stone' || cause === 'shatter' || cause === 'ice';
-  P.meter = Math.min(100, P.meter + (spell ? 10 + Math.min(8, G.combo * 2) : cause === 'crush' ? 6 : 12 + Math.min(10, G.combo * 2)));   // steel refills the mana best; trampling and words less
+  P.meter = Math.min(100, P.meter + (cause === 'zap' ? 6 + Math.min(4, G.combo) : spell ? 10 + Math.min(8, G.combo * 2) : cause === 'crush' ? 6 : 12 + Math.min(10, G.combo * 2)));   // steel refills the mana best; trampling and words less
   if (G.combo >= 2) SFX.combo(G.combo);
 }
 function killEnemy(e, cause, dx = 0, dy = 0, power = 6) {

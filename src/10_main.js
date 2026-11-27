@@ -160,9 +160,9 @@ function openExit() {
 function levelComplete() {
   G.state = 'results'; G.inc = null; G.resAt = G.time; padReset();
   // par: 10 s plus 2.4 s a foe; every second under par is worth 40, every second over costs 40. Combos are where the points are.
-  const par = (10 + G.total * 2.4) * ({ a: 1, b: 1.1, c: 1.35 }[G.char] || 1), tb = Math.round((par - G.lt) * 40), final = Math.max(0, G.score + tb);
+  const par = (10 + G.total * 2.4) * ({ a: 1, b: 1.1, c: 1 }[G.char] || 1), tb = Math.round((par - G.lt) * 40), final = Math.max(0, G.score + tb);
   const ratio = final / Math.max(1, G.total * 300);
-  const gk = (G.L.gk || 1) * ({ a: 1, b: 1, c: 0.75 }[G.char] || 1), grade = ratio >= 2.6 * gk ? 'S' : ratio >= 1.8 * gk ? 'A' : ratio >= 1.2 * gk ? 'B' : ratio >= 0.7 * gk ? 'C' : 'D';   // gk: how many combos a chapter allows
+  const gk = (G.L.gk || 1) * ({ a: 1, b: 1, c: 1 }[G.char] || 1), grade = ratio >= 2.6 * gk ? 'S' : ratio >= 1.8 * gk ? 'A' : ratio >= 1.2 * gk ? 'B' : ratio >= 0.7 * gk ? 'C' : 'D';   // gk: how many combos a chapter allows
   $('rTitle').textContent = G.L.num + ' · ' + G.L.name.toLowerCase();
   G.resCount = { to: final, t: 0, txt: ` pts  ·  ${G.lt.toFixed(1)} s  ·  ×${G.maxCombo} combo` }; $('rStats').textContent = '0' + G.resCount.txt;   // the score counts up under the grade
   $('rGrade').textContent = grade; $('rGrade').style.color = { S: '#ffcf5a', A: '#7fe07a', B: '#5fd7ff', C: '#c08cff', D: '#ff4a5a' }[grade];
@@ -210,7 +210,7 @@ function playerLit() {
 // --- update
 function gameUpdate(rdt) {
   if (G.hitstop > 0) { G.hitstop -= rdt; return; }
-  G.lt += G.inc && !G.inc.dry ? rdt * CHARGE_TS : rdt;   // the clock follows the world: the Conjurer's held pen barely counts
+  G.lt += G.inc && !G.inc.dry && !G.inc.idle ? rdt * 0.35 : rdt;   // the clock follows the world: the Conjurer's held pen barely counts
   let ts = 1, ps = 1;
   if (P.alive && P.upper && G.char === 'a' && !G.capsOn) { ts = 0.3; ps = 0.92; }   // CAPS LOCK's forced capitals get no slow-motion
   else if (P.alive && P.upper && G.char === 'c' && !G.capsOn && !(G.inc && G.inc.dry)) { ts = 0.6; ps = 0.92; }   // a dry pen gets no slow-motion

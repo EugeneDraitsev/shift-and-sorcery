@@ -16,7 +16,7 @@ const BOOK = [
   { w: 'BOOM', fx: 'meteor', el: 'fire', cost: 24, ch: 3, tag: 'a falling star at the aim' },
   { w: 'VOID', fx: 'vortex', el: 'arcane', cost: 34, ch: 7, tag: 'a black hole at the aim' }
 ];
-const LETTER_T = 0.07, WORD_GAP = 0.3, CHARGE_MAX = 4.5, CHARGE_TS = 0.12, CHARGE_PS = 0.55, CHARGE_DRAIN = 5, SPELL_N = 4, AFTERCAST = 0.4;
+const LETTER_T = 0.06, WORD_GAP = 0.2, CHARGE_MAX = 4.5, CHARGE_TS = 0.12, CHARGE_PS = 0.55, CHARGE_DRAIN = 5, SPELL_N = 4, AFTERCAST = 0.4;
 const bookNow = () => BOOK.filter(s => s.ch <= G.lvl);
 const bookNew = () => BOOK.filter(s => s.ch === G.lvl);
 const bookMin = () => Math.min(...bookNow().map(s => s.cost));
@@ -60,7 +60,7 @@ function incClose(cast) {
   G.inc = null;
   if (P.upper && !G.capsOn) G.linger = G.L.mech === 'WRAITHS' ? (cast ? 1.1 : 0.9) : cast ? AFTERCAST : 0;   // among wraiths she keeps her CAPITAL sight a moment, cast or not   // after a spell she stays CAPITAL for a moment while it lands (longer among wraiths, so she can see them)
 }
-function incCancel() { if (!G.inc) return; const paid = !!G.inc.done; incClose(false); SFX.fizzle(); if (paid) P.meter = Math.max(0, P.meter - 5); P.upCd = 0.6; }   // putting the pen down costs a little once a word is written
+function incCancel() { if (!G.inc) return; const paid = !!G.inc.done && G.inc.t > 0.25; incClose(false); SFX.fizzle(); if (paid) P.meter = Math.max(0, P.meter - 5); P.upCd = 0.6; }   // putting the pen down costs a little once a word is written
 function fizzle(txt) { burst(P.x, P.y - 1.8, txt, 0.55, [0.7, 0.7, 0.8, 1], WHT, { dy: 0.4 }); SFX.fizzle(); }
 function incCast() {
   const I = G.inc; if (!I) return false;
@@ -75,7 +75,7 @@ function incCast() {
   hitstop(0.06); shake(0.4); aberr(10); punch(0.08); kickCam(ang + PI, 0.3); flash(0.08, D.col2); ripple(['inferno', 'frost'].includes(S.fx) ? P.x : IN.wx, ['inferno', 'frost'].includes(S.fx) ? P.y : IN.wy, 0.035); shoveNova();
   ring(P.x, P.y, 2.8, 0.3, [...D.col, 1], 0.35, { chars: [word[0], '·', '*', '·'] });
   if (!['inferno', 'frost'].includes(S.fx)) beam(P.x, P.y, IN.wx, IN.wy, 0.5, [...D.col2, 1], [...D.col, 1], 0.25, 1, 'dot');
-  figBurst(P.x, P.y - 3.2, word, 0.32, [1, 1, 0.85], D.col, 1.2, 4);
+  figBurst(P.x, P.y - 3.2, word, 0.22 + 0.025 * S.cost / 5, [1, 1, 0.85], D.col, 1.2, 4);
   speedLines(P.x, P.y, 14, D.col2, 3.2);
   SFX.cast(word.length); SFX.power(1); noise(P.x, P.y, 9);
   if (!G.grim[word]) { G.grim[word] = 1; store.set('grim', G.grim); G.score += 500; popup(P.x, P.y + 1.8, 'NEW +500', [1, 0.9, 0.5]); }
@@ -105,7 +105,7 @@ function boltChain(x, y, hops) {
   const out = [], seen = new Set(); let sx = P.x, sy = P.y;
   for (let k = 0; k < hops; k++) {
     let best = null, bd = k === 0 ? 4.5 : 6; const ox = k === 0 ? x : sx, oy = k === 0 ? y : sy, aa = Math.atan2(y - P.y, x - P.x), far = dist(x, y, P.x, P.y) > 1.5;
-    for (const e of G.enemies) { if (e.dead || e.gone || seen.has(e) || (e.kind === 'ghost' && !e.vis)) continue; if (k === 0 && far && e.kind !== 'boss' && Math.abs(angN(Math.atan2(e.y - P.y, e.x - P.x) - aa)) > 1.05) continue; const d = dist(e.x, e.y, ox, oy); if (d < bd && (e.kind === 'boss' || los(sx, sy, e.x, e.y))) { bd = d; best = e; } }
+    for (const e of G.enemies) { if (e.dead || e.gone || seen.has(e) || (e.kind === 'ghost' && !e.vis)) continue; if (k === 0 && ((far && e.kind !== 'boss' && Math.abs(angN(Math.atan2(e.y - P.y, e.x - P.x) - aa)) > 1.05) || (e.kind !== 'boss' && dist(e.x, e.y, P.x, P.y) > 7.5))) continue; const d = dist(e.x, e.y, ox, oy); if (d < bd && (e.kind === 'boss' || los(sx, sy, e.x, e.y))) { bd = d; best = e; } }
     if (!best) break; seen.add(best); out.push(best); sx = best.x; sy = best.y;
   }
   return out;
