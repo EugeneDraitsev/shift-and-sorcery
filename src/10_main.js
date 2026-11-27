@@ -168,7 +168,7 @@ function levelComplete() {
   // par: 10 s plus 2.4 s a foe; every second under par is worth 40, every second over costs 40. Combos are where the points are.
   const par = (10 + G.total * 2.4) * ({ a: 1, b: 1.35, c: 1.05 }[G.char] || 1) * ((G.L.parK || {})[G.char] || 1), tb = Math.round((par - G.lt) * 40), final = Math.max(0, G.score + tb);
   const ratio = final / Math.max(1, G.total * 300);
-  const gk = (G.L.gk || 1) * ((G.L.gkK || {})[G.char] || 1) * ({ a: 1.03, b: 0.84, c: 1.35 }[G.char] || 1), grade = ratio >= 2.6 * gk ? 'S' : ratio >= 1.8 * gk ? 'A' : ratio >= 1.2 * gk ? 'B' : ratio >= 0.7 * gk ? 'C' : 'D';   // gk: how many combos a chapter allows
+  const gk = (G.L.gk || 1) * ((G.L.gkK || {})[G.char] || 1) * ({ a: 1.03, b: 0.84, c: 1.35 }[G.char] || 1), grade = ratio >= 2.6 * gk ? 'S' : ratio >= 2.0 * gk ? 'A' : ratio >= 1.2 * gk ? 'B' : ratio >= 0.7 * gk ? 'C' : 'D';   // gk: how many combos a chapter allows
   $('rTitle').textContent = G.L.num + ' · ' + G.L.name.toLowerCase();
   G.resCount = { to: final, t: 0, txt: ` pts  ·  ${G.lt.toFixed(1)} s  ·  ×${G.maxCombo} combo` }; $('rStats').textContent = '0' + G.resCount.txt;   // the score counts up under the grade
   $('rGrade').textContent = grade; $('rGrade').style.color = { S: '#ffcf5a', A: '#7fe07a', B: '#5fd7ff', C: '#c08cff', D: '#ff4a5a' }[grade];
@@ -239,7 +239,7 @@ function gameUpdate(rdt) {
   G.flowT -= rdt; const ftx = Math.floor(P.x), fty = Math.floor(P.y);
   if (G.flowDirty || G.flowT <= 0 || ftx !== G.ftx || fty !== G.fty) { flowBuild(P.x, P.y); G.flowDirty = false; G.flowT = 0.5; G.ftx = ftx; G.fty = fty; }
   enemiesUpdate(wdt); bulletsUpdate(wdt); doorsUpdate(wdt); barrelsUpdate(wdt); shocksUpdate(wdt); delayedUpdate(wdt); partsUpdate(wdt); runesUpdate(rdt); worldTimers(wdt);
-  G.comboT -= rdt; if (G.comboT <= 0 && G.combo > 0) { G.comboFloor = G.comboSaved || G.combo < 4 ? 0 : Math.floor(G.combo / 2); G.comboSaved = G.comboSaved || G.comboFloor > 0; G.combo = 0; }   // the first broken chain of 4+ in a chapter keeps half its count for the next one
+  G.comboT -= rdt; if (G.comboT <= 0 && G.combo > 0) { G.comboFloor = G.comboSaved || G.combo < 4 ? 0 : Math.floor(G.combo / 2); G.comboSaved = G.comboSaved || G.comboFloor > 0; if (G.comboFloor > 0 && P.alive) { popup(P.x, P.y - 2.2, 'CHAIN KEPT ×' + G.comboFloor, [1, 0.85, 0.35]); SFX.combo(G.comboFloor); } G.combo = 0; }   // the first broken chain of 4+ in a chapter keeps half its count for the next one
   if (!G.cleared && !G.L.boss && !G.enemies.some(e => !e.dead && e.kind !== 'boss')) { G.cleared = true; openExit(); }
   if (!P.alive) { G.deadT += rdt; if (G.deadT > 0.9 && G.state === 'play') toDead(); }
   if (G.endT > 0) { G.endT += rdt; if (G.endT > 2.4 && G.state === 'play') toEnding(); }

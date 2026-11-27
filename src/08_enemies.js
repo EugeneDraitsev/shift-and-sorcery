@@ -336,7 +336,7 @@ function bulletsUpdate(dt) {
     const sp = Math.hypot(b.vx, b.vy) || 1, n = Math.max(1, Math.ceil(sp * dt / 0.2));
     for (let s = 0; s < n && !b.dead; s++) {
       b.x += b.vx * dt / n; b.y += b.vy * dt / n;
-      if (b.own === 'p' && b.vol) for (const o of G.bullets) if (o.own === 'e' && !o.dead && Math.abs(o.x - b.x) < 0.55 && Math.abs(o.y - b.y) < 0.55) { o.dead = true; sparks(o.x, o.y, 5); if (lim('axeCut', 120)) SFX.ping(); }   // an axe cuts an arrow out of the air
+      if (b.own === 'p' && b.vol) for (const o of G.bullets) if (o.own === 'e' && !o.dead && Math.abs(o.x - b.x) < 0.55 && Math.abs(o.y - b.y) < 0.55) { o.dead = true; sparks(o.x, o.y, 8); const ux = o.vx / (Math.hypot(o.vx, o.vy) || 1), uy = o.vy / (Math.hypot(o.vx, o.vy) || 1); for (const [g, s] of [['-', 1], ['<', -1]]) part({ x: o.x, y: o.y, vx: -uy * s * 5 + ux * 2, vy: ux * s * 5 + uy * 2, sz: 0.5, slot: sMono(g), c: [0.95, 0.9, 0.78], life: 0.35, k: 'ink', drag: 3, vr: s * 14 }); if (lim('axeCut', 120)) { SFX.ping(); hitstop(0.02); } if (lim('axeCutW', 250)) burst(o.x, o.y, 'TNK!', 0.45, WHT, WHT, { tc: [0.15, 0.15, 0.15] }); }   // an axe cuts an arrow out of the air: you see it, hear it, feel it
       const t = tt(b.x, b.y);
       if (t === T.GLASS) { breakGlass(b.x, b.y); if (b.kind === 'pellet') { b.vx *= 0.8; b.vy *= 0.8; } }
       else if (t === T.WALL || t === T.VOID || t === T.STONE || ((t === T.PLO || t === T.PUP) && solid(b.x, b.y))) { sparks(b.x - b.vx / sp * 0.15, b.y - b.vy / sp * 0.15, 3); b.dead = true; if (b.kind === 'pellet' && chance(0.3)) stamp(b.x - b.vx / sp * 0.2, b.y - b.vy / sp * 0.2, 0.2, [0.1, 0.1, 0.1], 0.5); break; }
@@ -495,10 +495,10 @@ function bossUpdate(b, dt) {
     b.z = Math.max(0, 9 - b.t * 9);
     if (b.z <= 0 && !b.landed) { b.landed = true; shake(0.85); SFX.pound(); ring(b.x, b.y, 6, 0.5, RED4, 0.6); figBurst(b.x, IN.touch ? b.y + 3.4 : bossWordY(b, b.y - 3.6), 'CAPS LORD', IN.touch && innerHeight > innerWidth ? 0.16 : 0.22, [1, 0.9, 0.5], [1, 0.2, 0.2], 1.6); hitstop(0.08); debris(b.x, b.y, ['A', 'B', 'C', 'Q', 'W', 'E'], 10, G.L.P.c.Ink, 8); }
     if (b.landed && P.alive && bossBody(b, P.x, P.y, P.r + 0.1)) {   // landed, he is solid: you are shoved out, never killed by walking into him before the fight
-      const ax = P.x - b.x, ay = (P.y - b.y) || 0.01, l = Math.hypot(ax / (b.w / 2 + P.r + 0.4), ay / Math.max(b.h / 2 + P.r + 0.4, 3.6)) || 1, nx = b.x + ax / l, ny = b.y + ay / l;
+      const ax = P.x - b.x, ay = (P.y - b.y) || 0.01, l = Math.max(Math.abs(ax) / (b.w / 2 + P.r + 0.4), Math.abs(ay) / Math.max(b.h / 2 + P.r + 0.4, 3.6)) || 1, nx = b.x + ax / l, ny = b.y + ay / l;
       if (!solid(nx, ny)) { P.x = nx; P.y = ny; } P.vx = P.vy = 0; P.inv = Math.max(P.inv, 0.5); b.shoveT = G.time;
     }
-    if (b.t > 2.4) { b.state = 'fight'; b.t = 0; if (bossBody(b, P.x, P.y, P.r + 0.5) || G.time - (b.shoveT || -9) < 0.25) { const ax = P.x - b.x, ay = (P.y - b.y) || 0.01, l = Math.hypot(ax / (b.w / 2 + P.r + 0.6), ay / Math.max(b.h / 2 + P.r + 0.6, 3.7)) || 1, nx = b.x + ax / l, ny = b.y + ay / l; if (!solid(nx, ny)) { P.x = nx; P.y = ny; } P.vx = P.vy = 0; P.inv = Math.max(P.inv, 0.9); b.flash = 0.3; { const dx = P.x - b.x, dy = P.y - b.y, dl = Math.hypot(dx, dy) || 1; burst(P.x + dx / dl * 1.7, P.y + dy / dl * 1.7, 'MOVE!', 1.3, WHT, RED4, { tc: WHT, now: true }); } } }   // from now on his touch kills: say so
+    if (b.t > 2.4) { b.state = 'fight'; b.t = 0; if (bossBody(b, P.x, P.y, P.r + 0.5) || G.time - (b.shoveT || -9) < 0.25) { const ax = P.x - b.x, ay = (P.y - b.y) || 0.01, l = Math.max(Math.abs(ax) / (b.w / 2 + P.r + 0.6), Math.abs(ay) / Math.max(b.h / 2 + P.r + 0.6, 3.7)) || 1, nx = b.x + ax / l, ny = b.y + ay / l; if (!solid(nx, ny)) { P.x = nx; P.y = ny; } P.vx = P.vy = 0; P.inv = Math.max(P.inv, 0.9); b.flash = 0.3; { const dx = P.x - b.x, dy = P.y - b.y, dl = Math.hypot(dx, dy) || 1; burst(P.x + dx / dl * 1.7, P.y + dy / dl * 1.7, 'MOVE!', 1.3, WHT, RED4, { tc: WHT, now: true }); } } }   // from now on his touch kills: say so
     return;
   }
   if (b.state === 'dying') {
