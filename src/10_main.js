@@ -131,7 +131,7 @@ function toTitle() {   // the main menu, over a drifting view of chapter I
   show('title'); volSync(); if (AU.on && (!MUS.on || MUS.cfg !== MENU_MUSIC)) musPlay(MENU_MUSIC);
 }
 function goFull() { if (!IN.touch || document.fullscreenElement) return; try { const p = document.documentElement.requestFullscreen({ navigationUI: 'hide' }); if (p && p.then) p.then(() => { try { screen.orientation.lock('landscape').catch(() => { }); } catch (e) { } }).catch(() => { }); } catch (e) { } }
-function startGame() { if (G.state !== 'title') return; goFull(); auInit(); musPlay(MENU_MUSIC); SFX.shiftOn(); flash(0.25, [1, 0.85, 0.5]); toSelect(); }
+function startGame() { if (G.state !== 'title') return; goFull(); auInit(); if (!MUS.on || MUS.cfg !== MENU_MUSIC) musPlay(MENU_MUSIC); SFX.shiftOn(); flash(0.25, [1, 0.85, 0.5]); toSelect(); }   // the tune is usually playing already (the first click anywhere wakes it): do not start it over
 function toSelect() { G.state = 'select'; musPreload(LEVELS[Math.max(0, LEVELS.findIndex((_, k) => !G.done[k]))].music); show('select'); document.querySelectorAll('.char').forEach(el => el.classList.toggle('sel', el.dataset.c === G.char)); }
 function choose(c) { G.char = c; store.set('char', c); auInit(); SFX.shiftOn(); playNext(); }
 function toIssues() {

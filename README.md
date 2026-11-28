@@ -82,14 +82,15 @@ Eleven chiptune tracks, the main menu and one per chapter, all built around the 
 and synthesized entirely from code with no samples. See [music/README.md](music/README.md) for the full track list, or
 open `/music/` on any served build (`music/index.html`) to listen to every track side-by-side.
 
-- `music/chip/` holds the scores of chapters V and X and the zero-dependency synth that plays them (`engine.mjs`): notes typed
-  into a grid of sixteenths, chip voices (pulse, triangle, saw, two-operator FM, a noise kit with key clicks), an echo, a hall and a
-  limiter, every layer balanced to its role by measurement. `node music/chip/render.mjs` (needs only Node + `ffmpeg`) renders
+- `music/chip/` holds the scores of chapters V, IX and X and the zero-dependency synth that plays them (`engine.mjs`): notes typed
+  into a grid of sixteenths, chip voices (pulse, triangle, saw, two-operator FM, bells, a breathy sine, noise kits with key clicks
+  or quill scratches), an echo, a hall and a limiter, every layer balanced to its role by measurement. `node music/chip/render.mjs` (needs only Node + `ffmpeg`) renders
   `music/chip/NN-*.mjs` to `music/audio/NN-*.ogg`; `node music/chip/lint.mjs <track> --chords` proof-reads a score.
 - `music/strudel/` holds the [Strudel](https://strudel.cc) sketches for the remaining tracks; `music/tools/mix.mjs` balances
   and renders them via strudel.cc in headless Chrome (needs `@strudel/transpiler`, `playwright-core`, Chrome, and `ffmpeg`).
 - The game loops the `.ogg` of the current chapter through the same filter, drive and volume as before: the music still
-  muffles on pause and on death, opens up when you go CAPITAL, and slows down like a tape whenever time does. The old
+  muffles on pause and on death, opens up when you go CAPITAL, and goes dull, at full tempo, whenever time slows (only
+  death winds it down like a tape). The old
   step sequencer and its patterns (`src/01_audio.js`, `M_(...)` in `src/04_levels.js`) stay as the fallback for when a
   file cannot be loaded.
 

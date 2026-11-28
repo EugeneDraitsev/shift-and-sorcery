@@ -13,8 +13,8 @@ const HERE = dirname(fileURLToPath(import.meta.url)), args = process.argv.slice(
 if (!stem) { console.log('usage: node music/chip/lint.mjs <track file name without .mjs> [--chords]'); process.exit(1); }
 const track = (await import(pathToFileURL(join(HERE, stem.replace(/\.mjs$/, '') + '.mjs')).href)).default;
 const NAMES = ['C', 'Db', 'D', 'Eb', 'E', 'F', 'Gb', 'G', 'Ab', 'A', 'Bb', 'B'], name = m => NAMES[m % 12] + (Math.floor(m / 12) - 1);
-const GRID = 48;   // positions per bar, fine enough for sixteenths, triplets and split steps
-const at = (bar, pos) => `${bar + 1}:${(pos / GRID * 4 + 1).toFixed(2)}`;
+const GRID = 48, BEATS = track.beatsPerBar ?? 4;   // positions per bar, fine enough for sixteenths, triplets and split steps
+const at = (bar, pos) => `${bar + 1}:${(pos / GRID * BEATS + 1).toFixed(2)}`;
 
 const layers = track.channels.map(ch => {
   const spb = ch.stepsPerBar ?? track.stepsPerBar ?? 16, k = GRID / spb;
@@ -46,8 +46,8 @@ if (args.includes('--chords')) {
   const bass = layers.find(l => l.id === 'bass');
   for (let bar = 0; bar < track.bars; bar++) {
     const cells = [];
-    for (let beat = 0; beat < 4; beat++) {
-      const a = bar * GRID + beat * GRID / 4, b = a + GRID / 4, weight = new Map();
+    for (let beat = 0; beat < BEATS; beat++) {
+      const a = bar * GRID + beat * GRID / BEATS, b = a + GRID / BEATS, weight = new Map();
       for (const l of layers) for (const n of l.notes) { const o = Math.min(n.b, b) - Math.max(n.a, a); if (o > 0) weight.set(n.m % 12, (weight.get(n.m % 12) ?? 0) + o); }
       const low = bass ? bass.notes.filter(n => n.a < b && n.b > a).sort((x, y) => (Math.min(y.b, b) - Math.max(y.a, a)) - (Math.min(x.b, b) - Math.max(x.a, a)))[0] : null;
       const pcs = [...weight.entries()].filter(([, w]) => w >= GRID / 16).sort((x, y) => y[1] - x[1]).map(([pc]) => NAMES[pc]);

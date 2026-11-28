@@ -500,10 +500,10 @@ function channelFx(ch, L, R, ctx) {
 
 // ---------- the kit ----------
 
-const DRUM_GROUP = { K: 'kick', H: 'kick', S: 'snare', g: 'snare', M: 'snare', m: 'snare', G: 'snare', h: 'hat', o: 'hat', s: 'hat', d: 'ride', C: 'crash',
+const DRUM_GROUP = { K: 'kick', H: 'kick', b: 'kick', q: 'quill', p: 'air', S: 'snare', g: 'snare', M: 'snare', m: 'snare', G: 'snare', h: 'hat', o: 'hat', s: 'hat', d: 'ride', C: 'crash',
   t1: 'toms', t2: 'toms', t3: 'toms', t4: 'toms', B: 'big', X: 'big', r: 'perc', w: 'perc', k: 'keys', D: 'ding', R: 'fx' };
 // how much of each group goes to the hall
-const DRUM_SEND = { kick: 0, snare: 0.13, hat: 0.03, ride: 0.2, crash: 0.3, toms: 0.16, big: 0.45, perc: 0.2, keys: 0.12, ding: 0.5, fx: 0.4 };
+const DRUM_SEND = { kick: 0, snare: 0.13, hat: 0.03, ride: 0.2, crash: 0.3, toms: 0.16, big: 0.45, perc: 0.2, keys: 0.12, ding: 0.5, quill: 0.22, air: 0.35, fx: 0.4 };
 
 function renderDrumGroup(group, hits, ctx, opts) {
   const { sr, n } = ctx, L = new Float32Array(n), R = new Float32Array(n), kickHz = opts.kickHz ?? 55;
@@ -541,6 +541,31 @@ function renderDrumGroup(group, hits, ctx, opts) {
         const hitS = Math.tanh((Math.sin(TAU * p) * Math.exp(-age / 0.045) * 0.45 + lp.lp(hp.hp(nz())) * Math.exp(-age / 0.07)) * 1.3) * 0.85 * vel;
         const gate = age < 0.2 ? 1 : Math.max(0, 1 - (age - 0.2) / 0.02), room = Math.min(1, age / 0.012) * Math.exp(-age / 0.5) * 0.5 * vel * gate;
         L[i] += hitS + rl.bp(nz()) * room * 2; R[i] += hitS + rr2.bp(rr() * 2 - 1) * room * 2;
+      });
+    } else if (code === 'b') {   // a heartbeat: a round thump with no click in it
+      let p = 0;
+      loop(0.26, (i, age) => {
+        p += (44 + 62 * Math.exp(-age / 0.028)) / sr; if (p >= 1) p -= 1;
+        const s = Math.tanh(Math.sin(TAU * p) * Math.exp(-age / 0.075) * Math.min(1, age / 0.002) * 1.6) * 0.9 * vel;
+        L[i] += s; R[i] += s;
+      });
+    } else if (code === 'q') {   // a quill on parchment: a stroke of scratchy noise, the nib chattering, never the same length or direction twice
+      const bp = new SVF(), dur = 0.045 + rnd() * 0.07, up = rnd() < 0.5, f0 = 2300 + rnd() * 1200, chatter = 60 + rnd() * 50, [gL, gR] = panGains((rnd() * 2 - 1) * 0.6);
+      let c = 0;
+      loop(dur + 0.02, (i, age) => {
+        const u = Math.min(1, age / dur);
+        if ((c++ & 15) === 0) bp.set(f0 * (up ? 1 + 1.2 * u : 2.2 - 1.2 * u), 2.2, sr);
+        const env = Math.min(1, age / 0.004) * (age < dur ? 1 : Math.exp(-(age - dur) / 0.006)) * (0.55 + 0.45 * Math.sin(TAU * chatter * age));
+        const s = bp.bp(nz()) * env * 1.4 * vel;
+        L[i] += s * gL * 0.707; R[i] += s * gR * 0.707;
+      });
+    } else if (code === 'p') {   // a whisper: breath above almost everything else in the mix, so it comes forward when the game opens its filter
+      const hl = new SVF(), hr = new SVF(), pl = new SVF(), pr = new SVF(), rr = mulberry(ctx.seed('drum:p2', hit.idx)), hold = Math.max(0.05, hit.dur - 0.05), f = 9000 + rnd() * 2500;
+      hl.set(7600, 0.8, sr); hr.set(7900, 0.8, sr); pl.set(f, 1.4, sr); pr.set(f * 1.08, 1.4, sr);
+      loop(hold + 0.25, (i, age) => {
+        const env = Math.min(1, age / 0.035) * (age < hold ? 1 : Math.exp(-(age - hold) / 0.07)) * 0.5 * vel;
+        const a = hl.hp(nz()), b = hr.hp(rr() * 2 - 1);
+        L[i] += (a + pl.bp(a) * 1.5) * env; R[i] += (b + pr.bp(b) * 1.5) * env;
       });
     } else if (code === 'k') {   // a key of a mechanical keyboard going down: a click and the thock of the case, never quite the same twice
       const hp = new SVF(), body = 150 + rnd() * 90, tone = 2300 + rnd() * 1500, [gL, gR] = panGains((rnd() * 2 - 1) * 0.5);
@@ -716,7 +741,7 @@ function limit(L, R, sr, ceiling = 0.891) {
 // role -> [what to measure over the layer's loudest four bars, target in dBFS]: peak for hits, rms for what sustains.
 // The chip roles are the ones music/tools/mix.mjs balances the Strudel sketches to.
 export const ROLE = {
-  kick: ['peak', -6], snare: ['peak', -7.5], hat: ['peak', -15], ride: ['peak', -17], toms: ['peak', -8], crash: ['peak', -13], big: ['peak', -5], perc: ['peak', -14], keys: ['peak', -13], ding: ['peak', -14], fx: ['peak', -15],
+  kick: ['peak', -6], snare: ['peak', -7.5], hat: ['peak', -15], ride: ['peak', -17], toms: ['peak', -8], crash: ['peak', -13], big: ['peak', -5], perc: ['peak', -14], keys: ['peak', -13], ding: ['peak', -14], quill: ['peak', -14], air: ['peak', -21], fx: ['peak', -15],
   bass: ['rms', -18.5], lead: ['rms', -19.5], second: ['rms', -23], arp: ['rms', -27], stabs: ['rms', -24.5], hook: ['rms', -22],
   pad: ['rms', -25.5], choir: ['rms', -26], brass: ['rms', -21], ostinato: ['rms', -24], continuo: ['rms', -25.5], harp: ['rms', -25],
   bell: ['peak', -13], toll: ['peak', -9], timp: ['peak', -8], solo: ['rms', -21],

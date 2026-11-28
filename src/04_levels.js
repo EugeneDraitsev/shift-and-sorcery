@@ -56,10 +56,8 @@ const MENU_MUSIC = M_(92, 50, 'dor', [0, 5, 3, 4], 'x.......x.......', '........
 // the rendered soundtrack: music/strudel/NN-name.js or music/chip/NN-name.mjs -> music/audio/NN-name.ogg -> dist/music/. fbpm is the track's tempo (it pulses
 // the picture); the patterns in M_(...) above are only the fallback for when a file cannot be loaded
 const TRACKS = [['01-hamlet', 120], ['02-crystal-spire', 132], ['03-night-watch', 104], ['04-forge', 124], ['05-arcane-wards', 136],
-  ['06-alchemist', 144], ['07-temple-of-hours', 108], ['08-mines', 116], ['09-scriptorium', 104], ['10-caps-lord', 152]];
-// another take on a chapter's track, to compare in the game itself: ?ost=b plays music/NN-name.b.ogg where there is one
-const TAKES = { b: { '05-arcane-wards': 124, '10-caps-lord': 140 } }, TAKE = (/[?&]ost=(\w+)/.exec(location.search) || [])[1];
-LEVELS.forEach((L, i) => { const [name, bpm] = TRACKS[i], alt = TAKES[TAKE] && TAKES[TAKE][name]; L.music.file = 'music/' + name + (alt ? '.' + TAKE : '') + '.ogg'; L.music.fbpm = alt || bpm; });
+  ['06-alchemist', 144], ['07-temple-of-hours', 108], ['08-mines', 116], ['09-scriptorium', 52], ['10-caps-lord', 152]];   // IX is a waltz, 156 to the beat: the picture pulses once a bar
+LEVELS.forEach((L, i) => { L.music.file = 'music/' + TRACKS[i][0] + '.ogg'; L.music.fbpm = TRACKS[i][1]; });
 MENU_MUSIC.file = 'music/00-menu.ogg'; MENU_MUSIC.fbpm = 96;
 const ENEMY_BY_DIGIT = { 1: 'thug', 2: 'gunner', 3: 'watch', 4: 'split', 5: 'shield', 6: 'bomber', 7: 'dasher', 8: 'heavy', 9: 'ghost' };
 for (const L of LEVELS) {

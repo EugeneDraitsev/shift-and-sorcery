@@ -2,7 +2,7 @@
 // Renders the tracks written in music/chip/NN-*.mjs to music/audio/NN-*.ogg. Needs only Node and ffmpeg.
 //
 //   node music/chip/render.mjs                  every track in music/chip/
-//   node music/chip/render.mjs --only 05,10     the ones whose file name starts with 05 or 10 (their alternative takes too)
+//   node music/chip/render.mjs --only 05,10     the ones whose file name starts with 05 or 10
 //   node music/chip/render.mjs --levels         also print what every layer was balanced to
 //   node music/chip/render.mjs --wav <folder>   also keep the uncompressed renders there
 //   node music/chip/render.mjs --solo lead,bass / --mute drums    render only / without these layers (to a .wav only, with --wav)

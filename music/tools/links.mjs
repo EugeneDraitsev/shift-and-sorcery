@@ -41,7 +41,6 @@ if (existsSync(CHIP)) {
     byStem.set(stem, {
       stem,
       source: 'chip',
-      take: /\.\w+$/.test(stem),   // NN-name.b.mjs is another take on NN-name.mjs
       f,
       path: `chip/${f}`,
       title: t.title,
@@ -53,7 +52,7 @@ if (existsSync(CHIP)) {
   }
 }
 
-const all = [...byStem.values()].sort((a, b) => a.stem.localeCompare(b.stem)), rows = all.filter(r => !r.take), takes = all.filter(r => r.take);
+const rows = [...byStem.values()].sort((a, b) => a.stem.localeCompare(b.stem));
 const strudelCount = rows.filter(r => r.source === 'strudel').length;
 const chipCount = rows.filter(r => r.source === 'chip').length;
 const row = (r, n) => `| ${n} | ${r.title} | ${r.info} | ${r.len} s | ${r.url ? `[Strudel](${r.url})` : 'chip engine'} | [${r.f}](${r.path}) | ${r.kb ? `[${r.kb} KB](audio/${r.stem}.ogg)` : 'not yet'} |`;
@@ -64,8 +63,9 @@ Eleven tracks, the main menu and one per chapter. They share one step, d up to a
 every chapter picks up in its own key. All of them can be played side by side at \`/music/\` (\`music/index.html\`,
 copied into \`dist/music/\` on build), through the game's own filters.
 
-**Chiptune** (all of them): pulse waves, triangles, noise, and in chapters V and X the two-operator FM of an AdLib
-card and a keyboard for percussion: the game is drawn in text, so the music sounds like the machines text ran on.
+**Chiptune** (all of them): pulse waves, triangles, noise, and in the chapters written for the chip engine the
+two-operator FM of an AdLib card, bells, and percussion made of the chapter's own world (a keyboard in V, quills and
+whispers in IX): the game is drawn in text, so the music sounds like the machines text ran on.
 Nothing is sampled: every sound is synthesized from code.
 
 - **Strudel sketches** (${strudelCount} tracks in \`strudel/\`): open a link below, press **ctrl+enter** to play, edit, press it again; **ctrl+.** stops.
@@ -74,13 +74,7 @@ Nothing is sampled: every sound is synthesized from code.
 | # | track | what it is | length | play / engine | source | rendered |
 |---|---|---|---|---|---|---|
 ${rows.map((r, i) => row(r, i)).join('\n')}
-${takes.length ? `
-Other takes on the same chapters, to compare (\`/music/\` lists them; in the game, add \`?ost=b\` to the address to hear the B takes):
 
-| | track | what it is | length | engine | source | rendered |
-|---|---|---|---|---|---|---|
-${takes.map(r => row(r, r.stem.split('.').pop().toUpperCase())).join('\n')}
-` : ''}
 ## From code to the game
 
 \`\`\`
@@ -114,4 +108,4 @@ not bundled into the game (it is AGPL-3.0): only the rendered audio is.
 `;
 
 writeFileSync(join(DIR, 'README.md'), md);
-console.log(all.map(r => `${r.stem} [${r.source}] ${r.len}s ${r.kb}KB`).join('\n'));
+console.log(rows.map(r => `${r.stem} [${r.source}] ${r.len}s ${r.kb}KB`).join('\n'));
