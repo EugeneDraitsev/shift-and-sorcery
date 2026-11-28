@@ -41,55 +41,68 @@ if (existsSync(CHIP)) {
     byStem.set(stem, {
       stem,
       source: 'chip',
+      take: /\.\w+$/.test(stem),   // NN-name.b.mjs is another take on NN-name.mjs
       f,
       path: `chip/${f}`,
       title: t.title,
       info: t.info,
       url: null,
-      len: Math.round((t.bars * 4) / t.bpm * 60),
+      len: Math.round((t.bars * (t.beatsPerBar ?? 4)) / t.bpm * 60),
       kb: existsSync(ogg) ? Math.round(statSync(ogg).size / 1024) : 0,
     });
   }
 }
 
-const rows = [...byStem.values()].sort((a, b) => a.stem.localeCompare(b.stem));
+const all = [...byStem.values()].sort((a, b) => a.stem.localeCompare(b.stem)), rows = all.filter(r => !r.take), takes = all.filter(r => r.take);
 const strudelCount = rows.filter(r => r.source === 'strudel').length;
-const chipSynthCount = rows.filter(r => r.source === 'chip').length;
+const chipCount = rows.filter(r => r.source === 'chip').length;
+const row = (r, n) => `| ${n} | ${r.title} | ${r.info} | ${r.len} s | ${r.url ? `[Strudel](${r.url})` : 'chip engine'} | [${r.f}](${r.path}) | ${r.kb ? `[${r.kb} KB](audio/${r.stem}.ogg)` : 'not yet'} |`;
 
 const md = `# Music
 
 Eleven tracks, the main menu and one per chapter. They share one step, d up to a, which the menu plays first and
-every chapter picks up in its own key. All eleven tracks are also browsable and playable directly at \`/music/\`
-(\`music/index.html\`, copied into \`dist/music/\` on build).
+every chapter picks up in its own key. All of them can be played side by side at \`/music/\` (\`music/index.html\`,
+copied into \`dist/music/\` on build), through the game's own filters.
 
-**Chiptune** (all of them): pulse waves, pure triangle hooks, resonant pulse bass, shimmering 12.5% arpeggios, fast
-square chord stabs, crisp white-noise drums, and cold atmospheric synth haze. Nothing is sampled: every sound is
-synthesized from code.
+**Chiptune** (all of them): pulse waves, triangles, noise, and in chapters V and X the two-operator FM of an AdLib
+card and a keyboard for percussion: the game is drawn in text, so the music sounds like the machines text ran on.
+Nothing is sampled: every sound is synthesized from code.
 
 - **Strudel sketches** (${strudelCount} tracks in \`strudel/\`): open a link below, press **ctrl+enter** to play, edit, press it again; **ctrl+.** stops.
-${chipSynthCount ? `- **Atmospheric chiptune tracker** (${chipSynthCount} tracks in \`chip/\`): zero-dependency DSP engine (\`chip/engine.mjs\`) matching \`00-menu.ogg\`'s clean pulse/triangle/bass/drum palette fused with Lustre-inspired starlit frost bells, wide-stereo tremolo synth haze, dotted-eighth delay, and airy FDN reverb.` : ''}
+- **Scores for the chip engine** (${chipCount} tracks in \`chip/\`): notes typed into a grid of sixteenths, one line per bar, synthesized by \`chip/engine.mjs\`.
 
 | # | track | what it is | length | play / engine | source | rendered |
 |---|---|---|---|---|---|---|
-${rows.map((r, i) => `| ${i} | ${r.title} | ${r.info} | ${r.len} s | ${r.url ? `[Strudel](${r.url})` : 'atmo-chip'} | [${r.f}](${r.path}) | ${r.kb ? `[${r.kb} KB](audio/${r.stem}.ogg)` : 'not yet'} |`).join('\n')}
+${rows.map((r, i) => row(r, i)).join('\n')}
+${takes.length ? `
+Other takes on the same chapters, to compare (\`/music/\` lists them; in the game, add \`?ost=b\` to the address to hear the B takes):
 
+| | track | what it is | length | engine | source | rendered |
+|---|---|---|---|---|---|---|
+${takes.map(r => row(r, r.stem.split('.').pop().toUpperCase())).join('\n')}
+` : ''}
 ## From code to the game
 
 \`\`\`
-node music/chip/render.mjs                     # render music/chip/NN-*.mjs -> music/audio/NN-*.ogg (needs only Node + ffmpeg)
+node music/chip/lint.mjs 05-arcane-wards --chords   # proof-read a score: clashes, collisions, the harmony bar by bar
+node music/chip/render.mjs --levels            # music/chip/NN-*.mjs -> music/audio/NN-*.ogg (needs only Node + ffmpeg)
 node music/tools/mix.mjs <folder> --export     # balance & render music/strudel/*.js -> music/audio/*.ogg
 node music/tools/links.mjs                     # rebuild this file
 python3 build.py                               # copies music/audio/*.ogg and music/index.html to dist/music/
 \`\`\`
 
-### Atmospheric chiptune tracker (\`music/chip/\`)
-- \`music/chip/engine.mjs\` synthesizes DC-free PolyBLEP pulse leads (\`0.25 -> 0.5\` duty sweep matching \`00-menu.ogg\`),
-  thin \`0.125\` pulse arps, fast buzzy square chord stabs, snappy resonant SVF pulse bass, cold starlit triangle-bell
-  melodies, wide-stereo Lustre-style tremolo synth walls, clean triangle-kick / white-noise drums, dotted-eighth
-  ping-pong delay, and airy high-passed cold FDN reverb.
-- \`music/chip/render.mjs\` renders two full passes (taking pass 2 so reverb & echo tails wrap seamlessly around the loop),
-  normalizes the loudest 4-bar section to -17 dBFS RMS with a -1 dBFS peak limiter (matching the rest of the soundtrack),
-  and encodes to \`music/audio/*.ogg\` with \`ffmpeg\`.
+### The chip engine (\`music/chip/\`)
+- A track is a module: tempo, bars, and channels whose \`bars\` are strings, one token per sixteenth
+  (\`C5\` a note, \`-\` hold, \`.\` rest, \`C4,Eb4,G4\` a chord, \`A4>C5\` a slide, \`C5+D5\` a split step, \`!\` \`_\` louder and softer, \`*\` staccato).
+- \`engine.mjs\` has the voices (band-limited pulse with duty sweeps and pulse-width modulation, triangle, saws, two-operator
+  FM, the menu's resonant pulse bass, a bell made of partials, plucked strings, a noise kit with key clicks and a
+  typewriter bell), a dotted-eighth ping-pong echo, a sixteen-line feedback-delay hall and a look-ahead limiter.
+- Nobody mixes by ear: every layer has a role (lead, bass, arp, kick, ...) and is brought to that role's level, the same
+  targets \`tools/mix.mjs\` balances the Strudel sketches to. The loudest four bars of a track land at -17 dBFS rms like the others.
+- \`render.mjs\` renders two passes and keeps the second, so the echoes and the hall of the last bar are already
+  sounding in the first: the loop has no seam. Everything random is seeded, so a render is reproducible.
+- \`lint.mjs\` reads a score for what the ear would catch: two layers a semitone apart for an eighth note or longer,
+  two tunes on the same note, and (\`--chords\`) which notes sound over which bass note on every beat.
 
 ### Strudel sketches (\`music/strudel/\`)
 \`<folder>\` is any folder where \`npm i @strudel/transpiler playwright-core\` was run; \`mix.mjs\` also needs Chrome and
@@ -101,5 +114,4 @@ not bundled into the game (it is AGPL-3.0): only the rendered audio is.
 `;
 
 writeFileSync(join(DIR, 'README.md'), md);
-console.log(rows.map(r => `${r.stem} [${r.source}] ${r.len}s ${r.kb}KB`).join('\n'));
-
+console.log(all.map(r => `${r.stem} [${r.source}] ${r.len}s ${r.kb}KB`).join('\n'));

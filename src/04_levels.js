@@ -53,10 +53,10 @@ const LEVELS = [
     music: M_(140, 57, 'hm', [0, 5, 3, 4], 'x...x...x...x...', '....x.......x...', 'x.xxx.xxx.xxx.xx', 'xOxOxOxOxOxOxOxO', '0123210301232103', { wave: 'sawtooth', lp: 2700 }) },
 ];
 const MENU_MUSIC = M_(92, 50, 'dor', [0, 5, 3, 4], 'x.......x.......', '............x...', '....x.......x...', 'x.......x.......', '0.2.1.2.0.3.1.2.', { lp: 1500, vol: 0.45, pad: 0.04 });
-// the rendered soundtrack: music/strudel/NN-name.js -> music/audio/NN-name.ogg -> dist/music/. fbpm is the track's tempo (it pulses
+// the rendered soundtrack: music/strudel/NN-name.js or music/chip/NN-name.mjs -> music/audio/NN-name.ogg -> dist/music/. fbpm is the track's tempo (it pulses
 // the picture); the patterns in M_(...) above are only the fallback for when a file cannot be loaded
-const TRACKS = [['01-hamlet', 120], ['02-crystal-spire', 132], ['03-night-watch', 104], ['04-forge', 124], ['05-arcane-wards', 100],
-  ['06-alchemist', 144], ['07-temple-of-hours', 108], ['08-mines', 116], ['09-scriptorium', 104], ['10-caps-lord', 118]];
+const TRACKS = [['01-hamlet', 120], ['02-crystal-spire', 132], ['03-night-watch', 104], ['04-forge', 124], ['05-arcane-wards', 136],
+  ['06-alchemist', 144], ['07-temple-of-hours', 108], ['08-mines', 116], ['09-scriptorium', 104], ['10-caps-lord', 152]];
 LEVELS.forEach((L, i) => { L.music.file = 'music/' + TRACKS[i][0] + '.ogg'; L.music.fbpm = TRACKS[i][1]; });
 MENU_MUSIC.file = 'music/00-menu.ogg'; MENU_MUSIC.fbpm = 96;
 const ENEMY_BY_DIGIT = { 1: 'thug', 2: 'gunner', 3: 'watch', 4: 'split', 5: 'shield', 6: 'bomber', 7: 'dasher', 8: 'heavy', 9: 'ghost' };
