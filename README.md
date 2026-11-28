@@ -81,10 +81,10 @@ To put the game on itch.io, zip the contents of `dist/` (`index.html` and the `m
 Eleven chiptune tracks, the main menu and one per chapter, all built around the same step (the menu hook's d up to a)
 and synthesized entirely from code with no samples. See [music/README.md](music/README.md) for the full track list.
 
-- `music/chip/` holds the zero-dependency multi-chip DSP tracker (`engine.mjs`, `render.mjs`) used for Chapters V and X
-  (NES 2A03 pulse duty macros & triangle, Konami VRC6 sawtooth, YM2612-style 2-op FM bass/bells/organ, 15-bit LFSR drums,
-  and 60 Hz hardware arpeggios). Run `node music/chip/render.mjs` (needs only Node + `ffmpeg`) to render `music/chip/NN-*.mjs`
-  to `music/audio/NN-*.ogg`.
+- `music/chip/` holds the zero-dependency dungeon-synth multi-chip DSP tracker (`engine.mjs`, `render.mjs`) used for Chapters V and X
+  (cathedral pipe organ, lo-fi formant dark choir, baroque harpsichord, tubular bells, gothic pulse-reed lead, VRC6 cello harmony,
+  Moog-pulse bass, war-drums & stone-hall reverb). Run `node music/chip/render.mjs` (needs only Node + `ffmpeg`) to render
+  `music/chip/NN-*.mjs` to `music/audio/NN-*.ogg`.
 - `music/strudel/` holds the [Strudel](https://strudel.cc) sketches for the remaining tracks; `music/tools/mix.mjs` balances
   and renders them via strudel.cc in headless Chrome (needs `@strudel/transpiler`, `playwright-core`, Chrome, and `ffmpeg`).
 - The game loops the `.ogg` of the current chapter through the same filter, drive and volume as before: the music still

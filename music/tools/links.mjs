@@ -65,11 +65,11 @@ every chapter picks up in its own key.
 noise, and fast 60 Hz chord arpeggios. Nothing is sampled: every sound is synthesized from code.
 
 - **Strudel sketches** (${strudelCount} tracks in \`strudel/\`): open a link below, press **ctrl+enter** to play, edit, press it again; **ctrl+.** stops.
-${chipSynthCount ? `- **Multi-chip engine** (${chipSynthCount} tracks in \`chip/\`): zero-dependency DSP tracker (\`chip/engine.mjs\`) with PolyBLEP pulse duty macros, VRC6 sawtooth, YM2612-style 2-op FM, 15-bit LFSR noise (white & metallic short mode), 60 Hz hardware arpeggios, kick ducking, and stereo ping-pong echo.` : ''}
+${chipSynthCount ? `- **Dungeon-synth multi-chip engine** (${chipSynthCount} tracks in \`chip/\`): zero-dependency DSP tracker (\`chip/engine.mjs\`) combining gothic dungeon-synth textures (cathedral pipe organ, formant dark choir, baroque harpsichord, tolling tubular bell, war-drums & stone-hall FDN reverb) with dark chiptune leads, VRC6 cello harmony, Moog-pulse bass, and LFSR percussion.` : ''}
 
 | # | track | what it is | length | play / engine | source | rendered |
 |---|---|---|---|---|---|---|
-${rows.map((r, i) => `| ${i} | ${r.title} | ${r.info} | ${r.len} s | ${r.url ? `[Strudel](${r.url})` : 'multi-chip'} | [${r.f}](${r.path}) | ${r.kb ? `[${r.kb} KB](audio/${r.stem}.ogg)` : 'not yet'} |`).join('\n')}
+${rows.map((r, i) => `| ${i} | ${r.title} | ${r.info} | ${r.len} s | ${r.url ? `[Strudel](${r.url})` : 'dungeon-chip'} | [${r.f}](${r.path}) | ${r.kb ? `[${r.kb} KB](audio/${r.stem}.ogg)` : 'not yet'} |`).join('\n')}
 
 ## From code to the game
 
@@ -80,12 +80,12 @@ node music/tools/links.mjs                     # rebuild this file
 python3 build.py                               # copies music/audio/*.ogg to dist/music/
 \`\`\`
 
-### Multi-chip engine (\`music/chip/\`)
-- \`music/chip/engine.mjs\` implements band-limited PolyBLEP pulse oscillators (with 60 Hz duty-cycle attack macros),
-  Konami VRC6 stepped sawtooth, NES 4-bit triangle, 2-op FM synthesis (slap/growl bass, crystal bells, gothic organ),
-  authentic 15-bit LFSR noise (long white + 93-step metallic), 60 Hz hardware chord arpeggios, kick sidechain ducking,
-  and stereo ping-pong echo.
-- \`music/chip/render.mjs\` renders two full passes (taking pass 2 so echo/room tails wrap seamlessly around the loop),
+### Dungeon-synth multi-chip engine (\`music/chip/\`)
+- \`music/chip/engine.mjs\` synthesizes multi-rank cathedral pipe organ, lo-fi formant dark choir pads, cold baroque
+  harpsichord, inharmonic tubular bells, dark-filtered gothic pulse-reed leads, VRC6 stepped sawtooth cello/harmony,
+  NES 4-bit triangle ocarina, Moog-pulse dungeon bass, war-drums / frame drums / LFSR kit, ping-pong echo, and a
+  cavernous stone-hall FDN reverb.
+- \`music/chip/render.mjs\` renders two full passes (taking pass 2 so reverb & echo tails wrap seamlessly around the loop),
   normalizes the loudest 4-bar section to -17 dBFS RMS with a -1 dBFS peak limiter (matching the rest of the soundtrack),
   and encodes to \`music/audio/*.ogg\` with \`ffmpeg\`.
 
