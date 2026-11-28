@@ -724,12 +724,14 @@ export const ROLE = {
 
 function loudest(L, R, from, to, win, hop) {   // the window of `win` samples with the highest mono rms, and the peak inside it
   let best = { rms: 0, peak: 0 };
-  for (let a = from; a + win <= to || a === from; a += hop) {
+  for (let a = from; ; a += hop) {
+    if (a + win > to) a = Math.max(from, to - win);   // the last window ends exactly where the loop does, so the final bar is never left out
     const end = Math.min(to, a + win);
     let sum = 0, peak = 0;
     for (let i = a; i < end; i++) { const m = 0.5 * (L[i] + R[i]); sum += m * m; const p = Math.max(Math.abs(L[i]), Math.abs(R[i])); if (p > peak) peak = p; }
     const rms = Math.sqrt(sum / (end - a));
     if (rms > best.rms) best = { rms, peak };
+    if (end >= to) break;
   }
   return best;
 }
