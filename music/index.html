@@ -164,7 +164,7 @@ const $ = id => document.getElementById(id);
 const fmt = s => `${Math.floor(s / 60)}:${String(Math.floor(s % 60)).padStart(2, '0')}`;
 
 let ctx = null, lp = null, cleanG = null, driveG = null, analyser = null, src = null;
-let cur = 5, playing = false, mixIdx = 0, preShiftMix = 0, shiftHeld = false, offset = 0, startedAt = 0;
+let cur = 5, playing = false, mixIdx = 0, preShiftMix = 0, shiftHeld = false, offset = 0, startedAt = 0, loadSeq = 0;
 const bufs = new Map();
 
 function activeMix() { return MIXES[shiftHeld ? 2 : mixIdx]; }
@@ -204,6 +204,7 @@ function applyMix() {
 }
 
 function stopSrc() {
+  loadSeq++;
   if (src) { try { src.stop(); } catch {} src.disconnect(); src = null; }
   playing = false;
   $('playBtn').textContent = '▶';
@@ -223,6 +224,7 @@ async function loadTrack(idx, autoPlay = true, seekTo = 0) {
   $('nowTitle').textContent = tr.title;
   $('nowInfo').textContent = tr.info;
   stopSrc();
+  const seq = ++loadSeq;
   offset = seekTo;
   if (!autoPlay) return;
   initAudio();
@@ -235,7 +237,7 @@ async function loadTrack(idx, autoPlay = true, seekTo = 0) {
       ab = await ctx.decodeAudioData(await res.arrayBuffer());
       bufs.set(tr.file, ab);
     }
-    if (TRACKS[cur].file !== tr.file) return;
+    if (seq !== loadSeq) return;
     offset = ((seekTo % ab.duration) + ab.duration) % ab.duration;
     src = ctx.createBufferSource();
     src.buffer = ab;
@@ -248,6 +250,7 @@ async function loadTrack(idx, autoPlay = true, seekTo = 0) {
     renderList();
     applyMix();
   } catch (e) {
+    if (seq !== loadSeq) return;
     $('status').textContent = `Could not load ${tr.file}: ${e.message}`;
   }
 }
