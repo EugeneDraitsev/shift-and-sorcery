@@ -1,19 +1,11 @@
-// Multi-chip + Dungeon-Synth DSP engine & step tracker for SHIFT & SORCERY.
+// Multi-chip & Atmospheric Synth DSP engine + step tracker for SHIFT & SORCERY.
 // Pure zero-dependency ES module: runs in Node.js (to render music/audio/*.ogg)
 // and in browsers (Web Audio preview).
 //
-// Voices combine dark gothic dungeon-synth textures with crisp chiptune soul:
-//   - pulse / gothicLead : PolyBLEP DC-free pulse + warm saw blend, duty macros, delayed vibrato
-//   - harpsichord        : cold baroque plucked string/chip hybrid with crisp metallic transient
-//   - cathedralOrgan     : multi-rank additive gothic pipe organ (16'/8'/4'/2-2/3'/2') + chorus drift
-//   - darkChoir          : lo-fi 90s dungeon-synth formant-filtered vocal pad (Ooh/Aah vowel formants)
-//   - tollBell           : inharmonic cavernous cathedral tubular bell (FM ratios 1 / 2.76 / 5.4)
-//   - vrc6saw / nesTri   : Konami VRC6 stepped sawtooth & NES 4-bit stepped triangle
-//   - dungeonBass        : dark resonant Moog-pulse + warm sub-octave pedal bass
-//   - fm / fmBass        : 2-op FM chimes, brass, and growl bass
-//   - arp (chord mode)   : phase-continuous 60 Hz hardware chord arpeggiator
-//   - drums              : booming war-drums, punchy kicks, dark LFSR snares, frame drums, toms, wind swells
-//   - FX                 : cavernous dark stone-hall FDN reverb, tempo-synced ping-pong echo, kick ducking
+// Core sonic DNA matches 00-menu.ogg (clean pulse leads, 12.5% starry arps,
+// resonant filtered pulse bass, pure triangle hooks, fast square buzz-stabs,
+// tight triangle-kick & white-noise drums) expanded with Lustre-inspired cold
+// atmospheric tremolo synth walls and airy stereo shimmer reverb.
 
 const TWO_PI = Math.PI * 2;
 
@@ -103,7 +95,7 @@ export function parseMelodyBars(bars, stepsPerBar = 16) {
     while (/[!_*]$/.test(t)) {
       const ch = t[t.length - 1];
       t = t.slice(0, -1);
-      if (ch === '!') vel = 1.18;
+      if (ch === '!') vel = 1.16;
       else if (ch === '_') vel = 0.65;
       else if (ch === '*') gate = 0.48;
     }
@@ -152,13 +144,13 @@ export function parseChordBars(bars, baseOctave = 4, stepsPerBar = 16) {
       continue;
     }
     let vel = 1.0;
-    let gate = 0.94;
+    let gate = 0.95;
     let t = tok;
     while (/[!_*]$/.test(t)) {
       const ch = t[t.length - 1];
       t = t.slice(0, -1);
-      if (ch === '!') vel = 1.18;
-      else if (ch === '_') vel = 0.68;
+      if (ch === '!') vel = 1.15;
+      else if (ch === '_') vel = 0.65;
       else if (ch === '*') gate = 0.48;
     }
     let oct = baseOctave;
@@ -174,9 +166,6 @@ export function parseChordBars(bars, baseOctave = 4, stepsPerBar = 16) {
   }
   return events;
 }
-
-// Fix bug: rest inside parseChordBars should `continue`, not `return`!
-// (Rewritten cleanly below.)
 
 export function parseDrumBars(lanes, stepsPerBar = 16) {
   const hits = [];
@@ -196,8 +185,8 @@ export function parseDrumBars(lanes, stepsPerBar = 16) {
           let code = subs[k];
           if (code === '.' || code === '~') continue;
           let vel = 1.0;
-          if (code.endsWith('!')) { vel = 1.22; code = code.slice(0, -1); }
-          else if (code.endsWith('_')) { vel = 0.56; code = code.slice(0, -1); }
+          if (code.endsWith('!')) { vel = 1.2; code = code.slice(0, -1); }
+          else if (code.endsWith('_')) { vel = 0.55; code = code.slice(0, -1); }
           hits.push({ step: b * stepsPerBar + s + k / subs.length, code, vel });
         }
       }
@@ -220,7 +209,7 @@ function polyBlep(t, dt) {
   return 0;
 }
 
-// Cytomic State-Variable Filter (cached coefficients for speed, stable under modulation)
+// Cytomic State-Variable Filter (cached coefficients, stable under per-sample modulation)
 class SVF {
   constructor() {
     this.ic1eq = 0;
@@ -259,75 +248,58 @@ class SVF {
   }
 }
 
-// Authentic 15-bit NES LFSR noise generator (long white & 93-step metallic short mode)
-class LFSR {
-  constructor(seed = 1) {
-    this.reg = seed & 0x7fff || 1;
-    this.acc = 0;
-    this.out = 1;
+// Deterministic PRNG for clean white noise (00-menu.ogg style crisp drums)
+class WhiteNoise {
+  constructor(seed = 0x9e3779b9) {
+    this.s = seed >>> 0 || 1;
   }
-  next(clockHz, sr, shortMode = false) {
-    this.acc += clockHz / sr;
-    while (this.acc >= 1) {
-      this.acc -= 1;
-      const tap = shortMode ? ((this.reg >> 6) & 1) : ((this.reg >> 1) & 1);
-      const fb = (this.reg & 1) ^ tap;
-      this.reg = (this.reg >> 1) | (fb << 14);
-      this.out = (this.reg & 1) ? 1 : -1;
-    }
-    return this.out;
+  next() {
+    let x = this.s;
+    x ^= x << 13;
+    x ^= x >>> 17;
+    x ^= x << 5;
+    this.s = x >>> 0;
+    return (this.s / 0x7fffffff) - 1;
   }
 }
 
-// --- Channel Synthesizers ---
+// --- Melodic Channel Synthesizer ---
 
 function renderMelodicChannel(events, totalSamples, stepSec, sr, ch) {
   const buf = new Float32Array(totalSamples);
   const hp = ch.hpf ? new SVF() : null;
   const lp = (ch.lpf || ch.lpEnv) ? new SVF() : null;
 
-  const attack = ch.attack ?? 0.004;
-  const decay = ch.decay ?? 0.16;
-  const sustain = ch.sustain ?? 0.72;
+  const attack = ch.attack ?? 0.005;
+  const decay = ch.decay ?? 0.12;
+  const sustain = ch.sustain ?? 0.75;
   const release = ch.release ?? 0.06;
-  const vibRate = ch.vibRate ?? 5.2;
+  const vibRate = ch.vibRate ?? 5.5;
   const vibDepth = ch.vibDepth ?? 0.0;
-  const vibDelay = ch.vibDelay ?? 0.16;
-  const slideTime = ch.slideTime ?? 0.055;
+  const vibDelay = ch.vibDelay ?? 0.14;
+  const slideTime = ch.slideTime ?? 0.05;
   const detuneRatio = Math.pow(2, (ch.detune ?? 0) / 1200);
-  const pwDefault = ch.pw ?? 0.28;
-  const pwMacro = ch.pwMacro || null;
-  const pwRate = ch.pwRate ?? 60;
-  const crushStep = ch.crush ? Math.pow(2, ch.crush - 1) : 0;
-
-  // FM params
-  const fmRatio = ch.fmRatio ?? 2.0;
-  const fmIndex = ch.fmIndex ?? 2.0;
-  const fmDecay = ch.fmDecay ?? 0.16;
-  const fmFloor = ch.fmFloor ?? 0.12;
-  const fmFb = ch.fmFb ?? 0.15;
-  const fmDrive = ch.fmDrive ?? 1.0;
-
-  // Filter env params
-  const lpfBase = ch.lpf ?? 12000;
+  const pwDefault = ch.pw ?? 0.25;
+  const pwByBar = ch.pwByBar || null; // optional function(barIndex) -> pw (matches 00-menu's .25 -> .5!)
+  const lpfBase = ch.lpf ?? 14000;
   const lpEnv = ch.lpEnv ?? 0;
   const lpDecay = ch.lpDecay ?? 0.14;
-  const lpQ = ch.lpQ ?? 1.1;
+  const lpQ = ch.lpQ ?? 1.0;
 
   const invDecay = -1 / Math.max(0.005, decay);
-  const invRel = -1 / Math.max(0.004, release * 0.35);
+  const invRel = -1 / Math.max(0.004, release * 0.38);
 
   for (const ev of events) {
     const startIdx = Math.floor(ev.step * stepSec * sr);
-    const gateDur = Math.max(0.03, ev.durSteps * stepSec * (ch.gateScale ?? 1.0) * ev.gate);
+    const gateDur = Math.max(0.025, ev.durSteps * stepSec * (ch.gateScale ?? 1.0) * ev.gate);
     const totalDur = gateDur + release;
     const endIdx = Math.min(totalSamples, startIdx + Math.ceil(totalDur * sr));
     if (startIdx >= totalSamples || endIdx <= startIdx) continue;
 
     let phase = 0;
     let phase2 = 0;
-    let phase3 = 0;
-    let prevMod = 0;
+    const barIdx = Math.floor(ev.step / 16);
+    const pwNote = pwByBar ? pwByBar(barIdx) : pwDefault;
     const targetMidi = ev.midi + (ch.transpose ?? 0);
     const startMidi = ev.slideFrom !== null ? (ev.slideFrom + (ch.transpose ?? 0)) : targetMidi;
     const baseFreq = midiToFreq(targetMidi) * detuneRatio;
@@ -335,19 +307,16 @@ function renderMelodicChannel(events, totalSamples, stepSec, sr, ch) {
     const gateLevel = gateDur < attack
       ? gateDur / Math.max(0.0005, attack)
       : sustain + (1 - sustain) * Math.exp((gateDur - attack) * invDecay);
-    const lfsr = ch.type === 'harpsichord' ? new LFSR(0x31a5 + (startIdx & 0xff)) : null;
 
     for (let i = startIdx; i < endIdx; i++) {
       const age = (i - startIdx) / sr;
-
       let env;
       if (age < gateDur) {
-        if (age < attack) env = age / Math.max(0.0005, attack);
-        else env = sustain + (1 - sustain) * Math.exp((age - attack) * invDecay);
+        env = age < attack ? (age / Math.max(0.0005, attack)) : (sustain + (1 - sustain) * Math.exp((age - attack) * invDecay));
       } else {
         env = gateLevel * Math.exp((age - gateDur) * invRel);
       }
-      if (env < 0.00025 && age > gateDur) break;
+      if (env < 0.0002 && age > gateDur) break;
 
       let freq = baseFreq;
       let pitchMod = 0;
@@ -356,7 +325,7 @@ function renderMelodicChannel(events, totalSamples, stepSec, sr, ch) {
         pitchMod += (startMidi - targetMidi) * (1 - u) * (1 - u);
       }
       if (vibDepth > 0 && age > vibDelay) {
-        const vRamp = Math.min(1, (age - vibDelay) / 0.16);
+        const vRamp = Math.min(1, (age - vibDelay) / 0.14);
         pitchMod += Math.sin(TWO_PI * vibRate * (age - vibDelay)) * vibDepth * vRamp;
       }
       if (pitchMod !== 0) freq = baseFreq * Math.pow(2, pitchMod / 12);
@@ -367,67 +336,31 @@ function renderMelodicChannel(events, totalSamples, stepSec, sr, ch) {
 
       let sample = 0;
       if (ch.type === 'pulse') {
-        const pw = pwMacro ? pwMacro[Math.min(pwMacro.length - 1, Math.floor(age * pwRate))] : pwDefault;
+        // Clean 00-menu.ogg DC-free band-limited pulse wave
+        let v = (phase < pwNote ? 1 : -1) + polyBlep(phase, dt);
+        let p2 = phase - pwNote; if (p2 < 0) p2 += 1;
+        sample = v - polyBlep(p2, dt) - (2 * pwNote - 1);
+      } else if (ch.type === 'menuBass') {
+        // Exact 00-menu.ogg resonant pulse bass (pw 0.4 + warm sub support + snappy SVF filter env)
+        const pw = pwNote ?? 0.4;
         let v = (phase < pw ? 1 : -1) + polyBlep(phase, dt);
         let p2 = phase - pw; if (p2 < 0) p2 += 1;
-        sample = v - polyBlep(p2, dt) - (2 * pw - 1);
-      } else if (ch.type === 'gothicLead') {
-        // Warm medieval dungeon-synth reed/pulse lead (2 slightly detuned oscillators: pulse + soft saw)
-        const pw = pwMacro ? pwMacro[Math.min(pwMacro.length - 1, Math.floor(age * pwRate))] : pwDefault;
-        let sq = (phase < pw ? 1 : -1) + polyBlep(phase, dt);
-        let p2 = phase - pw; if (p2 < 0) p2 += 1;
-        sq -= polyBlep(p2, dt) + (2 * pw - 1);
-        phase2 += dt * 1.0038; if (phase2 >= 1) phase2 -= 1;
-        const saw = 2 * phase2 - 1 - polyBlep(phase2, dt * 1.0038);
-        sample = sq * 0.62 + saw * 0.42;
-      } else if (ch.type === 'harpsichord') {
-        // Cold baroque dungeon-synth harpsichord: metallic quill pluck + narrow pulse + octave harmonic
-        const pw = 0.16;
-        let sq = (phase < pw ? 1 : -1) + polyBlep(phase, dt);
-        let p2 = phase - pw; if (p2 < 0) p2 += 1;
-        sq -= polyBlep(p2, dt) + (2 * pw - 1);
-        const saw = 2 * phase - 1 - polyBlep(phase, dt);
-        phase2 += dt * 2.002; if (phase2 >= 1) phase2 -= Math.floor(phase2);
-        const oct = Math.sin(TWO_PI * phase2) * Math.exp(-age / 0.085);
-        const quill = age < 0.014 ? lfsr.next(14000, sr, true) * Math.exp(-age / 0.0035) * 0.35 : 0;
-        const decayHarm = Math.exp(-age / 0.22);
-        sample = (sq * 0.55 + saw * 0.35) * (0.32 + 0.68 * decayHarm) + oct * 0.28 + quill;
-      } else if (ch.type === 'tollBell') {
-        // Deep cavernous cathedral tubular bell (classic inharmonic ratios: 1.0, 2.0, 2.756, 5.404)
-        phase2 += dt * 2.756; if (phase2 >= 1) phase2 -= Math.floor(phase2);
-        phase3 += dt * 5.404; if (phase3 >= 1) phase3 -= Math.floor(phase3);
-        const p1 = Math.sin(TWO_PI * phase);
-        const p2 = Math.sin(TWO_PI * phase * 2) * 0.55 * Math.exp(-age / 1.1);
-        const p3 = Math.sin(TWO_PI * phase2) * 0.42 * Math.exp(-age / 0.65);
-        const p4 = Math.sin(TWO_PI * phase3) * 0.22 * Math.exp(-age / 0.22);
-        const strike = Math.sin(TWO_PI * phase * 3.98) * 0.35 * Math.exp(-age / 0.045);
-        sample = (p1 + p2 + p3 + p4 + strike) * 0.62;
+        v -= polyBlep(p2, dt) + (2 * pw - 1);
+        sample = v * 0.86 + Math.sin(TWO_PI * phase) * 0.24;
+      } else if (ch.type === 'smoothTri') {
+        // Clean pure triangle wave (00-menu.ogg `box` hook!)
+        sample = phase < 0.5 ? (4 * phase - 1) : (3 - 4 * phase);
+      } else if (ch.type === 'starBell') {
+        // Lustre-inspired cold starry synth bell: pure triangle + crystalline octave sine + faint shimmer
+        const tri = phase < 0.5 ? (4 * phase - 1) : (3 - 4 * phase);
+        phase2 += dt * 2.0015; if (phase2 >= 1) phase2 -= Math.floor(phase2);
+        const oct = Math.sin(TWO_PI * phase2) * (0.28 + 0.35 * Math.exp(-age / 0.18));
+        const fifth = Math.sin(TWO_PI * phase * 3) * 0.10 * Math.exp(-age / 0.10);
+        sample = tri * 0.72 + oct + fifth;
       } else if (ch.type === 'vrc6saw') {
         const clean = 2 * phase - 1 - polyBlep(phase, dt);
-        sample = clean * 0.65 + (Math.round(clean * 14) / 14) * 0.35;
-      } else if (ch.type === 'nesTri') {
-        const raw = phase < 0.5 ? (4 * phase - 1) : (3 - 4 * phase);
-        sample = Math.round(raw * 7.5) / 7.5;
-      } else if (ch.type === 'dungeonBass') {
-        // Deep brooding dark-fantasy analog-chip bass: dark pulse + saw + warm sub-sine
-        const saw = 2 * phase - 1 - polyBlep(phase, dt);
-        const pw = 0.42;
-        let sq = (phase < pw ? 1 : -1) + polyBlep(phase, dt);
-        let p2 = phase - pw; if (p2 < 0) p2 += 1;
-        sq -= polyBlep(p2, dt) + (2 * pw - 1);
-        const sub = Math.sin(TWO_PI * phase);
-        sample = sq * 0.44 + saw * 0.36 + sub * 0.52;
-      } else if (ch.type === 'fm' || ch.type === 'fmBass') {
-        phase2 += dt * fmRatio; if (phase2 >= 1) phase2 -= Math.floor(phase2);
-        const modEnv = fmFloor + (1 - fmFloor) * Math.exp(-age / Math.max(0.005, fmDecay));
-        const mod = Math.sin(TWO_PI * phase2 + fmFb * prevMod);
-        prevMod = mod;
-        const fmSig = Math.sin(TWO_PI * phase + fmIndex * modEnv * mod);
-        sample = ch.type === 'fmBass' ? (fmSig * 0.68 + Math.sin(TWO_PI * phase) * 0.46) : fmSig;
-        if (fmDrive > 1) sample = Math.tanh(sample * fmDrive) / Math.tanh(fmDrive);
+        sample = clean * 0.75 + (Math.round(clean * 16) / 16) * 0.25;
       }
-
-      if (crushStep > 0) sample = Math.round(sample * crushStep) / crushStep;
 
       if (lp && lpEnv > 0) {
         const fc = lpfBase + lpEnv * Math.exp(-age / Math.max(0.008, lpDecay));
@@ -451,41 +384,38 @@ function renderMelodicChannel(events, totalSamples, stepSec, sr, ch) {
   return buf;
 }
 
-// Polyphonic Dungeon-Synth & Chiptune Chord Channel:
-//   mode: 'cathedralOrgan' | 'darkChoir' | 'arp' | 'fmOrgan'
-function renderChordChannel(events, totalSamples, stepSec, sr, ch) {
-  const buf = new Float32Array(totalSamples);
-  const hp = ch.hpf ? new SVF() : null;
-  const lp = ch.lpf ? new SVF() : null;
-  const attack = ch.attack ?? 0.015;
-  const decay = ch.decay ?? 0.25;
-  const sustain = ch.sustain ?? 0.78;
-  const release = ch.release ?? 0.14;
-  const arpRate = ch.arpRate ?? 60;
-  const pw = ch.pw ?? 0.22;
-  const mode = ch.mode ?? 'cathedralOrgan';
+// --- Chord Channel Synthesizer (returns stereo { L, R } for wide Lustre tremolo wall or centered chip stabs!) ---
 
-  // Formant filters for darkChoir (90s lo-fi dungeon-synth vocal pad "Ooh / Aah")
-  const f1 = mode === 'darkChoir' ? new SVF() : null;
-  const f2 = mode === 'darkChoir' ? new SVF() : null;
-  const f3 = mode === 'darkChoir' ? new SVF() : null;
+function renderChordChannel(events, totalSamples, stepSec, sr, ch) {
+  const L = new Float32Array(totalSamples);
+  const R = new Float32Array(totalSamples);
+  const hpL = ch.hpf ? new SVF() : null, hpR = ch.hpf ? new SVF() : null;
+  const lpL = ch.lpf ? new SVF() : null, lpR = ch.lpf ? new SVF() : null;
+  const attack = ch.attack ?? 0.005;
+  const decay = ch.decay ?? 0.20;
+  const sustain = ch.sustain ?? 0.80;
+  const release = ch.release ?? 0.08;
+  const mode = ch.mode ?? 'buzzStab';
+
+  const invDec = -1 / Math.max(0.008, decay);
+  const invRel = -1 / Math.max(0.008, release * 0.42);
 
   for (const ev of events) {
     const startIdx = Math.floor(ev.step * stepSec * sr);
-    const gateDur = Math.max(0.04, ev.durSteps * stepSec * ev.gate);
+    const gateDur = Math.max(0.03, ev.durSteps * stepSec * ev.gate);
     const totalDur = gateDur + release;
     const endIdx = Math.min(totalSamples, startIdx + Math.ceil(totalDur * sr));
     if (startIdx >= totalSamples || endIdx <= startIdx) continue;
 
     const midis = ev.midis.map(m => m + (ch.transpose ?? 0));
-    const scale = 1 / Math.sqrt(midis.length);
     const gateLevel = gateDur < attack
       ? gateDur / Math.max(0.001, attack)
-      : sustain + (1 - sustain) * Math.exp(-(gateDur - attack) / Math.max(0.01, decay));
-    const invDec = -1 / Math.max(0.01, decay);
-    const invRel = -1 / Math.max(0.01, release * 0.38);
+      : sustain + (1 - sustain) * Math.exp((gateDur - attack) * invDec);
 
-    if (mode === 'arp') {
+    if (mode === 'buzzStab') {
+      // Exact 00-menu.ogg buzzing fast square-wave chord stabs (38-48 Hz arpeggio buzz!)
+      const arpRate = ch.arpRate ?? 42;
+      const pw = ch.pw ?? 0.5;
       let phase = 0;
       for (let i = startIdx; i < endIdx; i++) {
         const age = (i - startIdx) / sr;
@@ -496,13 +426,55 @@ function renderChordChannel(events, totalSamples, stepSec, sr, ch) {
         phase += dt; if (phase >= 1) phase -= Math.floor(phase);
         let v = (phase < pw ? 1 : -1) + polyBlep(phase, dt);
         let p2 = phase - pw; if (p2 < 0) p2 += 1;
-        buf[i] += (v - polyBlep(p2, dt) - (2 * pw - 1)) * env * ev.vel;
+        const s = (v - polyBlep(p2, dt) - (2 * pw - 1)) * env * ev.vel;
+        L[i] += s; R[i] += s;
+      }
+    } else if (mode === 'tremWall') {
+      // LUSTRE signature cold atmospheric black-metal / shoegaze tremolo wall!
+      // Wide stereo detuned band-limited saws + subtle hypnotic 16th-note tremolo shimmer + gentle overdrive warmth
+      const freqs = midis.map(midiToFreq);
+      const scale = 1 / Math.sqrt(freqs.length);
+      const phL1 = freqs.map((_, k) => (k * 0.17) % 1);
+      const phL2 = freqs.map((_, k) => (k * 0.43) % 1);
+      const phR1 = freqs.map((_, k) => (k * 0.31) % 1);
+      const phR2 = freqs.map((_, k) => (k * 0.67) % 1);
+      const tremHz = ch.tremHz ?? (1 / stepSec); // synced to 16th-note tremolo picking!
+      const tremDepth = ch.tremDepth ?? 0.22;
+      const grit = ch.grit ?? 1.5;
+
+      for (let i = startIdx; i < endIdx; i++) {
+        const age = (i - startIdx) / sr;
+        const env = age < gateDur
+          ? (age < attack ? age / attack : sustain + (1 - sustain) * Math.exp((age - attack) * invDec))
+          : gateLevel * Math.exp((age - gateDur) * invRel);
+        if (env < 0.00025 && age > gateDur) break;
+
+        // Subtle atmospheric tremolo-picking shimmer
+        const tMod = 1 - tremDepth * (0.5 - 0.5 * Math.cos(TWO_PI * tremHz * (i / sr)));
+        let sumL = 0, sumR = 0;
+        for (let k = 0; k < freqs.length; k++) {
+          const dt = freqs[k] / sr;
+          const dtL1 = dt * 0.9962, dtL2 = dt * 1.0041;
+          const dtR1 = dt * 0.9945, dtR2 = dt * 1.0058;
+          phL1[k] += dtL1; if (phL1[k] >= 1) phL1[k] -= 1;
+          phL2[k] += dtL2; if (phL2[k] >= 1) phL2[k] -= 1;
+          phR1[k] += dtR1; if (phR1[k] >= 1) phR1[k] -= 1;
+          phR2[k] += dtR2; if (phR2[k] >= 1) phR2[k] -= 1;
+          sumL += (2 * phL1[k] - 1 - polyBlep(phL1[k], dtL1)) + (2 * phL2[k] - 1 - polyBlep(phL2[k], dtL2));
+          sumR += (2 * phR1[k] - 1 - polyBlep(phR1[k], dtR1)) + (2 * phR2[k] - 1 - polyBlep(phR2[k], dtR2));
+        }
+        const sL = Math.tanh(sumL * 0.42 * scale * grit) / Math.tanh(grit);
+        const sR = Math.tanh(sumR * 0.42 * scale * grit) / Math.tanh(grit);
+        L[i] += sL * env * tMod * ev.vel;
+        R[i] += sR * env * tMod * ev.vel;
       }
     } else if (mode === 'cathedralOrgan') {
-      // Multi-rank gothic pipe organ: 16' sub + 8' principal + 4' octave + 2-2/3' nazard + 2' flute + slight pipe detune!
-      const freqs = midis.map(m => midiToFreq(m));
-      const phA = freqs.map(() => Math.random());
-      const phB = freqs.map(() => Math.random());
+      // Multi-rank pipe organ with dedicated half-frequency sub-octave phase accumulator
+      const freqs = midis.map(midiToFreq);
+      const scale = 1 / Math.sqrt(freqs.length);
+      const phSub = freqs.map((_, k) => (k * 0.13) % 1);
+      const phA = freqs.map((_, k) => (k * 0.29) % 1);
+      const phB = freqs.map((_, k) => (k * 0.53) % 1);
       for (let i = startIdx; i < endIdx; i++) {
         const age = (i - startIdx) / sr;
         const env = age < gateDur
@@ -512,95 +484,32 @@ function renderChordChannel(events, totalSamples, stepSec, sr, ch) {
         let sum = 0;
         for (let k = 0; k < freqs.length; k++) {
           const dtA = freqs[k] / sr;
-          const dtB = dtA * 1.0032; // slight vintage organ rank drift
+          const dtB = dtA * 1.0032;
+          phSub[k] += dtA * 0.5; if (phSub[k] >= 1) phSub[k] -= 1;
           phA[k] += dtA; if (phA[k] >= 1) phA[k] -= 1;
           phB[k] += dtB; if (phB[k] >= 1) phB[k] -= 1;
-          const p = phA[k] * TWO_PI;
-          const q = phB[k] * TWO_PI;
-          // Additive pipe organ drawbars
-          const organ =
-            Math.sin(p * 0.5) * 0.28 +     // 16' sub pipe
-            Math.sin(p) * 0.52 +           // 8' principal
-            Math.sin(q * 2) * 0.34 +       // 4' octave (detuned)
-            Math.sin(p * 3) * 0.20 +       // 2-2/3' gothic twelfth
-            Math.sin(q * 4) * 0.14;        // 2' upper brilliance
-          sum += organ;
+          const p = phA[k] * TWO_PI, q = phB[k] * TWO_PI;
+          sum += Math.sin(phSub[k] * TWO_PI) * 0.28 + Math.sin(p) * 0.52 + Math.sin(q * 2) * 0.34 + Math.sin(p * 3) * 0.18;
         }
-        buf[i] += Math.tanh(sum * scale * 0.95) * env * ev.vel;
-      }
-    } else if (mode === 'darkChoir') {
-      // Haunting 90s Dungeon-Synth dark choir / Mellotron pad (detuned saw pair per note -> vocal formants)
-      const freqs = midis.map(m => midiToFreq(m));
-      const ph1 = freqs.map(() => Math.random());
-      const ph2 = freqs.map(() => Math.random());
-      for (let i = startIdx; i < endIdx; i++) {
-        const age = (i - startIdx) / sr;
-        const env = age < gateDur
-          ? (age < attack ? age / attack : sustain + (1 - sustain) * Math.exp((age - attack) * invDec))
-          : gateLevel * Math.exp((age - gateDur) * invRel);
-        if (env < 0.0003 && age > gateDur) break;
-        // Slow eerie choral vibrato
-        const vib = 1 + Math.sin(TWO_PI * 4.2 * age) * 0.0035;
-        let sum = 0;
-        for (let k = 0; k < freqs.length; k++) {
-          const dt1 = (freqs[k] * vib) / sr;
-          const dt2 = dt1 * 1.0065;
-          ph1[k] += dt1; if (ph1[k] >= 1) ph1[k] -= 1;
-          ph2[k] += dt2; if (ph2[k] >= 1) ph2[k] -= 1;
-          sum += (2 * ph1[k] - 1) + (2 * ph2[k] - 1);
-        }
-        buf[i] += sum * 0.5 * scale * env * ev.vel;
-      }
-    } else if (mode === 'fmOrgan') {
-      const freqs = midis.map(m => midiToFreq(m));
-      const phs = freqs.map(() => 0);
-      const mphs = freqs.map(() => 0);
-      const fmRatio = ch.fmRatio ?? 2.0;
-      const fmIndex = ch.fmIndex ?? 1.65;
-      const fmDecay = ch.fmDecay ?? 0.24;
-      for (let i = startIdx; i < endIdx; i++) {
-        const age = (i - startIdx) / sr;
-        const env = age < gateDur
-          ? (age < attack ? age / attack : sustain + (1 - sustain) * Math.exp((age - attack) * invDec))
-          : gateLevel * Math.exp((age - gateDur) * invRel);
-        const modEnv = 0.28 + 0.72 * Math.exp(-age / fmDecay);
-        let sum = 0;
-        for (let k = 0; k < freqs.length; k++) {
-          const dt = freqs[k] / sr;
-          phs[k] += dt; if (phs[k] >= 1) phs[k] -= 1;
-          mphs[k] += dt * fmRatio; if (mphs[k] >= 1) mphs[k] -= 1;
-          sum += Math.sin(TWO_PI * phs[k] + fmIndex * modEnv * Math.sin(TWO_PI * mphs[k]));
-        }
-        buf[i] += sum * scale * env * ev.vel;
+        const s = Math.tanh(sum * scale * 0.95) * env * ev.vel;
+        L[i] += s; R[i] += s;
       }
     }
   }
 
-  // Apply choir vocal formants across the full pad buffer (smooth, click-free)
-  if (mode === 'darkChoir') {
-    const vowel = ch.vowel ?? 'ooh';
-    const [cf1, cf2, cf3] = vowel === 'aah' ? [620, 1120, 2450] : [380, 820, 2250];
+  if (hpL || lpL) {
+    const q = ch.lpQ ?? 0.8;
     for (let i = 0; i < totalSamples; i++) {
-      const x = buf[i];
-      const v = f1.process(x, cf1, 3.2, sr, 'bp') * 1.15
-              + f2.process(x, cf2, 4.0, sr, 'bp') * 0.72
-              + f3.process(x, cf3, 5.0, sr, 'bp') * 0.28;
-      buf[i] = v;
+      let l = L[i], r = R[i];
+      if (hpL) { l = hpL.process(l, ch.hpf, 0.707, sr, 'hp'); r = hpR.process(r, ch.hpf, 0.707, sr, 'hp'); }
+      if (lpL) { l = lpL.process(l, ch.lpf, q, sr, 'lp'); r = lpR.process(r, ch.lpf, q, sr, 'lp'); }
+      L[i] = l; R[i] = r;
     }
   }
-
-  if (hp || lp) {
-    for (let i = 0; i < totalSamples; i++) {
-      let x = buf[i];
-      if (hp) x = hp.process(x, ch.hpf, 0.707, sr, 'hp');
-      if (lp) x = lp.process(x, ch.lpf, ch.lpQ ?? 0.85, sr, 'lp');
-      buf[i] = x;
-    }
-  }
-  return buf;
+  return { L, R };
 }
 
-// --- Dungeon War-Drums & Dark Chiptune Kit ---
+// --- Clean 00-menu.ogg Style Tight Chiptune Drums (with atmospheric ride/crash & subtle double-kick) ---
 
 function renderDrums(hits, totalSamples, stepSec, sr, opts = {}) {
   const L = new Float32Array(totalSamples);
@@ -608,7 +517,7 @@ function renderDrums(hits, totalSamples, stepSec, sr, opts = {}) {
   const revSendL = new Float32Array(totalSamples);
   const revSendR = new Float32Array(totalSamples);
   const kickTimes = [];
-  const kitPitch = opts.pitchScale ?? 1.0;
+  const kickBaseHz = opts.kickHz ?? 55; // a1 = 55 Hz just like 00-menu.js!
 
   for (const hit of hits) {
     const startIdx = Math.floor(hit.step * stepSec * sr);
@@ -617,176 +526,100 @@ function renderDrums(hits, totalSamples, stepSec, sr, opts = {}) {
     const vel = hit.vel;
 
     if (code === 'K' || code === 'H') {
-      // Punchy dark kick (tight low body + subtle crisp click)
+      // Exact 00-menu.js clean punchy falling triangle kick (2.5 octaves down to kickBaseHz!)
       kickTimes.push(startIdx);
       const heavy = code === 'H';
-      const dur = heavy ? 0.28 : 0.21;
+      const dur = heavy ? 0.23 : 0.19;
       const endIdx = Math.min(totalSamples, startIdx + Math.ceil(dur * sr));
-      const fStart = (heavy ? 215 : 185) * kitPitch;
-      const fEnd = (heavy ? 41 : 46) * kitPitch;
-      const pDecay = heavy ? 0.048 : 0.040;
-      const lfsr = new LFSR(0x1357);
+      const fEnd = heavy ? (kickBaseHz * 0.92) : kickBaseHz;
+      const fStart = fEnd * Math.pow(2, 2.45); // ~2.5 octaves drop (penv ~30)
+      const pDecay = heavy ? 0.055 : 0.048;
       let phase = 0;
-      const amp = (heavy ? 1.16 : 0.98) * vel;
+      const amp = (heavy ? 1.10 : 0.96) * vel;
 
       for (let i = startIdx; i < endIdx; i++) {
         const age = (i - startIdx) / sr;
         const freq = fEnd + (fStart - fEnd) * Math.exp(-age / pDecay);
         phase += freq / sr; if (phase >= 1) phase -= 1;
         const tri = phase < 0.5 ? (4 * phase - 1) : (3 - 4 * phase);
-        const body = Math.sin(TWO_PI * phase) * 0.78 + tri * 0.22;
-        const bodyEnv = Math.exp(-age / (heavy ? 0.105 : 0.075)) * Math.min(1, age / 0.0015);
-        const click = age < 0.012 ? lfsr.next(14000, sr, false) * Math.exp(-age / 0.0028) * 0.30 : 0;
-        const s = Math.tanh((body * bodyEnv + click) * 1.4) * amp;
+        const body = tri * 0.72 + Math.sin(TWO_PI * phase) * 0.28;
+        const env = Math.exp(-age / (heavy ? 0.082 : 0.068)) * Math.min(1, age / 0.0012);
+        const s = Math.tanh(body * env * 1.35) * amp;
         L[i] += s; R[i] += s;
       }
-    } else if (code === 'D') {
-      // Massive Cavernous Dungeon War-Drum / Concert Bass Drum (sends into stone reverb!)
-      kickTimes.push(startIdx);
-      const dur = 0.55;
-      const endIdx = Math.min(totalSamples, startIdx + Math.ceil(dur * sr));
-      const lfsr = new LFSR(0x2841);
-      const lp = new SVF();
-      let phase = 0;
-      const amp = 1.05 * vel;
-      for (let i = startIdx; i < endIdx; i++) {
-        const age = (i - startIdx) / sr;
-        const freq = 39 + 76 * Math.exp(-age / 0.085);
-        phase += freq / sr; if (phase >= 1) phase -= 1;
-        const skin = lp.process(lfsr.next(4200, sr, false), 420, 1.1, sr, 'lp') * Math.exp(-age / 0.09) * 0.55;
-        const boom = Math.sin(TWO_PI * phase) * Math.exp(-age / 0.21) * Math.min(1, age / 0.004);
-        const s = Math.tanh((boom + skin) * 1.35) * amp;
-        L[i] += s; R[i] += s;
-        revSendL[i] += s * 0.45; revSendR[i] += s * 0.45;
-      }
-    } else if (code === 'f') {
-      // Medieval Frame Drum / Ritual Hand-Drum (hollow woody resonance + stone room)
-      const dur = 0.24;
-      const endIdx = Math.min(totalSamples, startIdx + Math.ceil(dur * sr));
-      const lfsr = new LFSR(0x5219 + (startIdx & 0x7f));
-      const bp = new SVF();
-      let phase = 0;
-      const amp = 0.64 * vel;
-      const pan = -0.24;
-      const gL = Math.cos((pan + 1) * Math.PI * 0.25), gR = Math.sin((pan + 1) * Math.PI * 0.25);
-      for (let i = startIdx; i < endIdx; i++) {
-        const age = (i - startIdx) / sr;
-        const freq = 108 + 52 * Math.exp(-age / 0.032);
-        phase += freq / sr; if (phase >= 1) phase -= 1;
-        const shell = Math.sin(TWO_PI * phase) * Math.exp(-age / 0.085);
-        const tap = bp.process(lfsr.next(6800, sr, false), 680, 1.8, sr, 'bp') * Math.exp(-age / 0.038) * 0.55;
-        const s = (shell * 0.8 + tap) * amp;
-        L[i] += s * gL; R[i] += s * gR;
-        revSendL[i] += s * gL * 0.35; revSendR[i] += s * gR * 0.35;
-      }
-    } else if (code === 'S' || code === 'g' || code === 'r') {
-      // Dark Gothic Chiptune Snare (warmer body + lower-clock crunchy LFSR noise + subtle hall tail)
+    } else if (code === 'S' || code === 'g') {
+      // Exact 00-menu.js crisp white-noise snare (hpf 800, snappy decay, faint triangle pop)
       const ghost = code === 'g';
-      const rim = code === 'r';
-      const dur = rim ? 0.095 : ghost ? 0.14 : 0.26;
+      const dur = ghost ? 0.11 : 0.22;
       const endIdx = Math.min(totalSamples, startIdx + Math.ceil(dur * sr));
-      const lfsr = new LFSR(0x4a21 + (startIdx & 0xff));
-      const lfsrMetal = new LFSR(0x2b11);
-      const hp = new SVF();
-      const lp = new SVF();
+      const wn = new WhiteNoise(0x4a21 + startIdx);
+      const hp = new SVF(), lp = new SVF();
       let phase = 0;
-      const amp = (rim ? 0.44 : ghost ? 0.34 : 0.84) * vel;
-      const pan = ghost ? -0.15 : rim ? 0.22 : 0.0;
-      const gL = Math.cos((pan + 1) * Math.PI * 0.25);
-      const gR = Math.sin((pan + 1) * Math.PI * 0.25);
+      const amp = (ghost ? 0.34 : 0.78) * vel;
 
       for (let i = startIdx; i < endIdx; i++) {
         const age = (i - startIdx) / sr;
-        const fBody = rim ? 480 : (138 + 145 * Math.exp(-age / 0.018));
+        const fBody = 175 + 110 * Math.exp(-age / 0.015);
         phase += fBody / sr; if (phase >= 1) phase -= 1;
-        const body = Math.sin(TWO_PI * phase) * Math.exp(-age / (rim ? 0.018 : 0.052)) * (rim ? 0.68 : 0.64);
-        const nzLong = lfsr.next(rim ? 12000 : 9600, sr, false);
-        const nzShort = lfsrMetal.next(7800, sr, true);
-        let nz = hp.process(nzLong * 0.85 + nzShort * 0.2, rim ? 1400 : 750, 0.85, sr, 'hp');
-        nz = lp.process(nz, rim ? 4800 : 5400, 0.8, sr, 'lp');
-        const nzEnv = Math.exp(-age / (rim ? 0.028 : ghost ? 0.050 : 0.105));
-        const s = Math.tanh((body + nz * 0.95 * nzEnv) * 1.28) * amp;
-        L[i] += s * gL; R[i] += s * gR;
-        if (!ghost) { revSendL[i] += s * gL * 0.28; revSendR[i] += s * gR * 0.28; }
+        const pop = Math.sin(TWO_PI * phase) * Math.exp(-age / 0.035) * 0.28;
+        let nz = hp.process(wn.next(), 850, 0.85, sr, 'hp');
+        nz = lp.process(nz, 11500, 0.75, sr, 'lp');
+        const nzEnv = Math.exp(-age / (ghost ? 0.038 : 0.072));
+        const s = Math.tanh((pop + nz * 0.92 * nzEnv) * 1.18) * amp;
+        L[i] += s; R[i] += s;
+        if (!ghost) { revSendL[i] += s * 0.14; revSendR[i] += s * 0.14; }
       }
-    } else if (code === 'h' || code === 'o' || code === 'm') {
-      // Dark Lo-Fi LFSR Hats & Metallic Chains (darker cutoff so they sit organically with organ/choir)
+    } else if (code === 'h' || code === 'o' || code === 'd') {
+      // Exact 00-menu.js crisp white-noise 16th hi-hats + atmospheric Lustre ride shimmer ('d')
       const open = code === 'o';
-      const metal = code === 'm';
-      const dur = open ? 0.26 : metal ? 0.12 : 0.055;
+      const ride = code === 'd';
+      const dur = ride ? 0.36 : open ? 0.20 : 0.048;
       const endIdx = Math.min(totalSamples, startIdx + Math.ceil(dur * sr));
-      const lfsr = new LFSR(0x6c91 + (startIdx & 0x3f));
+      const wn = new WhiteNoise(0x71c3 + startIdx);
       const hp = new SVF();
-      const lp = new SVF();
-      const amp = (open ? 0.26 : metal ? 0.22 : 0.20) * vel;
-      const pan = metal ? -0.35 : 0.28;
-      const gL = Math.cos((pan + 1) * Math.PI * 0.25);
-      const gR = Math.sin((pan + 1) * Math.PI * 0.25);
-      const clock = metal ? 9000 : open ? 15500 : 17500;
+      const amp = (ride ? 0.24 : open ? 0.28 : 0.24) * vel;
+      const pan = ride ? -0.26 : 0.22;
+      const gL = Math.cos((pan + 1) * Math.PI * 0.25), gR = Math.sin((pan + 1) * Math.PI * 0.25);
 
       for (let i = startIdx; i < endIdx; i++) {
         const age = (i - startIdx) / sr;
-        let nz = hp.process(lfsr.next(clock, sr, metal), metal ? 2600 : 5600, metal ? 1.4 : 0.85, sr, 'hp');
-        nz = lp.process(nz, 10500, 0.75, sr, 'lp');
-        const s = nz * Math.exp(-age / (open ? 0.09 : metal ? 0.036 : 0.018)) * amp;
+        const nz = hp.process(wn.next(), ride ? 6200 : 8800, 0.85, sr, 'hp');
+        const s = nz * Math.exp(-age / (ride ? 0.12 : open ? 0.068 : 0.015)) * amp;
         L[i] += s * gL; R[i] += s * gR;
+        if (ride) { revSendL[i] += s * gL * 0.25; revSendR[i] += s * gR * 0.25; }
       }
     } else if (code === 'C') {
-      // Dark Shimmering Gong-Crash (sends into stone reverb)
-      const dur = 1.55;
+      // Shimmering wide stereo crash cymbal (00-menu.js hpf 6000, decay 1.1)
+      const dur = 1.6;
       const endIdx = Math.min(totalSamples, startIdx + Math.ceil(dur * sr));
-      const lfsrL = new LFSR(0x5a13), lfsrR = new LFSR(0x3f95);
-      const hpL = new SVF(), hpR = new SVF(), lpL = new SVF(), lpR = new SVF();
-      const amp = 0.30 * vel;
+      const wnL = new WhiteNoise(0x5a13 + startIdx), wnR = new WhiteNoise(0x3f95 + startIdx);
+      const hpL = new SVF(), hpR = new SVF();
+      const amp = 0.32 * vel;
       for (let i = startIdx; i < endIdx; i++) {
         const age = (i - startIdx) / sr;
-        const clock = 14000 - 3500 * Math.min(1, age);
-        const nL = lfsrL.next(clock, sr, false) * 0.78 + lfsrL.next(9200, sr, true) * 0.22;
-        const nR = lfsrR.next(clock * 1.03, sr, false) * 0.78 + lfsrR.next(9500, sr, true) * 0.22;
-        const env = Math.exp(-age / 0.45) * Math.min(1, age / 0.008);
-        const sL = lpL.process(hpL.process(nL, 2800, 0.8, sr, 'hp'), 8200, 0.75, sr, 'lp') * env * amp;
-        const sR = lpR.process(hpR.process(nR, 2900, 0.8, sr, 'hp'), 8200, 0.75, sr, 'lp') * env * amp;
+        const env = Math.exp(-age / 0.44) * Math.min(1, age / 0.005);
+        const sL = hpL.process(wnL.next(), 5600, 0.8, sr, 'hp') * env * amp;
+        const sR = hpR.process(wnR.next(), 5800, 0.8, sr, 'hp') * env * amp;
         L[i] += sL; R[i] += sR;
-        revSendL[i] += sL * 0.4; revSendR[i] += sR * 0.4;
+        revSendL[i] += sL * 0.30; revSendR[i] += sR * 0.30;
       }
     } else if (code === 't1' || code === 't2' || code === 't3' || code === 't4') {
-      // Deep Tuned Dungeon Timpani / Toms
-      const map = { t1: [240, 118, -0.35], t2: [185, 92, -0.12], t3: [142, 70, 0.14], t4: [108, 52, 0.36] };
-      const [f0, f1, pan] = map[code];
-      const dur = 0.28;
+      // Exact 00-menu.js clean triangle pitch-drop toms (d3 -> a2 -> f2 -> d2!)
+      const map = { t1: [147, -0.25], t2: [110, -0.08], t3: [87, 0.10], t4: [73, 0.26] };
+      const [fEnd, pan] = map[code];
+      const fStart = fEnd * Math.pow(2, 14 / 12); // penv(14)
+      const dur = 0.22;
       const endIdx = Math.min(totalSamples, startIdx + Math.ceil(dur * sr));
       const gL = Math.cos((pan + 1) * Math.PI * 0.25), gR = Math.sin((pan + 1) * Math.PI * 0.25);
-      const lfsr = new LFSR(0x2199);
       let phase = 0;
-      const amp = 0.78 * vel;
+      const amp = 0.72 * vel;
       for (let i = startIdx; i < endIdx; i++) {
         const age = (i - startIdx) / sr;
-        const freq = f1 + (f0 - f1) * Math.exp(-age / 0.055);
+        const freq = fEnd + (fStart - fEnd) * Math.exp(-age / 0.065);
         phase += freq / sr; if (phase >= 1) phase -= 1;
-        const rawTri = phase < 0.5 ? (4 * phase - 1) : (3 - 4 * phase);
-        const tri = Math.round(rawTri * 7.5) / 7.5;
-        const env = Math.exp(-age / 0.095);
-        const slap = age < 0.016 ? lfsr.next(8000, sr, false) * Math.exp(-age / 0.005) * 0.26 : 0;
-        const s = (tri * 0.75 + Math.sin(TWO_PI * phase) * 0.35) * env * amp + slap * amp;
+        const tri = phase < 0.5 ? (4 * phase - 1) : (3 - 4 * phase);
+        const s = tri * Math.exp(-age / 0.082) * amp;
         L[i] += s * gL; R[i] += s * gR;
-        revSendL[i] += s * gL * 0.32; revSendR[i] += s * gR * 0.32;
-      }
-    } else if (code === 'R' || code === 'R2' || code === 'W') {
-      // Dark Dungeon Wind / Reverse-Cymbal Swell ('R' = 1 bar, 'R2'/'W' = 2 bars)
-      const dur = (code === 'R' ? 16 : 32) * stepSec;
-      const endIdx = Math.min(totalSamples, startIdx + Math.ceil(dur * sr));
-      const lfsrL = new LFSR(0x7103), lfsrR = new LFSR(0x5917);
-      const bpL = new SVF(), bpR = new SVF();
-      const darkWind = code === 'W';
-      const amp = (darkWind ? 0.34 : 0.36) * vel;
-      for (let i = startIdx; i < endIdx; i++) {
-        const u = (i - startIdx) / (dur * sr);
-        const fc = darkWind ? (280 * Math.pow(10, u * u)) : (320 * Math.pow(16, u * u));
-        const env = Math.pow(u, 1.9) * (1 - Math.max(0, (u - 0.96) / 0.04));
-        const sL = bpL.process(lfsrL.next(5500 + 11000 * u, sr, false), fc, 1.6, sr, 'bp') * env * amp;
-        const sR = bpR.process(lfsrR.next(5700 + 11000 * u, sr, false), fc * 1.04, 1.6, sr, 'bp') * env * amp;
-        L[i] += sL; R[i] += sR;
-        revSendL[i] += sL * 0.5; revSendR[i] += sR * 0.5;
       }
     }
   }
@@ -794,62 +627,56 @@ function renderDrums(hits, totalSamples, stepSec, sr, opts = {}) {
   return { L, R, revSendL, revSendR, kickTimes };
 }
 
-// --- Stereo Effects: Ping-Pong Echo & Cavernous Stone-Hall Cathedral Reverb ---
+// --- Stereo Effects: Dotted-Eighth Delay (00-menu.ogg) + Cold Starlit Shimmer Reverb (Lustre) ---
 
 function applyPingPongDelay(sendL, sendR, delaySecL, delaySecR, feedback, sr) {
   const n = sendL.length;
-  const outL = new Float32Array(n);
-  const outR = new Float32Array(n);
+  const outL = new Float32Array(n), outR = new Float32Array(n);
   const dL = Math.max(1, Math.round(delaySecL * sr));
   const dR = Math.max(1, Math.round(delaySecR * sr));
-  const bufL = new Float32Array(dL);
-  const bufR = new Float32Array(dR);
+  const bufL = new Float32Array(dL), bufR = new Float32Array(dR);
   const lpL = new SVF(), lpR = new SVF(), hpL = new SVF(), hpR = new SVF();
   let idxL = 0, idxR = 0;
 
   for (let i = 0; i < n; i++) {
     const tapL = bufL[idxL], tapR = bufR[idxR];
     outL[i] = tapL; outR[i] = tapR;
-    bufL[idxL] = hpL.process(lpL.process(sendL[i] + tapR * feedback, 3200, 0.75, sr, 'lp'), 260, 0.707, sr, 'hp');
-    bufR[idxR] = hpR.process(lpR.process(sendR[i] + tapL * feedback, 3000, 0.75, sr, 'lp'), 260, 0.707, sr, 'hp');
+    bufL[idxL] = hpL.process(lpL.process(sendL[i] + tapR * feedback, 4800, 0.75, sr, 'lp'), 260, 0.707, sr, 'hp');
+    bufR[idxR] = hpR.process(lpR.process(sendR[i] + tapL * feedback, 4500, 0.75, sr, 'lp'), 260, 0.707, sr, 'hp');
     if (++idxL >= dL) idxL = 0;
     if (++idxR >= dR) idxR = 0;
   }
   return { L: outL, R: outR };
 }
 
-// Lush Dark Stone-Hall Cathedral FDN Reverb (keeps lows clean and highs warm & misty)
-function applyCathedralReverb(sendL, sendR, sr, decayGain = 0.72) {
+// Cold airy Nordic night-sky reverb (FDN with high-passed clear lows and crystalline 4.4 kHz air)
+function applyColdReverb(sendL, sendR, sr, decayGain = 0.76) {
   const n = sendL.length;
   const delays = [
-    Math.round(0.0373 * sr),
-    Math.round(0.0531 * sr),
-    Math.round(0.0719 * sr),
-    Math.round(0.0977 * sr),
+    Math.round(0.0413 * sr),
+    Math.round(0.0587 * sr),
+    Math.round(0.0797 * sr),
+    Math.round(0.1061 * sr),
   ];
   const bufs = delays.map(d => new Float32Array(d));
   const idxs = [0, 0, 0, 0];
   const lp = [new SVF(), new SVF(), new SVF(), new SVF()];
   const hpL = new SVF(), hpR = new SVF();
-  const outL = new Float32Array(n);
-  const outR = new Float32Array(n);
+  const outL = new Float32Array(n), outR = new Float32Array(n);
 
   for (let i = 0; i < n; i++) {
-    const d0 = bufs[0][idxs[0]];
-    const d1 = bufs[1][idxs[1]];
-    const d2 = bufs[2][idxs[2]];
-    const d3 = bufs[3][idxs[3]];
+    const d0 = bufs[0][idxs[0]], d1 = bufs[1][idxs[1]], d2 = bufs[2][idxs[2]], d3 = bufs[3][idxs[3]];
     const h0 = 0.5 * (d0 + d1 + d2 + d3);
     const h1 = 0.5 * (d0 - d1 + d2 - d3);
     const h2 = 0.5 * (d0 + d1 - d2 - d3);
     const h3 = 0.5 * (d0 - d1 - d2 + d3);
-    bufs[0][idxs[0]] = lp[0].process(sendL[i] + h0 * decayGain, 2400, 0.7, sr, 'lp');
-    bufs[1][idxs[1]] = lp[1].process(sendR[i] + h1 * decayGain, 2200, 0.7, sr, 'lp');
-    bufs[2][idxs[2]] = lp[2].process(sendL[i] * 0.65 + sendR[i] * 0.35 + h2 * decayGain, 2100, 0.7, sr, 'lp');
-    bufs[3][idxs[3]] = lp[3].process(sendR[i] * 0.65 + sendL[i] * 0.35 + h3 * decayGain, 2350, 0.7, sr, 'lp');
+    bufs[0][idxs[0]] = lp[0].process(sendL[i] + h0 * decayGain, 4400, 0.7, sr, 'lp');
+    bufs[1][idxs[1]] = lp[1].process(sendR[i] + h1 * decayGain, 4100, 0.7, sr, 'lp');
+    bufs[2][idxs[2]] = lp[2].process(sendL[i] * 0.6 + sendR[i] * 0.4 + h2 * decayGain, 3800, 0.7, sr, 'lp');
+    bufs[3][idxs[3]] = lp[3].process(sendR[i] * 0.6 + sendL[i] * 0.4 + h3 * decayGain, 4300, 0.7, sr, 'lp');
     for (let k = 0; k < 4; k++) if (++idxs[k] >= delays[k]) idxs[k] = 0;
-    outL[i] = hpL.process((d0 + d2) * 0.52, 165, 0.707, sr, 'hp');
-    outR[i] = hpR.process((d1 + d3) * 0.52, 165, 0.707, sr, 'hp');
+    outL[i] = hpL.process((d0 + d2) * 0.52, 230, 0.707, sr, 'hp');
+    outR[i] = hpR.process((d1 + d3) * 0.52, 230, 0.707, sr, 'hp');
   }
   return { L: outL, R: outR };
 }
@@ -857,13 +684,13 @@ function applyCathedralReverb(sendL, sendR, sr, decayGain = 0.72) {
 function buildDuckCurve(kickTimes, totalSamples, sr) {
   const curve = new Float32Array(totalSamples);
   curve.fill(1.0);
-  const att = Math.max(1, Math.round(0.003 * sr));
-  const rel = Math.round(0.095 * sr);
+  const att = Math.max(1, Math.round(0.0025 * sr));
+  const rel = Math.round(0.080 * sr);
   for (const kIdx of kickTimes) {
     const end = Math.min(totalSamples, kIdx + att + rel);
     for (let i = kIdx; i < end; i++) {
       const d = i - kIdx;
-      const dip = d < att ? (d / att) : Math.exp(-(d - att) / (rel * 0.44));
+      const dip = d < att ? (d / att) : Math.exp(-(d - att) / (rel * 0.42));
       const val = 1 - dip;
       if (val < curve[i]) curve[i] = val;
     }
@@ -919,25 +746,6 @@ export function renderTrack(track, options = {}) {
   for (const ch of track.channels) {
     if (mute.has(ch.id)) continue;
 
-    let mono;
-    if (ch.kind === 'chord') {
-      const baseEvs = parseChordBars(ch.bars, ch.baseOctave ?? 4);
-      const allEvs = [];
-      for (let p = 0; p < passes; p++) {
-        const off = p * track.bars * 16;
-        for (const e of baseEvs) allEvs.push({ ...e, step: e.step + off });
-      }
-      mono = renderChordChannel(allEvs, totalSamples, stepSec, sr, ch);
-    } else {
-      const baseEvs = parseMelodyBars(ch.bars);
-      const allEvs = [];
-      for (let p = 0; p < passes; p++) {
-        const off = p * track.bars * 16;
-        for (const e of baseEvs) allEvs.push({ ...e, step: e.step + off });
-      }
-      mono = renderMelodicChannel(allEvs, totalSamples, stepSec, sr, ch);
-    }
-
     const gain = ch.gain ?? 0.5;
     const pan = ch.pan ?? 0;
     const gL = Math.cos((pan + 1) * Math.PI * 0.25) * gain;
@@ -945,55 +753,63 @@ export function renderTrack(track, options = {}) {
     const duckAmt = ch.duck ?? 0;
     const delaySend = ch.delaySend ?? 0;
     const revSend = ch.reverbSend ?? 0;
-    const echoSteps = ch.echoSteps ?? 0;
-    const echoGain = ch.echoGain ?? 0;
-    const echoDelaySamples = Math.round(echoSteps * stepSec * sr);
-    const echoPan = ch.echoPan ?? -pan;
-    const eL = Math.cos((echoPan + 1) * Math.PI * 0.25) * gain * echoGain;
-    const eR = Math.sin((echoPan + 1) * Math.PI * 0.25) * gain * echoGain;
 
-    for (let i = 0; i < totalSamples; i++) {
-      const duck = duckAmt > 0 ? (1 - duckAmt * (1 - duckCurve[i])) : 1;
-      const v = mono[i] * duck;
-      synthL[i] += v * gL;
-      synthR[i] += v * gR;
-      if (delaySend > 0) {
-        delSendL[i] += v * gL * delaySend;
-        delSendR[i] += v * gR * delaySend;
+    if (ch.kind === 'chord') {
+      const baseEvs = parseChordBars(ch.bars, ch.baseOctave ?? 4);
+      const allEvs = [];
+      for (let p = 0; p < passes; p++) {
+        const off = p * track.bars * 16;
+        for (const e of baseEvs) allEvs.push({ ...e, step: e.step + off });
       }
-      if (revSend > 0) {
-        revSendL[i] += v * gL * revSend;
-        revSendR[i] += v * gR * revSend;
+      const st = renderChordChannel(allEvs, totalSamples, stepSec, sr, ch);
+      const isStereo = ch.mode === 'tremWall';
+      for (let i = 0; i < totalSamples; i++) {
+        const duck = duckAmt > 0 ? (1 - duckAmt * (1 - duckCurve[i])) : 1;
+        const vL = isStereo ? st.L[i] * gain * duck : st.L[i] * gL * duck;
+        const vR = isStereo ? st.R[i] * gain * duck : st.R[i] * gR * duck;
+        synthL[i] += vL; synthR[i] += vR;
+        if (delaySend > 0) { delSendL[i] += vL * delaySend; delSendR[i] += vR * delaySend; }
+        if (revSend > 0) { revSendL[i] += vL * revSend; revSendR[i] += vR * revSend; }
       }
-      if (echoGain > 0 && i >= echoDelaySamples) {
-        const ev = mono[i - echoDelaySamples] * duck;
-        synthL[i] += ev * eL;
-        synthR[i] += ev * eR;
+    } else {
+      const baseEvs = parseMelodyBars(ch.bars);
+      const allEvs = [];
+      for (let p = 0; p < passes; p++) {
+        const off = p * track.bars * 16;
+        for (const e of baseEvs) allEvs.push({ ...e, step: e.step + off });
+      }
+      const mono = renderMelodicChannel(allEvs, totalSamples, stepSec, sr, ch);
+      for (let i = 0; i < totalSamples; i++) {
+        const duck = duckAmt > 0 ? (1 - duckAmt * (1 - duckCurve[i])) : 1;
+        const v = mono[i] * duck;
+        synthL[i] += v * gL; synthR[i] += v * gR;
+        if (delaySend > 0) { delSendL[i] += v * gL * delaySend; delSendR[i] += v * gR * delaySend; }
+        if (revSend > 0) { revSendL[i] += v * gL * revSend; revSendR[i] += v * gR * revSend; }
       }
     }
   }
 
-  // 3. Tempo-synced stereo ping-pong echo
+  // 3. Dotted-eighth stereo delay (matches 00-menu.ogg's lush rhythmic echo!)
   const delayed = applyPingPongDelay(
     delSendL, delSendR,
     (track.delayStepsL ?? 3) * stepSec,
-    (track.delayStepsR ?? 6) * stepSec,
-    track.delayFeedback ?? 0.34,
+    (track.delayStepsR ?? 3) * stepSec,
+    track.delayFeedback ?? 0.38,
     sr
   );
 
-  // 4. Cavernous dark cathedral stone-hall reverb
-  const reverb = applyCathedralReverb(revSendL, revSendR, sr, track.reverbDecay ?? 0.72);
-  const revMix = track.reverbWet ?? 0.38;
+  // 4. Cold Nordic shimmer reverb (Lustre atmosphere)
+  const reverb = applyColdReverb(revSendL, revSendR, sr, track.reverbDecay ?? 0.76);
+  const revMix = track.reverbWet ?? 0.36;
 
-  // 5. Extract second pass (seamless loop wrap) and combine warm synth/reverb + crisp drums
+  // 5. Extract second pass for seamless looping
   const startOff = passes > 1 ? loopSamples : 0;
   const preL = new Float32Array(loopSamples);
   const preR = new Float32Array(loopSamples);
   for (let i = 0; i < loopSamples; i++) {
     const j = startOff + i;
-    const sL = Math.tanh((synthL[j] + delayed.L[j] + reverb.L[j] * revMix) * 0.88) / 0.88;
-    const sR = Math.tanh((synthR[j] + delayed.R[j] + reverb.R[j] * revMix) * 0.88) / 0.88;
+    const sL = Math.tanh((synthL[j] + delayed.L[j] + reverb.L[j] * revMix) * 0.85) / 0.85;
+    const sR = Math.tanh((synthR[j] + delayed.R[j] + reverb.R[j] * revMix) * 0.85) / 0.85;
     preL[i] = sL + drumL[j];
     preR[i] = sR + drumR[j];
   }
@@ -1017,12 +833,12 @@ export function renderTrack(track, options = {}) {
   const gainDb = options.noNormalize ? 0 : (targetLoudDb - maxRmsDb);
   const masterGain = Math.pow(10, gainDb / 20);
 
-  // 7. Clean brickwall peak limiter at -1.0 dBFS (0.891)
+  // 7. Transparent brickwall peak limiter at -1.0 dBFS (0.891)
   const finalL = new Float32Array(loopSamples);
   const finalR = new Float32Array(loopSamples);
   const ceil = 0.891;
   let envLim = 1.0;
-  const relCoeff = Math.exp(-1 / (0.050 * sr));
+  const relCoeff = Math.exp(-1 / (0.048 * sr));
   let peakOut = 0;
   let sumAll = 0;
 
@@ -1033,12 +849,10 @@ export function renderTrack(track, options = {}) {
     const needed = pk > ceil ? ceil / pk : 1.0;
     if (needed < envLim) envLim = needed;
     else envLim = envLim * relCoeff + (1 - relCoeff);
-    l *= envLim;
-    r *= envLim;
+    l *= envLim; r *= envLim;
     if (l > ceil) l = ceil; else if (l < -ceil) l = -ceil;
     if (r > ceil) r = ceil; else if (r < -ceil) r = -ceil;
-    finalL[i] = l;
-    finalR[i] = r;
+    finalL[i] = l; finalR[i] = r;
     const m = 0.5 * (l + r);
     sumAll += m * m;
     const ap = Math.max(Math.abs(l), Math.abs(r));

@@ -73,18 +73,19 @@ back when she shrinks again.
 ## Build
 ```
 python3 tools/maps.py   # levels are built here -> src/03_maps.js
-python3 build.py        # bundles src/*.js + fonts into dist/index.html, copies music/audio/*.ogg to dist/music/ (or `npm run build`)
+python3 build.py        # bundles src/*.js + fonts into dist/index.html, copies music/audio/*.ogg + music/index.html to dist/music/ (or `npm run build`)
 ```
 To put the game on itch.io, zip the contents of `dist/` (`index.html` and the `music` folder).
 
 ## Music
 Eleven chiptune tracks, the main menu and one per chapter, all built around the same step (the menu hook's d up to a)
-and synthesized entirely from code with no samples. See [music/README.md](music/README.md) for the full track list.
+and synthesized entirely from code with no samples. See [music/README.md](music/README.md) for the full track list, or
+open `/music/` on any served build (`music/index.html`) to listen to every track side-by-side.
 
-- `music/chip/` holds the zero-dependency dungeon-synth multi-chip DSP tracker (`engine.mjs`, `render.mjs`) used for Chapters V and X
-  (cathedral pipe organ, lo-fi formant dark choir, baroque harpsichord, tubular bells, gothic pulse-reed lead, VRC6 cello harmony,
-  Moog-pulse bass, war-drums & stone-hall reverb). Run `node music/chip/render.mjs` (needs only Node + `ffmpeg`) to render
-  `music/chip/NN-*.mjs` to `music/audio/NN-*.ogg`.
+- `music/chip/` holds the zero-dependency atmospheric chiptune DSP tracker (`engine.mjs`, `render.mjs`) used for Chapters V and X
+  (matching `00-menu.ogg`'s clean pulse lead, resonant pulse bass, shimmering 12.5% arps, square stabs & crisp drums, layered
+  with Lustre-inspired starlit frost bells, wide-stereo tremolo synth haze & cold FDN reverb). Run `node music/chip/render.mjs`
+  (needs only Node + `ffmpeg`) to render `music/chip/NN-*.mjs` to `music/audio/NN-*.ogg`.
 - `music/strudel/` holds the [Strudel](https://strudel.cc) sketches for the remaining tracks; `music/tools/mix.mjs` balances
   and renders them via strudel.cc in headless Chrome (needs `@strudel/transpiler`, `playwright-core`, Chrome, and `ffmpeg`).
 - The game loops the `.ogg` of the current chapter through the same filter, drive and volume as before: the music still

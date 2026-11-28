@@ -19,10 +19,12 @@ dist = os.environ.get('OUT', 'dist')
 os.makedirs(os.path.join(root, dist), exist_ok=True)
 open(os.path.join(root, dist, 'index.html'), 'w', encoding='utf-8', newline='\n').write(out)
 open(os.path.join(root, dist, 'bundle.js'), 'w', encoding='utf-8', newline='\n').write(js)
-# the soundtrack: rendered tracks (music/audio/*.ogg, made by music/tools/mix.mjs) are served next to the page
+# the soundtrack: rendered tracks (music/audio/*.ogg) + OST player page (music/index.html) are served under /music/
 import shutil
 tracks = sorted(glob.glob(os.path.join(root, 'music', 'audio', '*.ogg')))
 if tracks:
     os.makedirs(os.path.join(root, dist, 'music'), exist_ok=True)
     for t in tracks: shutil.copy2(t, os.path.join(root, dist, 'music'))
+    ost_page = os.path.join(root, 'music', 'index.html')
+    if os.path.exists(ost_page): shutil.copy2(ost_page, os.path.join(root, dist, 'music', 'index.html'))
 print('built', len(out)//1024, 'KB from', [os.path.basename(p) for p in parts], '+', len(tracks), 'music tracks')

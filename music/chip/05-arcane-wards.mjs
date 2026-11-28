@@ -1,512 +1,357 @@
-// SHIFT & SORCERY - V - THE ARCANE WARDS - "catacomb of wards"
-// Dark Gothic Dungeon-Synth Chiptune: C harmonic minor | 108 BPM | 32 bars (71.1 s seamless loop)
+// SHIFT & SORCERY - V - THE ARCANE WARDS - "night wards"
+// Starlit Chiptune x Atmospheric Black-Metal (00-menu.ogg palette + Lustre melancholy)
+// Key: C minor / C harmonic minor | 100 BPM | 28 bars (67.2 s seamless loop)
 //
-// Voices: cold baroque harpsichord, cathedral pipe organ, haunting lo-fi dungeon choir,
-//         tolling tubular bell, warm filtered gothic pulse-reed lead, dark VRC6 cello harmony,
-//         brooding Moog-chip bass, war-drums & frame drums in a stone-hall reverb.
+// Who plays (kept clean and spacious, just like 00-menu.ogg):
+//   - pulse lead (0.25 thin in theme, 0.5 full in second strain) with dotted-eighth delay
+//   - thin 0.125 pulse shimmering 16th arpeggios & fast buzzy square chord stabs (they take turns)
+//   - starry cold triangle-bell melody (Lustre-inspired frost keyboard)
+//   - cold wide-stereo atmospheric tremolo synth wall (Lustre shoegaze/atmo-black haze)
+//   - resonant snappy pulse bass (00-menu.ogg style) & crisp triangle-kick / white-noise drums
 //
-// Form:
-//   Bars  1-4  : Sanctum Intro — tolling bell, cold harpsichord (low -> high case), dark choir & war-drums
-//   Bars  5-12 : Theme A — brooding gothic march quoting the menu hook (C -> G -> Ab -> G)
-//   Bars 13-20 : Theme B — "Shifting Monoliths" (driving full-time dark action, Fm -> Cm -> Ddim -> G7)
-//   Bars 21-24 : Stone Echo Break — haunted triangle/bell menu motif, choir swell, frame-drum procession
-//   Bars 25-32 : Procession A' — full cathedral organ + twin dark voices + driving beat back into loop
+// Form (28 bars, 67.2 s):
+//   Bars  1-4  : Intro — shimmering 12.5% arps, starry hook, long bass, cold night haze
+//   Bars  5-12 : Theme A — half-time groove (00-menu feel), melancholic melody (low then octave up)
+//   Bars 13-20 : Strain B — full-time Lustre bloom: wide tremolo wall, buzzy stabs, soaring trance tune
+//   Bars 21-24 : Break — bass, beat, arps, and the starry hook alone, plus a clean tom fill
+//   Bars 25-28 : Coda — final hypnotic 4-bar statement gliding seamlessly back into the intro
 
-const bpm = 108;
-const bars = 32;
+const bpm = 100;
+const bars = 28;
 
-// --- Lead: Warm Dark-Filtered Gothic Pulse-Reed (stays in rich brooding C4-G5 range!) ---
+// --- Lead: Clean 00-menu.ogg Pulse Wave (0.25 in bars 1-12, 0.5 in bars 13-28) ---
 const leadBars = [
-  // Intro (1-4): lets tolling bell, harpsichord & choir establish the crypt atmosphere
-  '.', '.', '.',
-  '. . . . | . . . . | . . . . | G4_ . B4 .',
-
-  // Theme A (5-12): Cm | Ab | Fm | G7 | Cm | Ab | Ddim | G7
-  // Directly echoes 00-menu's iconic motif (root -> 5 -> b6 -> 5) in dark gothic phrasing!
-  'C5! - G5 - | Ab5 - - G5 | - - . Eb5 | D5 - C5 -',
-  'Eb5 - - D5 | C5 - - . | . Ab4 C5 Eb5 | F5 - Eb5 -',
-  'F5! - C5 - | Ab5 - G5 F5 | Eb5 - D5 C5 | D5 - - .',
-  'B4>D5! - - G5 | F5 - Eb5 D5 | B4 - - D5 | G5 - . .',
-  'G5! - . C5 | Eb5 - G5 - | Ab5 - G5 F5 | Eb5 - - .',
-  'Ab5! - . Eb5 | G5 - F5 Eb5 | C5 - - Eb5 | Ab5 - G5 -',
-  'F5! - . D5 | B4 - D5 F5 | Ab5! - G5 F5 | D5 - . .',
-  'G5! - - F5 | D5 - B4 - | D5 - G5 - | B5! - . .',
-
-  // Theme B — Shifting Monoliths (13-20): Fm | Cm | Ddim | G7 | Ab | Fm | G7 | G7
-  'Ab5! - - G5 | F5 - - Eb5 | C5 - Eb5 F5 | Ab5 - - .',
-  'G5! - - F5 | Eb5 - - D5 | C5 - D5 Eb5 | G5 - - .',
-  'F5! - . Ab5 | B5 - Ab5 F5 | D5 - F5 Ab5 | B5! - . .',
-  'G5! - F5 D5 | B4 - D5 G5 | F5 - D5 B4 | G4 - . .',
-  'C6! - - Bb5 | Ab5 - - G5 | Eb5 - G5 Ab5 | C6 - - .',
-  'Ab5! - - G5 | F5 - - C5 | F5 - G5 Ab5 | C6 - B5 Ab5',
-  'G5! - - F5 | D5 - - B4 | G5 - F5 D5 | B4 - D5 F5',
-  'G5! - B5 - | D6 - - B5 | G5 F5 D5 B4 | G4 - . .',
-
-  // Stone Echo Break (21-24): rests while haunted ocarina/triangle quotes menu hook
-  '.', '.', '.',
-  '. . . . | . . . . | G4 . B4 . | D5 F5 G5 B5',
-
-  // Procession A' (25-32): full gothic power return!
-  'C5! - G5 - | Ab5 - - G5 | - - Eb5 D5 | C5 - Eb5 G5',
-  'Ab5! - . G5 | Eb5 - - C5 | Eb5 - F5 G5 | Ab5 - G5 F5',
-  'F5! - C5 - | Ab5 - G5 F5 | Eb5 - D5 C5 | D5 - F5 Ab5',
-  'B4>D5! - - G5 | B5 - Ab5 G5 | F5 - D5 B4 | G5 - . .',
-  'C6! - . G5 | Ab5 - - G5 | Eb5 - G5 C6 | Bb5 - G5 -',
-  'Ab5! - . Eb5 | G5 - F5 Eb5 | C5 - Eb5 Ab5 | G5 - F5 Eb5',
-  'F5! - . D5 | B4 - D5 F5 | Ab5! - G5 F5 | D5 - F5 Ab5',
-  'G5! - - F5 | D5 - B4 - | G4 B4 D5 F5 | G5! . . .',
-];
-
-// --- Dark Cello / VRC6 Counter-Voice (rich brooding thirds & melancholic harmony) ---
-const celloBars = [
-  '.', '.', '.', '.',
-  // Silent first 4 bars of A to give space, enters darkly at bar 9
-  '.', '.', '.', '.',
-  'Eb4 - - . | C4 - Eb4 - | F4 - Eb4 D4 | C4 - - .',
-  'Eb4 - - . | Eb4 - D4 C4 | Ab3 - - C4 | Eb4 - D4 -',
-  'D4 - - . | Ab3 - B3 D4 | F4 - Eb4 D4 | B3 - . .',
-  'D4 - - D4 | B3 - G3 - | B3 - D4 - | G4 - . .',
-
-  // Theme B (13-20): deep mournful cello harmony under the soaring lead
-  'F4! - - Eb4 | C4 - - C4 | Ab3 - C4 D4 | F4 - - .',
-  'Eb4! - - D4 | C4 - - B3 | G3 - B3 C4 | Eb4 - - .',
-  'D4! - . F4 | Ab4 - F4 D4 | B3 - D4 F4 | Ab4 - . .',
-  'D4! - D4 B3 | G3 - B3 D4 | D4 - B3 G3 | G3 - . .',
-  'Ab4! - - G4 | Eb4 - - Eb4 | C4 - Eb4 F4 | Ab4 - - .',
-  'F4! - - Eb4 | C4 - - Ab3 | C4 - Eb4 F4 | Ab4 - G4 F4',
-  'D4! - - D4 | B3 - - G3 | D4 - D4 B3 | G3 - B3 D4',
-  'D4! - G4 - | B4 - - G4 | D4 D4 B3 G3 | G3 - . .',
-
-  // Break (21-24): rests
+  // Intro (1-4): lets starry bell & arps open the night sky
   '.', '.', '.', '.',
 
-  // Procession A' (25-32): dark counter-melody & thirds
-  'G4 - Eb4 - | F4 - - Eb4 | - - C4 B3 | G3 - C4 Eb4',
-  'Eb4 - . Eb4 | C4 - - Ab3 | C4 - D4 Eb4 | F4 - Eb4 D4',
-  'C4 - Ab3 - | F4 - Eb4 C4 | C4 - B3 Ab3 | B3 - D4 F4',
-  'G3>B3 - - D4 | G4 - F4 D4 | D4 - B3 G3 | D4 - . .',
-  'G4 - . Eb4 | F4 - - Eb4 | C4 - Eb4 G4 | G4 - Eb4 -',
-  'Eb4 - . C4 | Eb4 - D4 C4 | Ab3 - C4 Eb4 | Eb4 - D4 C4',
-  'D4 - . B3 | Ab3 - B3 D4 | F4 - Eb4 D4 | B3 - D4 F4',
-  'D4 - - D4 | B3 - G3 - | G3 B3 D4 F4 | D4 . . .',
+  // Theme A — Half-time melancholic groove (5-12): Cm | Ab | Fm | G | Cm | Ab | Eb | Bb
+  'C5 - G5 - | Ab5 - - G5 | - - - . | . . Eb5 F5',
+  'G5 - - Ab5 | C6 - - . | . . Bb5 Ab5 | G5 - Eb5 -',
+  'F5 - - Ab5 | C6 - - Bb5 | Ab5 - G5 F5 | G5 - - .',
+  'G5 - - F5 | D5 - - . | . . D5 F5 | G5 - B5 -',
+  // Octave-up lift (exact 00-menu emotional arc!)
+  'C6 - - G5 | Ab5 - - G5 | - - - . | . . Eb5 F5',
+  'G5 - - Eb5 | C5 - - . | . . Eb5 G5 | Ab5 - G5 -',
+  'Bb5 - - G5 | Eb5 - - G5 | Bb5 - - C6 | Bb5 - G5 -',
+  'F5 - - D5 | Bb4 - - D5 | F5 - - . | . . . .',
+
+  // Strain B — Full-time Lustre Trance (13-20): Ab | Bb | Cm | Cm | Ab | Bb | Gm | G
+  // Hypnotic, aching, wide-interval soaring melody!
+  'Eb6 - - D6 | C6 - - Bb5 | G5 - - . | . . Ab5 Bb5',
+  'C6 - - Bb5 | F5 - - . | . . G5 Bb5 | D6 - - .',
+  'Eb6 - - D6 | C6 - - G5 | Eb5 - - G5 | C6 - - .',
+  'C6 - - Bb5 | G5 - - . | . . F5 G5 | Bb5 - - .',
+  'Eb6 - - D6 | C6 - - Bb5 | G5 - - Bb5 | C6 - - .',
+  'D6 - - C6 | Bb5 - - F5 | D5 - - F5 | Bb5 - - .',
+  'Bb5 - - A5 | G5 - - D5 | G5 - - A5 | Bb5 - - .',
+  'B5 - - G5 | D6 - - B5 | G5 - - F5 | D5 - - .',
+
+  // Break (21-24): rests so bass, drums & starry bell groove alone (exact 00-menu breather!)
+  '.', '.', '.', '.',
+
+  // Final Hypnotic Return (25-28): Cm | Ab | Fm | G
+  'C6 - - G5 | Ab5 - - G5 | - - Eb5 D5 | C5 - Eb5 G5',
+  'Ab5 - - G5 | Eb5 - - C5 | Eb5 - - G5 | Ab5 - G5 -',
+  'F5 - - Ab5 | C6 - - Bb5 | Ab5 - G5 F5 | G5 - - .',
+  'G5 - - F5 | D5 - - B4 | D5 - - . | . . . .',
 ];
 
-// --- Cold Baroque Harpsichord (arcane lowercase / UPPERCASE register figure with breathing room!) ---
-const harpBars = [
-  // Intro (1-4): 2 bars low (lowercase) -> 2 bars high (UPPERCASE) — clear, cold, spacious!
-  'C3 . G3 . | Eb3 . G3 . | C4 . G3 . | Eb3 . D3 .',
-  'C3 . G3 . | Eb3 . G3 . | B3 . G3 . | Eb3 . C3 .',
-  'Ab4 . Eb5 . | C5 . Eb5 . | Ab5 . G5 . | Eb5 . C5 .',
-  'G4 . D5 . | B4 . D5 . | G5 . F5 . | D5 . B4 .',
+// --- Starry Cold Bell / Triangle (Lustre frost-keyboard + 00-menu.ogg `box` hook!) ---
+const starBellBars = [
+  // Intro (1-4): cold starry hook (C -> G -> Ab -> G) floating over arps!
+  'C5 - - . | G5 - - . | Ab5 - - . | G5 - - .',
+  'Eb5 - - . | G5 - - . | Ab5 - - . | C6 - - .',
+  'Bb5 - - . | G5 - - . | Eb5 - - . | G5 - - .',
+  'F5 - - . | D5 - - . | Bb4 - - . | D5 - - .',
 
-  // Theme A (5-12): subtle sparse baroque accompaniment (keeps verse clean & moody!)
-  'C3 . G3 Eb3 | . . G3 . | C4 . G3 . | . . . .',
-  'Ab2 . Eb3 C3 | . . Eb3 . | Ab3 . Eb3 . | . . . .',
-  'F2 . C3 Ab2 | . . C3 . | F3 . C3 . | . . . .',
-  'G2 . D3 B2 | . . D3 . | G3 . F3 . | D3 . B2 .',
-  'C4 . G4 Eb4 | . . G4 . | C5 . G4 . | . . . .',
-  'Ab3 . Eb4 C4 | . . Eb4 . | Ab4 . Eb4 . | . . . .',
-  'D4 . Ab4 F4 | . . Ab4 . | B4 . Ab4 . | F4 . D4 .',
-  'G3 . D4 B3 | . . F4 . | G4 . D4 . | B3 . G3 .',
+  // Theme A (5-12): rests to leave lead crystal clear
+  '.', '.', '.', '.', '.', '.', '.', '.',
 
-  // Theme B — Shifting Monoliths (13-20): flowing Castlevania baroque arpeggios!
-  'F3 C4 Ab3 C4 | F4 C4 Ab3 C4 | F3 C4 Ab3 C4 | F4 Eb4 C4 Ab3',
-  'C3 G3 Eb3 G3 | C4 G3 Eb3 G3 | C3 G3 Eb3 G3 | C4 Bb3 G3 Eb3',
-  'D3 Ab3 F3 Ab3 | B3 Ab3 F3 Ab3 | D4 Ab3 F3 Ab3 | B3 Ab3 F3 D3',
-  'G3 D4 B3 D4 | F4 D4 B3 D4 | G4 F4 D4 B3 | G3 . . .',
-  'Ab3 Eb4 C4 Eb4 | Ab4 Eb4 C4 Eb4 | Ab3 Eb4 C4 Eb4 | Ab4 G4 Eb4 C4',
-  'F3 C4 Ab3 C4 | F4 C4 Ab3 C4 | F3 C4 Ab3 C4 | F4 Eb4 C4 Ab3',
-  'G3 D4 B3 D4 | F4 D4 B3 D4 | G4 D4 B3 D4 | F4 D4 B3 G3',
-  'G3 B3 D4 F4 | G4 F4 D4 B3 | G3 B3 D4 G4 | B4! . . .',
+  // Strain B (13-20): hypnotic Lustre twinkling high counter-melody (simple, freezing, transcendent!)
+  'C6 - . . | G6 - . . | Eb6 - . . | C6 - . .',
+  'D6 - . . | F6 - . . | D6 - . . | Bb5 - . .',
+  'Eb6 - . . | G6 - . . | Eb6 - . . | C6 - . .',
+  'G5 - . . | C6 - . . | Eb6 - . . | G6 - . .',
+  'C6 - . . | G6 - . . | Eb6 - . . | C6 - . .',
+  'D6 - . . | F6 - . . | D6 - . . | Bb5 - . .',
+  'D6 - . . | G6 - . . | D6 - . . | Bb5 - . .',
+  'D6 - . . | G6 - . . | F6 - . . | D6 - . .',
 
-  // Break (21-24): rests first 2 bars so ocarina hook echoes alone, then creeps back in!
-  '.', '.',
-  'F3 . C4 . | Ab3 . C4 . | F4 . C4 . | Ab3 . F3 .',
-  'G3 . D4 . | B3 . D4 . | G4 B4 D5 F5 | G5 . . .',
+  // Break (21-24): lonely starry menu hook returns!
+  'C5 - - . | G5 - - . | Ab5 - - . | G5 - - .',
+  'Eb5 - - . | G5 - - . | Ab5 - - . | C6 - - .',
+  'F5 - - . | Ab5 - - . | C6 - - . | Ab5 - - .',
+  'G5 - - . | B5 - - . | D6 - - . | . . . .',
 
-  // Procession A' (25-32): alternating lowercase / UPPERCASE baroque arps
-  'C3 G3 Eb3 G3 | C4 G3 Eb3 G3 | C3 G3 Eb3 G3 | C4 G3 Eb3 D3',
-  'Ab2 Eb3 C3 Eb3 | Ab3 Eb3 C3 Eb3 | Ab2 Eb3 C3 Eb3 | Ab3 G3 Eb3 C3',
-  'F3 C4 Ab3 C4 | F4 C4 Ab3 C4 | F3 C4 Ab3 C4 | F4 Eb4 C4 Ab3',
-  'G3 D4 B3 D4 | F4 D4 B3 D4 | G4 F4 D4 B3 | G3 D4 B3 G3',
-  'C4 G4 Eb4 G4 | C5 G4 Eb4 G4 | C4 G4 Eb4 G4 | C5 Bb4 G4 Eb4',
-  'Ab3 Eb4 C4 Eb4 | Ab4 Eb4 C4 Eb4 | Ab3 Eb4 C4 Eb4 | Ab4 G4 Eb4 C4',
-  'D4 Ab4 F4 Ab4 | B4 Ab4 F4 Ab4 | D5 B4 Ab4 F4 | D4 B3 Ab3 F3',
-  'G3 D4 B3 D4 | F4 D4 B3 G3 | D3 B2 G2 B2 | D3 . . .',
+  // Final Return (25-28): gentle high starlight chime
+  'G6 - . . | . . . . | Eb6 - . . | . . . .',
+  'Ab6 - . . | . . . . | Eb6 - . . | . . . .',
+  'F6 - . . | . . . . | C6 - . . | . . . .',
+  'G6 - . . | . . . . | D6 - . . | . . . .',
 ];
 
-// --- Cathedral Pipe Organ (massive gothic pillars on Intro, Chorus B & Procession A') ---
-const organBars = [
-  // Intro (1-4): dark organ drone
+// --- Thin 0.125 Pulse Shimmering 16th-Note Arp (exact 00-menu.js [0 2 4 7 9 7 4 2]*2 pattern!) ---
+const arpCm = 'C4 Eb4 G4 C5 | D5 C5 G4 Eb4 | C4 Eb4 G4 C5 | D5 C5 G4 Eb4';
+const arpAb = 'Ab3 C4 Eb4 Ab4 | Bb4 Ab4 Eb4 C4 | Ab3 C4 Eb4 Ab4 | Bb4 Ab4 Eb4 C4';
+const arpEb = 'Eb4 G4 Bb4 Eb5 | F5 Eb5 Bb4 G4 | Eb4 G4 Bb4 Eb5 | F5 Eb5 Bb4 G4';
+const arpBb = 'Bb3 D4 F4 Bb4 | C5 Bb4 F4 D4 | Bb3 D4 F4 Bb4 | C5 Bb4 F4 D4';
+const arpFm = 'F3 Ab3 C4 F4 | G4 F4 C4 Ab3 | F3 Ab3 C4 F4 | G4 F4 C4 Ab3';
+const arpG  = 'G3 B3 D4 G4 | Ab4 G4 D4 B3 | G3 B3 D4 G4 | Ab4 G4 D4 B3';
+
+const arpBars = [
+  // Intro (1-4)
+  arpCm, arpAb, arpEb, arpBb,
+  // Theme A (5-12)
+  arpCm, arpAb, arpFm, arpG,
+  arpCm, arpAb, arpEb, arpBb,
+  // Strain B (13-20): mutes cleanly so buzzy stabs & Lustre tremolo wall take over! (exact 00-menu discipline)
+  '.', '.', '.', '.', '.', '.', '.', '.',
+  // Break (21-24) & Coda (25-28): arps sparkle back in!
+  arpCm, arpAb, arpFm, arpG,
+  arpCm, arpAb, arpFm, arpG,
+];
+
+// --- Exact 00-menu.js Fast Buzzy Square Chord Stabs (ONLY in Strain B!) ---
+const st = sym => `${sym} - . ${sym} | - . ${sym} . | ${sym} - . ${sym} | - . ${sym} .`;
+const stabBars = [
+  '.', '.', '.', '.',
+  '.', '.', '.', '.', '.', '.', '.', '.',
+  st('Ab'), st('Bb'), st('Cm'), st('Cm'),
+  st('Ab'), st('Bb'), st('Gm'), st('G'),
+  '.', '.', '.', '.',
+  '.', '.', '.', '.',
+];
+
+// --- Lustre Cold Atmospheric Tremolo Wall (wide freezing shoegaze/atmo-black haze!) ---
+const hold = sym => `${sym} - - - | - - - - | - - - - | - - - -`;
+const wallBars = [
+  // Subtle cold night haze in intro (bars 1-4)
+  `${'Cm_'} - - - | - - - - | - - - - | - - - -`,
+  `${'Ab_'} - - - | - - - - | - - - - | - - - -`,
+  `${'Eb_'} - - - | - - - - | - - - - | - - - -`,
+  `${'Bb_'} - - - | - - - - | - - - - | - - - .`,
+  // Softly absent bars 5-8 so half-time verse breathes super cleanly like 00-menu, blooms subtly bars 9-12!
+  '.', '.', '.', '.',
   'Cm_ - - - | - - - - | - - - - | - - - -',
-  'Cm_ - - - | - - - - | - - - - | - - - .',
-  'Ab_ - - - | - - - - | - - - - | - - - .',
-  'G7 - - - | - - - - | - - - - | - - . .',
-  // Theme A (5-12): silent bars 5-8, enters subtly bars 9-12
+  'Ab_ - - - | - - - - | - - - - | - - - -',
+  'Eb_ - - - | - - - - | - - - - | - - - -',
+  'Bb_ - - - | - - - - | - - - - | - - - .',
+  // Full freezing Lustre bloom in Strain B (13-20)!
+  hold('Ab'), hold('Bb'), hold('Cm'), hold('Cm'),
+  hold('Ab'), hold('Bb'), hold('Gm'), 'G - - - | - - - - | - - - - | - - - .',
+  // Drops out in Break (21-24) for dynamic contrast, returns in Coda (25-28)!
   '.', '.', '.', '.',
-  'Cm_ - - - | - - - - | - - - - | - - - .',
-  'Ab_ - - - | - - - - | - - - - | - - - .',
-  'Ddim_ - - - | - - - - | - - - - | - - - .',
-  'G7 - - - | - - - - | G7 - - . | . . . .',
-  // Theme B (13-20): rich gothic cathedral chords!
-  'Fm! - - - | - - - - | Fm - - - | - - - .',
-  'Cm! - - - | - - - - | Cm - - - | - - - .',
-  'Ddim! - - - | - - - - | Ddim - - - | - - - .',
-  'G7! - - - | - - - - | G7 - - . | . . . .',
-  'Ab! - - - | - - - - | Ab - - - | - - - .',
-  'Fm! - - - | - - - - | Fm - - - | - - - .',
-  'G7! - - - | - - - - | G7 - - - | - - - .',
-  'G7! - - - | - - - - | G7! - . . | . . . .',
-  // Break (21-24): low solemn pedal chords
-  'Cm_ - - - | - - - - | - - - - | - - - .',
-  'Ab_ - - - | - - - - | - - - - | - - - .',
-  'Fm_ - - - | - - - - | - - - - | - - - .',
-  'G7 - - - | - - - - | G7! - - . | . . . .',
-  // Procession A' (25-32): majestic full pipe organ
-  'Cm! - - - | - - - - | Cm - - - | - - - .',
-  'Ab! - - - | - - - - | Ab - - - | - - - .',
-  'Fm! - - - | - - - - | Fm - - - | - - - .',
-  'G7! - - - | - - - - | G7 - - - | - - - .',
-  'Cm! - - - | - - - - | Cm - - - | - - - .',
-  'Ab! - - - | - - - - | Ab - - - | - - - .',
-  'Ddim! - - - | - - - - | Ddim - - - | - - - .',
-  'G7! - - - | - - - - | G7! - . . | . . . .',
+  hold('Cm'), hold('Ab'), hold('Fm'), 'G - - - | - - - - | - - - - | - - - .',
 ];
 
-// --- Haunting 90s Dungeon-Synth Dark Choir Pad ("Ooh" vowel formants floating in reverb) ---
-const choirBars = [
-  'Cm - - - | - - - - | - - - - | - - - -',
-  'Cm - - - | - - - - | - - - - | - - - .',
-  'Ab - - - | - - - - | - - - - | - - - .',
-  'G - - - | - - - - | - - - - | - - . .',
-  '.', '.', '.', '.',
-  'Cm - - - | - - - - | - - - - | - - - .',
-  'Ab - - - | - - - - | - - - - | - - - .',
-  'Ddim - - - | - - - - | - - - - | - - - .',
-  'G - - - | - - - - | - - - - | - - . .',
-  'Fm - - - | - - - - | - - - - | - - - .',
-  'Cm - - - | - - - - | - - - - | - - - .',
-  'Ddim - - - | - - - - | - - - - | - - - .',
-  'G - - - | - - - - | - - - - | - - . .',
-  'Ab - - - | - - - - | - - - - | - - - .',
-  'Fm - - - | - - - - | - - - - | - - - .',
-  'G - - - | - - - - | - - - - | - - - .',
-  'G - - - | - - - - | - - . . | . . . .',
-  'Cm - - - | - - - - | - - - - | - - - .',
-  'Ab - - - | - - - - | - - - - | - - - .',
-  'Fm - - - | - - - - | - - - - | - - - .',
-  'G - - - | - - - - | - - - - | - - . .',
-  'Cm - - - | - - - - | - - - - | - - - .',
-  'Ab - - - | - - - - | - - - - | - - - .',
-  'Fm - - - | - - - - | - - - - | - - - .',
-  'G - - - | - - - - | - - - - | - - - .',
-  'Cm - - - | - - - - | - - - - | - - - .',
-  'Ab - - - | - - - - | - - - - | - - - .',
-  'Ddim - - - | - - - - | - - - - | - - - .',
-  'G - - - | - - - - | - - . . | . . . .',
-];
+// --- Exact 00-menu.ogg Resonant Snappy Pulse Bass ---
+const longB = (r, o) => `${r} - - - | - - - - | - - . . | ${r} - ${o} -`;
+const halfB = (r, o) => `${r} . . . | . . ${r} . | . . . ${r} | ${o} . ${r} .`;
+const fullB = (r, o, f) => `${r} . ${r} ${o} | . ${r} ${o} . | ${r} . ${r} ${o} | . ${f} ${o} .`;
 
-// --- Cathedral Tolling Bell (ominous doom strikes at section entrances!) ---
-const bellBars = [
-  'C3! - - - | - - - - | - - - - | - - - -', '.', '.', '.',
-  'C3! - - - | - - - - | - - - - | - - - .', '.', '.', '.',
-  '.', '.', '.', '.',
-  'F3! - - - | - - - - | - - - - | - - - .', '.', '.', '.',
-  'Ab3! - - - | - - - - | - - - - | - - - .', '.', '.', 'G3! - - - | - - - - | . . . . | . . . .',
-  'C3! - - - | - - - - | - - - - | - - - .', '.', '.', '.',
-  'C3! - - - | - - - - | - - - - | - - - .', '.', '.', '.',
-  '.', '.', '.', 'G3! - - - | - - - - | . . . . | . . . .',
-];
-
-// --- Haunted Triangle Ocarina / Music Box (plays the Menu Hook in Break C!) ---
-const boxBars = [
-  '.', '.', '.', '.',
-  '.', '.', '.', '.', '.', '.', '.', '.',
-  '.', '.', '.', '.', '.', '.', '.', '.',
-  // Break C (21-24): eerie menu motif (C -> G -> Ab -> G) echoing in stone corridors!
-  'C5! - . G5 | Ab5 - - G5 | - - . . | . . . .',
-  'Eb5 - . G5 | Ab5 - - C6 | - - . . | . . . .',
-  'F5! - . Ab5 | C6 - - Ab5 | - - . . | . . . .',
-  'G5! - . B5 | D6 - - B5 | G5 - . . | . . . .',
-  '.', '.', '.', '.', '.', '.', '.', '.',
-];
-
-// --- Deep Brooding Dungeon Moog-Pulse Bass ---
 const bassBars = [
-  // Intro (1-4): deep solemn notes -> dark pulse walk
-  'C2 - - - | - - - - | - - - - | - - - -',
-  'C2 - - - | - - - - | C2 - . G1 | C2 - . .',
-  'Ab1! - . Ab1 | . . Eb2 . | Ab1 - . Ab1 | . . G1 .',
-  'G1! - . G1 | . . B1 . | D2 - . B1 | G1 . . .',
-
-  // Theme A (5-12): weighty half-time gothic pulse (same vibe as 00-menu!)
-  'C2! - . . | . . C2 . | . . G1 . | C2 . G1 .',
-  'Ab1! - . . | . . Ab1 . | . . Eb2 . | Ab1 . G1 .',
-  'F1! - . . | . . F1 . | . . C2 . | F1 . G1 .',
-  'G1! - . . | . . G1 . | B1 . D2 . | G2 . D2 B1',
-  'C2! . C2 . | . C2 G1 . | C2 . C2 . | Eb2 . D2 .',
-  'Ab1! . Ab1 . | . Ab1 Eb2 . | Ab1 . Ab1 . | C2 . Bb1 .',
-  'D2! . D2 . | . D2 Ab1 . | D2 . F2 . | D2 . B1 .',
-  'G1! . G1 . | B1 . D2 . | G2 . F2 D2 | B1 . G1 .',
-
-  // Theme B — Shifting Monoliths (13-20): relentless driving dark 8th-note dungeon march!
-  'F1! . F1 F2 | . F1 F2 . | F1 . F1 F2 | . C2 Ab1 .',
-  'C2! . C2 C3 | . C2 C3 . | C2 . C2 C3 | . G2 Eb2 .',
-  'D2! . D2 D3 | . D2 Ab2 . | D2 . D2 F2 | . D2 B1 .',
-  'G1! . G1 G2 | . G1 B1 . | D2 . F2 D2 | B1 . G1 .',
-  'Ab1! . Ab1 Ab2 | . Ab1 Ab2 . | Ab1 . Ab1 Ab2 | . Eb2 C2 .',
-  'F1! . F1 F2 | . F1 F2 . | F1 . F1 Ab1 | . C2 F2 .',
-  'G1! . G1 G2 | . G1 B1 . | D2 . B1 G1 | B1 . D2 .',
-  'G1! . G2 . | G1 . B1 . | D2 . F2 . | G2! . . .',
-
-  // Break (21-24): solemn drone -> climbing tension
-  'C2! - - - | - - - - | - - - - | - - - .',
-  'Ab1! - - - | - - - - | - - - - | - - - .',
-  'F1! - . . | F1 - . . | F1 . Ab1 . | C2 . F2 .',
-  'G1! . G1 . | G1 . B1 . | D2 G1 B1 D2 | G2! . . .',
-
-  // Procession A' (25-32): driving dark gothic momentum!
-  'C2! . C2 C3 | . C2 G2 . | C2 . C2 C3 | . Eb2 D2 .',
-  'Ab1! . Ab1 Ab2 | . Ab1 Eb2 . | Ab1 . Ab1 Ab2 | . C2 G1 .',
-  'F1! . F1 F2 | . F1 C2 . | F1 . F1 F2 | . Ab1 G1 .',
-  'G1! . G1 G2 | . G1 B1 . | D2 . F2 D2 | B1 . G1 .',
-  'C2! . C2 C3 | . C2 G2 . | C2 . C2 C3 | . Bb1 G1 .',
-  'Ab1! . Ab1 Ab2 | . Ab1 Eb2 . | Ab1 . Ab1 Ab2 | . G1 Ab1 .',
-  'D2! . D2 D3 | . D2 Ab2 . | D2 . F2 D2 | B1 . Ab1 .',
-  'G1! . G1 G2 | B1 . D2 . | G2 F2 D2 B1 | G1! . . .',
+  // Intro (1-4): long moody bass notes
+  longB('C2', 'C3'), longB('Ab1', 'Ab2'), longB('Eb2', 'Eb3'), longB('Bb1', 'Bb2'),
+  // Theme A (5-12): half-time groove (exact 00-menu.js pattern!)
+  halfB('C2', 'C3'), halfB('Ab1', 'Ab2'), halfB('F1', 'F2'), halfB('G1', 'G2'),
+  halfB('C2', 'C3'), halfB('Ab1', 'Ab2'), halfB('Eb2', 'Eb3'), halfB('Bb1', 'Bb2'),
+  // Strain B (13-20): full-time driving bass (exact 00-menu.js energy!)
+  fullB('Ab1', 'Ab2', 'Eb2'), fullB('Bb1', 'Bb2', 'F2'), fullB('C2', 'C3', 'G2'), fullB('C2', 'C3', 'G2'),
+  fullB('Ab1', 'Ab2', 'Eb2'), fullB('Bb1', 'Bb2', 'F2'), fullB('G1', 'G2', 'D2'), fullB('G1', 'G2', 'D2'),
+  // Break (21-24): busy funky-dark groove + bar 24 turnaround run
+  fullB('C2', 'C3', 'G2'), fullB('Ab1', 'Ab2', 'Eb2'), fullB('F1', 'F2', 'C2'),
+  'G1 . G1 G2 | . G1 G2 . | G1 B1 D2 F2 | G2 F2 D2 B1',
+  // Coda (25-28): driving final groove + seamless loop turnaround!
+  fullB('C2', 'C3', 'G2'), fullB('Ab1', 'Ab2', 'Eb2'), fullB('F1', 'F2', 'C2'),
+  'G1 . G1 G2 | . G1 G2 . | G1 A1 B1 D2 | G2 D2 B1 G1',
 ];
 
-// --- Dungeon War-Drums, Frame Drums & Gothic Chiptune Beat ---
-const halfBeat  = 'D . . . | . . K . | S . . . | . K . .';
-const halfBeat2 = 'D . . . | . f K . | S . . f | . K . .';
-const marchBeat = 'D . . K | S . . f | K . K . | S . . g';
-const marchBt2  = 'D . . K | S . f K | K . K . | S . f .';
+// --- Exact 00-menu.ogg Tight Clean Chiptune Drums + Atmospheric Ride in Strain B ---
+const halfK = 'K . . . | . . K . | . . . K | . . . .';
+const fullK = 'K . . K | . . K . | . . K . | . K . .';
+const halfS = '. . . . | . . . . | S . . . | . . . .';
+const backS = '. . . . | S . . . | . . . . | S . . .';
 
 const kickSnare = [
   // Intro (1-4)
-  'D . . . | . . . . | . . . . | . . . .',
-  'D . . . | . . . . | f . . f | . f . .',
-  'D . . . | . . f . | D . . f | . . f .',
-  'D . . . | f . f . | t1 . t2 . | t3 t4 S! .',
-  // Theme A (5-12): moody half-time gothic march -> builds on bar 9!
-  halfBeat, halfBeat2, halfBeat, 'D . . . | . . K . | S . t2 t3 | t4 . S .',
-  marchBeat, marchBt2, marchBeat, 'D . . K | S . t1 t2 | t2 t3 t4 . | S! . . .',
-  // Theme B (13-20): full-time driving dark action beat!
-  marchBeat, marchBt2, marchBeat, 'D . . K | S . f K | K . t2 t3 | S . S .',
-  marchBeat, marchBt2, marchBeat, 'D . S . | D . S . | t1 t2 t3 t4 | S! . . .',
-  // Break (21-24): cavernous war-drum heartbeat + frame-drum procession!
-  'D . . . | . . K_ . | . . . . | . . f_ .',
-  'D . . . | . . K_ . | . . f_ . | . . f_ .',
-  'D . . f | . . D . | f . f . | D . f f',
-  'D . S . | D . S . | t1 t2 t3 t4 | S+S S! . .',
-  // Procession A' (25-32): heavy driving gothic finale!
-  marchBeat, marchBt2, marchBeat, 'D . . K | S . f K | K . t1 t2 | S . t3 t4',
-  marchBeat, marchBt2, marchBeat, 'D . . K | S . t1 t2 | t3 t4 S . | S! . . .',
+  '.', '.', '.', '.',
+  // Theme A (5-12): half-time groove (snare on beat 3, exact 00-menu feel!)
+  halfK, halfK, halfK, halfK, halfK, halfK, halfK, halfK,
+  // Strain B (13-20): full-time driving groove!
+  fullK, fullK, fullK, fullK, fullK, fullK, fullK, fullK,
+  // Break (21-24) & Coda (25-28)
+  fullK, fullK, fullK, fullK,
+  fullK, fullK, fullK, fullK,
 ];
 
-const hatDark8  = 'h_ . h_ . | h_ . o_ . | h_ . h_ . | h_ . o_ .';
-const hatDark16 = 'h_ . h_ h_ | h_ . o_ h_ | h_ . h_ h_ | h_ . o_ h_';
+const snaresAndToms = [
+  '.', '.', '.', '. . . . | . . . . | . . . . | . . S_ S',
+  halfS, halfS, halfS, halfS, halfS, halfS, halfS, '. . . . | . . . . | S . . . | S . S S',
+  backS, backS, backS, backS, backS, backS, backS, '. . . . | S . . . | . . S . | t1 t2 t3 t4',
+  backS, backS, backS, '. . . . | S . . S | . S . . | t1 t2 t3 t4',
+  backS, backS, backS, '. . . . | S . . . | t1 t1 t2 t2 | t3 t4 S .',
+];
 
-const hatsAndFx = [
-  // Intro (1-4)
-  '.', '.',
-  'W . . . | . . . . | . . . . | . . . .',
-  '. . . . | . . . . | . . . . | . . . .',
-  // Theme A (5-12)
-  'C . h_ . | h_ . o_ . | h_ . h_ . | h_ . o_ .',
-  hatDark8, hatDark8, 'h_ . h_ . | h_ . o_ . | . . . . | . . . .',
-  'C . h_ h_ | h_ . o_ h_ | h_ . h_ h_ | h_ . o_ h_',
-  hatDark16, hatDark16, 'h_ . h_ . | . . . . | . . . . | . . . .',
-  // Theme B (13-20)
-  'C . h_ h_ | h_ . o_ h_ | h_ . h_ h_ | h_ . o_ h_',
-  hatDark16, hatDark16, hatDark16,
-  'C . h_ h_ | h_ . o_ h_ | h_ . h_ h_ | h_ . o_ h_',
-  hatDark16, hatDark16, 'C . . . | C . . . | . . . . | . . . .',
-  // Break (21-24)
-  'C . . . | . . . . | . . m_ . | . . . .',
-  '. . . . | . . . . | . . m_ . | . . . .',
-  'W . . . | . . . . | . . . . | . . . .',
-  'h_ . h_ . | h_ . h_ . | . . . . | . . . .',
-  // Procession A' (25-32)
-  'C . h_ h_ | h_ . o_ h_ | h_ . h_ h_ | h_ . o_ h_',
-  hatDark16, hatDark16, hatDark16,
-  'C . h_ h_ | h_ . o_ h_ | h_ . h_ h_ | h_ . o_ h_',
-  hatDark16, hatDark16, 'C . . . | . . . . | . . . . | . . . .',
+const hat8  = 'h . h_ . | h . h_ . | h . h_ . | h . h_ .';
+const hat16 = 'h h_ h h_ | h h_ h h_ | h h_ h h_ | h h_ h h_';
+const ride8 = 'd . d_ . | d . d_ . | d . d_ . | d . d_ .';
+
+const hats = [
+  hat8, hat8, hat8, hat8,
+  'C h_ h h_ | h h_ h h_ | h h_ h h_ | h h_ h h_', hat16, hat16, hat16,
+  hat16, hat16, hat16, hat16,
+  'C h_ h h_ | h h_ h h_ | h h_ h h_ | h h_ h h_', hat16, hat16, hat16,
+  'C h_ h h_ | h h_ h h_ | h h_ h h_ | h h_ h h_', hat16, hat16, hat16,
+  'C h_ h h_ | h h_ h h_ | h h_ h h_ | h h_ h h_', hat16, hat16, hat16,
+  'C h_ h h_ | h h_ h h_ | h h_ h h_ | h h_ h h_', hat16, hat16, hat16,
+];
+
+const rideLane = [
+  '.', '.', '.', '.',
+  '.', '.', '.', '.', '.', '.', '.', '.',
+  ride8, ride8, ride8, ride8, ride8, ride8, ride8, ride8,
+  '.', '.', '.', '.',
+  ride8, ride8, ride8, ride8,
 ];
 
 export default {
   id: '05-arcane-wards',
-  title: 'V - THE ARCANE WARDS - "catacomb of wards"',
-  info: 'dungeon-synth chiptune: C harmonic minor, 108 bpm (organ, dark choir, harpsichord, gothic lead, war-drums)',
+  title: 'V - THE ARCANE WARDS - "night wards"',
+  info: 'chiptune / atmospheric: C minor & harmonic minor, 100 bpm (00-menu palette + Lustre shimmer)',
   bpm,
   bars,
   targetLoudDb: -17.0,
   delayStepsL: 3,
-  delayStepsR: 6,
-  delayFeedback: 0.34,
-  reverbDecay: 0.74,
-  reverbWet: 0.42,
+  delayStepsR: 3,
+  delayFeedback: 0.40,
+  reverbDecay: 0.78,
+  reverbWet: 0.36,
   sections: [
-    { name: 'Sanctum Intro', bar: 1 },
+    { name: 'Intro', bar: 1 },
     { name: 'Theme A', bar: 5 },
-    { name: 'Monoliths B', bar: 13 },
-    { name: 'Stone Break', bar: 21 },
-    { name: "Procession A'", bar: 25 },
+    { name: 'Lustre Strain B', bar: 13 },
+    { name: 'Starlit Break', bar: 21 },
+    { name: 'Coda', bar: 25 },
   ],
   drums: {
-    gain: 0.96,
-    pitchScale: 0.96,
-    lanes: [kickSnare, hatsAndFx],
+    gain: 1.02,
+    kickHz: 55, // a1 = 55 Hz just like 00-menu.ogg!
+    lanes: [kickSnare, snaresAndToms, hats, rideLane],
   },
   channels: [
     {
       id: 'lead',
-      name: 'Gothic Pulse-Reed Lead',
-      type: 'gothicLead',
+      name: 'Pulse Lead',
+      type: 'pulse',
       bars: leadBars,
-      pwMacro: [0.18, 0.25, 0.32],
-      pwRate: 45,
-      attack: 0.008,
-      decay: 0.18,
+      pwByBar: b => ((b % bars) < 12 ? 0.25 : 0.5),
+      attack: 0.005,
+      decay: 0.10,
       sustain: 0.76,
-      release: 0.08,
-      vibRate: 5.0,
-      vibDepth: 0.22,
-      vibDelay: 0.16,
-      slideTime: 0.055,
-      hpf: 200,
-      lpf: 4000,
-      lpQ: 0.95,
-      pan: -0.08,
-      gain: 0.49,
-      delaySend: 0.28,
-      reverbSend: 0.42,
-    },
-    {
-      id: 'cello',
-      name: 'Dark VRC6 Cello',
-      type: 'vrc6saw',
-      bars: celloBars,
-      attack: 0.025,
-      decay: 0.22,
-      sustain: 0.75,
-      release: 0.12,
-      vibRate: 4.8,
-      vibDepth: 0.18,
-      vibDelay: 0.20,
-      detune: 5,
-      hpf: 160,
-      lpf: 2400,
-      lpQ: 0.85,
-      pan: 0.34,
-      gain: 0.29,
-      reverbSend: 0.46,
-    },
-    {
-      id: 'harpsichord',
-      name: 'Baroque Harpsichord',
-      type: 'harpsichord',
-      bars: harpBars,
-      attack: 0.002,
-      decay: 0.24,
-      sustain: 0.16,
-      release: 0.14,
-      hpf: 260,
-      lpf: 5400,
-      pan: -0.36,
-      gain: 0.29,
-      delaySend: 0.24,
-      reverbSend: 0.45,
-      duck: 0.20,
-    },
-    {
-      id: 'organ',
-      name: 'Cathedral Pipe Organ',
-      kind: 'chord',
-      mode: 'cathedralOrgan',
-      baseOctave: 3,
-      bars: organBars,
-      attack: 0.035,
-      decay: 0.35,
-      sustain: 0.82,
-      release: 0.22,
-      hpf: 140,
-      lpf: 2800,
+      release: 0.06,
+      vibRate: 5.5,
+      vibDepth: 0.14,
+      vibDelay: 0.14,
+      hpf: 210,
+      lpf: 8800,
       pan: 0.0,
-      gain: 0.30,
-      duck: 0.32,
-      reverbSend: 0.52,
+      gain: 0.45,
+      delaySend: 0.34,
+      reverbSend: 0.24,
     },
     {
-      id: 'choir',
-      name: 'Dungeon Choir Pad',
-      kind: 'chord',
-      mode: 'darkChoir',
-      vowel: 'ooh',
-      baseOctave: 4,
-      bars: choirBars,
-      attack: 0.26,
-      decay: 0.40,
-      sustain: 0.85,
-      release: 0.40,
-      hpf: 220,
-      lpf: 2600,
-      pan: 0.18,
-      gain: 0.36,
-      duck: 0.28,
-      reverbSend: 0.65,
-    },
-    {
-      id: 'bell',
-      name: 'Cathedral Toll Bell',
-      type: 'tollBell',
-      bars: bellBars,
-      attack: 0.003,
-      decay: 1.6,
-      sustain: 0.08,
-      release: 0.8,
-      hpf: 120,
-      lpf: 4800,
-      pan: -0.22,
-      gain: 0.36,
-      reverbSend: 0.72,
-    },
-    {
-      id: 'box',
-      name: 'Haunted Ocarina Hook',
-      type: 'nesTri',
-      bars: boxBars,
-      attack: 0.012,
-      decay: 0.30,
-      sustain: 0.45,
-      release: 0.24,
-      vibRate: 4.8,
-      vibDepth: 0.18,
+      id: 'starBell',
+      name: 'Starry Bell Hook',
+      type: 'starBell',
+      bars: starBellBars,
+      attack: 0.006,
+      decay: 0.32,
+      sustain: 0.42,
+      release: 0.22,
+      vibRate: 5.0,
+      vibDepth: 0.10,
       vibDelay: 0.18,
       hpf: 280,
-      lpf: 3600,
-      pan: 0.12,
-      gain: 0.36,
+      lpf: 6400,
+      pan: 0.18,
+      gain: 0.29,
       delaySend: 0.48,
-      reverbSend: 0.60,
+      reverbSend: 0.50,
+    },
+    {
+      id: 'arp',
+      name: '12.5% Shimmer Arp',
+      type: 'pulse',
+      pw: 0.125,
+      bars: arpBars,
+      attack: 0.003,
+      decay: 0.09,
+      sustain: 0.30,
+      release: 0.04,
+      hpf: 300,
+      lpf: 8200,
+      pan: -0.35,
+      gain: 0.22,
+      delaySend: 0.42,
+      reverbSend: 0.28,
+    },
+    {
+      id: 'stabs',
+      name: 'Buzz Chord Stabs',
+      kind: 'chord',
+      mode: 'buzzStab',
+      baseOctave: 4,
+      arpRate: 40,
+      pw: 0.5,
+      bars: stabBars,
+      attack: 0.003,
+      decay: 0.10,
+      sustain: 0.72,
+      release: 0.03,
+      hpf: 320,
+      lpf: 6800,
+      pan: 0.42,
+      gain: 0.20,
+      duck: 0.24,
+    },
+    {
+      id: 'tremWall',
+      name: 'Lustre Tremolo Wall',
+      kind: 'chord',
+      mode: 'tremWall',
+      baseOctave: 3,
+      tremDepth: 0.24,
+      grit: 1.5,
+      bars: wallBars,
+      attack: 0.16,
+      decay: 0.30,
+      sustain: 0.85,
+      release: 0.35,
+      hpf: 320,
+      lpf: 2500,
+      lpQ: 0.75,
+      gain: 0.27,
+      duck: 0.32,
+      reverbSend: 0.68,
     },
     {
       id: 'bass',
-      name: 'Dungeon Moog-Pulse Bass',
-      type: 'dungeonBass',
+      name: 'Resonant Pulse Bass',
+      type: 'menuBass',
+      pw: 0.4,
       bars: bassBars,
-      attack: 0.004,
-      decay: 0.16,
-      sustain: 0.68,
+      attack: 0.003,
+      decay: 0.20,
+      sustain: 0.60,
       release: 0.04,
-      lpf: 260,
-      lpEnv: 880,
-      lpDecay: 0.12,
-      lpQ: 2.0,
+      lpf: 380,
+      lpEnv: 1350,
+      lpDecay: 0.14,
+      lpQ: 4.5,
       hpf: 34,
       pan: 0.0,
       gain: 0.86,
-      duck: 0.32,
+      duck: 0.22,
     },
   ],
 };

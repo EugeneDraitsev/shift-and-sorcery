@@ -59,17 +59,19 @@ const chipSynthCount = rows.filter(r => r.source === 'chip').length;
 const md = `# Music
 
 Eleven tracks, the main menu and one per chapter. They share one step, d up to a, which the menu plays first and
-every chapter picks up in its own key.
+every chapter picks up in its own key. All eleven tracks are also browsable and playable directly at \`/music/\`
+(\`music/index.html\`, copied into \`dist/music/\` on build).
 
-**Chiptune** (all of them): pulse waves, VRC6 sawtooth, stepped NES triangle, FM bass/bells/organ, drums made of LFSR
-noise, and fast 60 Hz chord arpeggios. Nothing is sampled: every sound is synthesized from code.
+**Chiptune** (all of them): pulse waves, pure triangle hooks, resonant pulse bass, shimmering 12.5% arpeggios, fast
+square chord stabs, crisp white-noise drums, and cold atmospheric synth haze. Nothing is sampled: every sound is
+synthesized from code.
 
 - **Strudel sketches** (${strudelCount} tracks in \`strudel/\`): open a link below, press **ctrl+enter** to play, edit, press it again; **ctrl+.** stops.
-${chipSynthCount ? `- **Dungeon-synth multi-chip engine** (${chipSynthCount} tracks in \`chip/\`): zero-dependency DSP tracker (\`chip/engine.mjs\`) combining gothic dungeon-synth textures (cathedral pipe organ, formant dark choir, baroque harpsichord, tolling tubular bell, war-drums & stone-hall FDN reverb) with dark chiptune leads, VRC6 cello harmony, Moog-pulse bass, and LFSR percussion.` : ''}
+${chipSynthCount ? `- **Atmospheric chiptune tracker** (${chipSynthCount} tracks in \`chip/\`): zero-dependency DSP engine (\`chip/engine.mjs\`) matching \`00-menu.ogg\`'s clean pulse/triangle/bass/drum palette fused with Lustre-inspired starlit frost bells, wide-stereo tremolo synth haze, dotted-eighth delay, and airy FDN reverb.` : ''}
 
 | # | track | what it is | length | play / engine | source | rendered |
 |---|---|---|---|---|---|---|
-${rows.map((r, i) => `| ${i} | ${r.title} | ${r.info} | ${r.len} s | ${r.url ? `[Strudel](${r.url})` : 'dungeon-chip'} | [${r.f}](${r.path}) | ${r.kb ? `[${r.kb} KB](audio/${r.stem}.ogg)` : 'not yet'} |`).join('\n')}
+${rows.map((r, i) => `| ${i} | ${r.title} | ${r.info} | ${r.len} s | ${r.url ? `[Strudel](${r.url})` : 'atmo-chip'} | [${r.f}](${r.path}) | ${r.kb ? `[${r.kb} KB](audio/${r.stem}.ogg)` : 'not yet'} |`).join('\n')}
 
 ## From code to the game
 
@@ -77,14 +79,14 @@ ${rows.map((r, i) => `| ${i} | ${r.title} | ${r.info} | ${r.len} s | ${r.url ? `
 node music/chip/render.mjs                     # render music/chip/NN-*.mjs -> music/audio/NN-*.ogg (needs only Node + ffmpeg)
 node music/tools/mix.mjs <folder> --export     # balance & render music/strudel/*.js -> music/audio/*.ogg
 node music/tools/links.mjs                     # rebuild this file
-python3 build.py                               # copies music/audio/*.ogg to dist/music/
+python3 build.py                               # copies music/audio/*.ogg and music/index.html to dist/music/
 \`\`\`
 
-### Dungeon-synth multi-chip engine (\`music/chip/\`)
-- \`music/chip/engine.mjs\` synthesizes multi-rank cathedral pipe organ, lo-fi formant dark choir pads, cold baroque
-  harpsichord, inharmonic tubular bells, dark-filtered gothic pulse-reed leads, VRC6 stepped sawtooth cello/harmony,
-  NES 4-bit triangle ocarina, Moog-pulse dungeon bass, war-drums / frame drums / LFSR kit, ping-pong echo, and a
-  cavernous stone-hall FDN reverb.
+### Atmospheric chiptune tracker (\`music/chip/\`)
+- \`music/chip/engine.mjs\` synthesizes DC-free PolyBLEP pulse leads (\`0.25 -> 0.5\` duty sweep matching \`00-menu.ogg\`),
+  thin \`0.125\` pulse arps, fast buzzy square chord stabs, snappy resonant SVF pulse bass, cold starlit triangle-bell
+  melodies, wide-stereo Lustre-style tremolo synth walls, clean triangle-kick / white-noise drums, dotted-eighth
+  ping-pong delay, and airy high-passed cold FDN reverb.
 - \`music/chip/render.mjs\` renders two full passes (taking pass 2 so reverb & echo tails wrap seamlessly around the loop),
   normalizes the loudest 4-bar section to -17 dBFS RMS with a -1 dBFS peak limiter (matching the rest of the soundtrack),
   and encodes to \`music/audio/*.ogg\` with \`ffmpeg\`.

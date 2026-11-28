@@ -1,530 +1,379 @@
-// SHIFT & SORCERY - X - THE CAPS LORD - "THRONE OF CAPS"
-// Dark Gothic Dungeon-Synth Boss Chiptune: D harmonic minor / A Phrygian Dominant | 122 BPM | 32 bars (63.0 s)
+// SHIFT & SORCERY - X - THE CAPS LORD - "ASHES OF THE CROWN"
+// Atmospheric Black-Metal Chiptune Boss Theme (00-menu.ogg palette + Lustre hypnotic melancholy)
+// Key: D minor / D harmonic minor | 118 BPM | 32 bars (65.1 s seamless loop)
 //
-// Voices: cathedral pipe organ, haunting dungeon choir ("Aah"), cold baroque harpsichord toccata,
-//         tolling tubular bell, menacing dark-filtered gothic pulse lead, dark VRC6 harmony,
-//         haunted music-box triangle hook, crushing Moog-chip bass, war-drums & timpani in stone reverb.
+// Who plays (direct high-intensity sibling of 00-menu.ogg):
+//   - pulse lead (0.25 cutting in Phase I, 0.5 soaring in ALL CAPS climax) with dotted-eighth delay
+//   - starry cold triangle-bell (Lustre-inspired frost melody & the menu's D -> A -> Bb -> A motif)
+//   - thin 0.125 pulse shimmering 16th arpeggios & fast buzzy square chord stabs (never clashing)
+//   - cold wide-stereo atmospheric tremolo wall (Lustre shoegaze/atmo-black haze)
+//   - resonant snappy pulse bass (00-menu.ogg acid-chip punch) & crisp driving drums + ride shimmer
 //
-// Form:
-//   Bars  1-4  : "The Lich Awakens" — tolling bell, massive cathedral organ blows, toccata & war-drums
-//   Bars  5-12 : Phase I — "March of the CAPS LORD" (Dm | Bb | Gm | A7 — dark battle twist of menu motif!)
-//   Bars 13-20 : Phase II — "Wrath of the Citadel" (A Phrygian Dominant: A | Bb | Gm | A | Dm | Bb | Edim | A7)
-//   Bars 21-24 : Breakdown — "The Silent Key" (lowercase breath: organ pedal, heartbeat, menu hook, wind swell)
-//   Bars 25-32 : Finale — "ALL CAPS: Eternal Lich" (maximum gothic cathedral choir + organ + twin-lead fury!)
+// Form (32 bars, 65.1 s):
+//   Bars  1-4  : Cold Citadel Intro — shimmering arps, starry menu hook (D-A-Bb-A), long bass, haze
+//   Bars  5-12 : Phase I — "Crown of Caps" (driving dark groove, Dm | Bb | Gm | A -> Dm | Bb | F | A)
+//   Bars 13-20 : Phase II — "Night Spirit / ALL CAPS" (Lustre tremolo bloom: Bb | C | Dm | Dm -> Bb | C | Gm | A)
+//   Bars 21-24 : Break — "Ashes of Lowercase" (half-time bass & beat, arps, starry menu hook, tom fill)
+//   Bars 25-32 : Finale — "Eternal Reign" (double-kick atmo-black chiptune climax + soaring twin melody)
 
-const bpm = 122;
+const bpm = 118;
 const bars = 32;
 
-// --- Lead: Menacing Dark-Filtered Gothic Pulse-Reed (rich brooding D4-A5 range, zero shrillness!) ---
+// --- Lead: Clean Singing 00-menu.ogg Pulse Wave (0.25 in Phase I, 0.5 in Phase II & Finale) ---
 const leadBars = [
-  // Intro (1-4): lets cathedral organ, bell & toccata strike fear, rises darkly on bar 4
-  '.', '.', '.',
-  '. . . . | . . . . | A4 . C#5 . | E5 G5 A5 C#6',
-
-  // Phase I — March of the CAPS LORD (5-12): Dm | Bb | Gm | A7 | Dm | Bb | Edim | A7
-  // Heavy, menacing dark battle transformation of 00-menu's D -> A -> Bb -> A!
-  'D5! - A5 - | Bb5! - - A5 | - - G5 F5 | E5 - F5 G5',
-  'F5! - - D5 | Bb4 - - . | . Bb4 D5 F5 | A5 - G5 F5',
-  'G5! - D5 - | Bb5! - A5 G5 | F5 - E5 D5 | E5 - - .',
-  'C#5>E5! - - A5 | G5 - F5 E5 | C#5 - E5 G5 | A5! - . .',
-  'A5! - . D5 | F5 - A5 - | Bb5! - A5 G5 | F5 - - .',
-  'Bb5! - . F5 | A5 - G5 F5 | D5 - F5 Bb5 | A5 - G5 -',
-  'G5! - . E5 | C#5 - E5 G5 | Bb5! - A5 G5 | E5 - . .',
-  'A5! - - G5 | E5 - C#5 - | E5 - A5 - | C#6! - . .',
-
-  // Phase II — Wrath of the Citadel (13-20): A | Bb | Gm | A | Dm | Bb | Edim | A7
-  // Sinister A Phrygian Dominant (home chord A major sounds dark & cursed!)
-  'E5! - . A5 | Bb5 - A5 G5 | E5 - C#5 E5 | A5 - - .',
-  'F5! - . Bb5 | A5 - G5 F5 | D5 - F5 Bb5 | A5 - G5 -',
-  'G5! - . Bb5 | D6 - C6 Bb5 | A5 - G5 F5 | G5 - Bb5 -',
-  'A5! - . E5 | G5 - F5 E5 | C#5 - E5 G5 | A5! - . .',
-  'D6! - - C6 | Bb5 - - A5 | F5 - A5 D6 | C6 - A5 -',
-  'Bb5! - - A5 | G5 - - F5 | D5 - F5 Bb5 | A5 - G5 F5',
-  'G5! - . Bb5 | C#6 - Bb5 G5 | E5 - G5 Bb5 | C#6! - . .',
-  'A5! . . . | . . A5! . | A4 C#5 E5 G5 | Bb5 A5 G5 E5',
-
-  // Breakdown — The Silent Key (21-24): rests while haunted triangle plays the menu's memory
-  '.', '.', '.',
-  '. . . . | A4 . C#5 . | E5 G5 Bb5 A5 | C#6! . . .',
-
-  // Finale — ALL CAPS: Eternal Lich (25-32): Dm | Bb | Gm | A7 | Dm | Gm | Edim | A7
-  'D6! - A5 - | Bb5! - - A5 | G5 - F5 E5 | D5 - F5 A5',
-  'Bb5! - - A5 | F5 - - D5 | F5 - G5 A5 | Bb5 - A5 G5',
-  'G5! - D5 - | Bb5! - A5 G5 | D6! - C6 Bb5 | A5 - G5 -',
-  'C#5>E5! - A5 - | C#6 - - Bb5 | A5 - G5 E5 | C#5 - E5 G5',
-  'A5! - . D5 | F5 - A5 - | D6! - C6 Bb5 | A5 - - .',
-  'Bb5! - . G5 | D6 - C6 Bb5 | G5 - Bb5 D6 | C6 - Bb5 A5',
-  'G5! - . E5 | Bb5 - A5 G5 | C#6! - Bb5 G5 | E5 - G5 Bb5',
-  'A5! - G5 E5 | C#5 - E5 A5 | G5 E5 C#5 Bb4 | A4! . . .',
-];
-
-// --- Dark VRC6 Harmony / Tragic Cello-Brass Counter-Voice ---
-const harmonyBars = [
-  '.', '.', '.',
-  '. . . . | . . . . | E4 . G4 . | Bb4 C#5 E5 A5',
-  // Silent bars 5-8 so main riff hits stark and menacing, enters darkly bar 9!
+  // Intro (1-4): starry bell & arps set the freezing atmosphere
   '.', '.', '.', '.',
-  'F4! - . A3 | D4 - F4 - | G4! - F4 E4 | D4 - - .',
-  'F4! - . D4 | F4 - E4 D4 | Bb3 - D4 F4 | F4 - E4 -',
-  'E4! - . C#4 | Bb3 - C#4 E4 | G4! - F4 E4 | C#4 - . .',
-  'E4! - - E4 | C#4 - A3 - | C#4 - E4 - | A4! - . .',
 
-  // Phase II (13-20): rich gothic thirds & fifths in dark mid-register
-  'C#5! - . E5 | F5 - E5 D5 | C#5 - A4 C#5 | E5 - - .',
-  'D5! - . F5 | F5 - E5 D5 | Bb4 - D5 F5 | F5 - E5 -',
-  'D5! - . G5 | Bb5 - A5 G5 | F5 - E5 D5 | D5 - G5 -',
-  'E5! - . C#5 | E5 - D5 C#5 | A4 - C#5 E5 | E5! - . .',
-  'A5! - - A5 | F5 - - F5 | D5 - F5 A5 | A5 - F5 -',
-  'F5! - - F5 | D5 - - D5 | Bb4 - D5 F5 | F5 - E5 D5',
-  'E5! - . G5 | Bb5 - G5 E5 | C#5 - E5 G5 | Bb5! - . .',
-  'E5! . . . | . . E5! . | E4 G4 Bb4 C#5 | E5 G5 E5 C#5',
+  // Phase I — Crown of Caps (5-12): Dm | Bb | Gm | A | Dm | Bb | F | A
+  // Unforgettable, dark, spacious battle twist of 00-menu's motif!
+  'D5 - A5 - | Bb5 - - A5 | - - - . | . . F5 G5',
+  'A5 - - Bb5 | D6 - - . | . . C6 Bb5 | A5 - F5 -',
+  'G5 - - Bb5 | D6 - - C6 | Bb5 - A5 G5 | A5 - - .',
+  'A5 - - G5 | E5 - - . | . . E5 G5 | A5 - C#6 -',
+  // Octave-up tragic lift!
+  'D6 - - A5 | Bb5 - - A5 | - - - . | . . G5 F5',
+  'F5 - - G5 | A5 - - . | . . G5 F5 | D5 - F5 -',
+  'C6 - - A5 | F5 - - A5 | C6 - - D6 | C6 - A5 -',
+  'E5 - - A5 | C#6 - - . | . . Bb5 A5 | G5 - E5 -',
 
-  // Breakdown (21-24)
-  '.', '.', '.',
-  '. . . . | E4 . G4 . | Bb4 C#5 E5 G5 | A5! . . .',
+  // Phase II — Night Spirit / ALL CAPS (13-20): Bb | C | Dm | Dm | Bb | C | Gm | A
+  // Pure LUSTRE hypnotic, aching, freezing, soaring trance melody!
+  'F6 - - E6 | D6 - - C6 | A5 - - . | . . Bb5 C6',
+  'D6 - - C6 | G5 - - . | . . A5 C6 | E6 - - .',
+  'F6 - - E6 | D6 - - A5 | F5 - - A5 | D6 - - .',
+  'D6 - - C6 | A5 - - . | . . G5 A5 | C6 - - .',
+  'F6 - - E6 | D6 - - C6 | A5 - - C6 | D6 - - .',
+  'E6 - - D6 | C6 - - G5 | E5 - - G5 | C6 - - .',
+  'D6 - - C6 | Bb5 - - G5 | Bb5 - - C6 | D6 - - .',
+  'C#6 - - A5 | E6 - - C#6 | A5 - - G5 | E5 - - .',
 
-  // Finale — ALL CAPS (25-32): massive dark harmonized assault!
-  'A5! - F5 - | G5! - - F5 | E5 - D5 C#5 | A4 - D5 F5',
-  'F5! - - F5 | D5 - - Bb4 | D5 - E5 F5 | G5 - F5 D5',
-  'D5! - Bb4 - | G5! - F5 D5 | Bb5! - A5 G5 | F5 - E5 -',
-  'A4>C#5! - E5 - | A5 - - G5 | E5 - E5 C#5 | A4 - C#5 E5',
-  'F5! - . A4 | D5 - F5 - | A5! - A5 G5 | F5 - - .',
-  'G5! - . D5 | Bb5 - A5 G5 | D5 - G5 Bb5 | A5 - G5 F5',
-  'E5! - . C#5 | G5 - F5 E5 | Bb5! - G5 E5 | C#5 - E5 G5',
-  'E5! - E5 C#5 | A4 - C#5 E5 | E5 C#5 A4 G4 | E4! . . .',
-];
-
-// --- Cold Baroque Harpsichord Toccata (sinister Castlevania / Bach dungeon pulse!) ---
-const harpBars = [
-  // Intro (1-4): cold sinister toccata figure emerging from organ shadows
-  '. . . . | . . . . | D4 A4 F4 A4 | E4 A4 D4 A4',
-  'D4 A4 F4 A4 | E4 A4 D4 A4 | Bb4 A4 F4 A4 | E4 A4 D4 A4',
-  'Bb3 F4 D4 F4 | G4 F4 D4 F4 | Bb4 F4 D4 F4 | A4 F4 D4 F4',
-  'A3 E4 C#4 E4 | G4 E4 C#4 E4 | A4 G4 E4 C#4 | A3 . . .',
-
-  // Phase I (5-12): stays sparse bars 5-8 so lead & drums dominate, joins bar 9-12!
+  // Break — Ashes of Lowercase (21-24): rests while bass, beat, arps & starry menu hook breathe!
   '.', '.', '.', '.',
-  'D4 A4 F4 A4 | D4 A4 F4 A4 | D4 A4 F4 A4 | E4 A4 F4 D4',
-  'Bb3 F4 D4 F4 | Bb3 F4 D4 F4 | Bb3 F4 D4 F4 | C4 F4 D4 Bb3',
-  'E4 Bb4 G4 Bb4 | C#5 Bb4 G4 Bb4 | E4 Bb4 G4 E4 | C#4 G4 E4 C#4',
-  'A3 E4 C#4 E4 | G4 E4 C#4 E4 | A4 G4 E4 C#4 | A3 . . .',
 
-  // Phase II — Wrath of the Citadel (13-20): wicked Phrygian Dominant harpsichord runs!
-  'A3 E4 C#4 E4 | A4 E4 C#4 E4 | Bb4 E4 C#4 E4 | A4 G4 E4 C#4',
-  'Bb3 F4 D4 F4 | Bb4 F4 D4 F4 | A4 F4 D4 F4 | G4 F4 D4 Bb3',
-  'G3 D4 Bb3 D4 | G4 D4 Bb3 D4 | A4 D4 Bb3 D4 | G4 F4 D4 Bb3',
-  'A3 E4 C#4 E4 | G4 E4 C#4 E4 | A4 E4 C#4 E4 | G4 E4 C#4 A3',
-  'D4 A4 F4 A4 | D5 A4 F4 A4 | C5 A4 F4 A4 | Bb4 A4 F4 D4',
-  'Bb3 F4 D4 F4 | Bb4 F4 D4 F4 | A4 F4 D4 F4 | G4 F4 D4 Bb3',
-  'E4 Bb4 G4 Bb4 | C#5 Bb4 G4 Bb4 | E5 C#5 Bb4 G4 | E4 C#4 Bb3 G3',
-  'A4! . . . | . . A4! . | . . . . | . . . .',
-
-  // Breakdown (21-24): rests while haunting music-box plays, creeps back bar 23-24
-  '.', '.',
-  'G3 . D4 . | Bb3 . D4 . | G4 . D4 . | Bb3 . G3 .',
-  'A3 E4 C#4 E4 | G4 E4 C#4 E4 | A4 C#5 E5 G5 | A5! . . .',
-
-  // Finale — ALL CAPS (25-32): relentless gothic toccata fury!
-  'D4 A4 F4 A4 | D5 A4 F4 A4 | Bb4 A4 F4 A4 | G4 F4 E4 D4',
-  'Bb3 F4 D4 F4 | Bb4 F4 D4 F4 | A4 F4 D4 F4 | G4 F4 D4 Bb3',
-  'G3 D4 Bb3 D4 | G4 D4 Bb3 D4 | Bb4 G4 D4 Bb3 | A4 G4 D4 Bb3',
-  'A3 E4 C#4 E4 | G4 E4 C#4 E4 | A4 G4 E4 C#4 | A3 C#4 E4 G4',
-  'D4 A4 F4 A4 | D5 A4 F4 A4 | C5 A4 F4 A4 | Bb4 A4 F4 D4',
-  'G3 D4 Bb3 D4 | G4 D4 Bb3 D4 | Bb4 G4 D4 Bb3 | A4 G4 D4 Bb3',
-  'E4 Bb4 G4 Bb4 | C#5 Bb4 G4 Bb4 | E5 C#5 Bb4 G4 | E4 C#4 Bb3 G3',
-  'A4 G4 E4 C#4 | A3 G3 E3 C#3 | A3 C#4 E4 A4 | C#5! . . .',
+  // Finale — Eternal Reign (25-32): Dm | Bb | F | C | Bb | Gm | A | A
+  // Relentless atmospheric black-metal chiptune climax!
+  'D6 - - A5 | Bb5 - - A5 | - - G5 F5 | E5 - F5 G5',
+  'A5 - - Bb5 | D6 - - C6 | Bb5 - - A5 | F5 - - .',
+  'C6 - - A5 | F5 - - A5 | C6 - - D6 | C6 - - .',
+  'E6 - - D6 | C6 - - G5 | C6 - - D6 | E6 - - .',
+  'F6 - - E6 | D6 - - C6 | Bb5 - - C6 | D6 - - .',
+  'D6 - - C6 | Bb5 - - G5 | A5 - - Bb5 | D6 - - .',
+  'C#6 - - A5 | E6 - - C#6 | Bb5 - - A5 | G5 - E5 -',
+  'A5 - - G5 | E5 - - C#5 | E5 - - . | . . . .',
 ];
 
-// --- Colossal Cathedral Pipe Organ (the voice of the CAPS LORD's citadel!) ---
-const organBars = [
-  // Intro (1-4): HUGE ominous dark blows!
-  'Dm! - - - | - - - - | - - - - | - - - -',
-  'Dm! - - - | - - - - | Dm! - - - | - - - .',
-  'Bb! - - - | - - - - | Bb! - - - | - - - .',
-  'A7! - - - | - - - - | A7! - - . | . . . .',
+// --- Starry Cold Bell / Triangle (Lustre frost-keyboard + exact 00-menu.ogg hook!) ---
+const starBellBars = [
+  // Intro (1-4): iconic 00-menu hook (D -> A -> Bb -> A) shimmering over arps!
+  'D5 - - . | A5 - - . | Bb5 - - . | A5 - - .',
+  'F5 - - . | A5 - - . | Bb5 - - . | D6 - - .',
+  'G5 - - . | Bb5 - - . | D6 - - . | Bb5 - - .',
+  'A5 - - . | C#6 - - . | E6 - - . | . . . .',
 
-  // Phase I (5-12): heavy gothic pillars supporting the march
-  'Dm! - - - | - - - - | Dm - - - | - - - .',
-  'Bb! - - - | - - - - | Bb - - - | - - - .',
-  'Gm! - - - | - - - - | Gm - - - | - - - .',
-  'A7! - - - | - - - - | A7 - - . | . . . .',
-  'Dm! - - - | - - - - | Dm - - - | - - - .',
-  'Bb! - - - | - - - - | Bb - - - | - - - .',
-  'Edim! - - - | - - - - | Edim - - - | - - - .',
-  'A7! - - - | - - - - | A7! - . . | . . . .',
+  // Phase I (5-12): rests so main lead cuts cleanly
+  '.', '.', '.', '.', '.', '.', '.', '.',
 
-  // Phase II (13-20): sinister Phrygian Dominant cathedral chords!
-  'A! - - - | - - - - | A - - - | - - - .',
-  'Bb! - - - | - - - - | Bb - - - | - - - .',
-  'Gm! - - - | - - - - | Gm - - - | - - - .',
-  'A! - - - | - - - - | A - - - | - - - .',
-  'Dm! - - - | - - - - | Dm - - - | - - - .',
-  'Bb! - - - | - - - - | Bb - - - | - - - .',
-  'Edim! - - - | - - - - | Edim - - - | - - - .',
-  'A7! . . . | . . A7! . | . . . . | . . . .',
+  // Phase II — Night Spirit (13-20): hypnotic Lustre high twinkling counter-melody!
+  'D6 - . . | A6 - . . | F6 - . . | D6 - . .',
+  'E6 - . . | G6 - . . | E6 - . . | C6 - . .',
+  'F6 - . . | A6 - . . | F6 - . . | D6 - . .',
+  'A5 - . . | D6 - . . | F6 - . . | A6 - . .',
+  'D6 - . . | A6 - . . | F6 - . . | D6 - . .',
+  'E6 - . . | G6 - . . | E6 - . . | C6 - . .',
+  'D6 - . . | G6 - . . | D6 - . . | Bb5 - . .',
+  'E6 - . . | A6 - . . | G6 - . . | E6 - . .',
 
-  // Breakdown (21-24): solemn dark organ pedal
-  'Dm_ - - - | - - - - | - - - - | - - - .',
-  'Bb_ - - - | - - - - | - - - - | - - - .',
-  'Gm_ - - - | - - - - | - - - - | - - - .',
-  'A7 - - - | - - - - | A7! - - . | . . . .',
+  // Break (21-24): lonely starry menu hook returns in the calm before the final storm!
+  'D5 - - . | A5 - - . | Bb5 - - . | A5 - - .',
+  'F5 - - . | A5 - - . | Bb5 - - . | D6 - - .',
+  'G5 - - . | Bb5 - - . | D6 - - . | Bb5 - - .',
+  'A5 - - . | C#6 - - . | E6 - - . | . . . .',
 
-  // Finale — ALL CAPS (25-32): full thunderous cathedral organ!
-  'Dm! - - - | - - - - | Dm! - - - | - - - .',
-  'Bb! - - - | - - - - | Bb! - - - | - - - .',
-  'Gm! - - - | - - - - | Gm! - - - | - - - .',
-  'A7! - - - | - - - - | A7! - - - | - - - .',
-  'Dm! - - - | - - - - | Dm! - - - | - - - .',
-  'Gm! - - - | - - - - | Gm! - - - | - - - .',
-  'Edim! - - - | - - - - | Edim! - - - | - - - .',
-  'A7! - - - | - - - - | A7! - . . | . . . .',
+  // Finale (25-32): high crystalline Lustre bell soaring above the double-kick surge!
+  'A6 - . . | . . . . | F6 - . . | . . . .',
+  'Bb6 - . . | . . . . | F6 - . . | . . . .',
+  'A6 - . . | . . . . | F6 - . . | . . . .',
+  'G6 - . . | . . . . | E6 - . . | . . . .',
+  'F6 - . . | . . . . | D6 - . . | . . . .',
+  'G6 - . . | . . . . | D6 - . . | . . . .',
+  'E6 - . . | . . . . | C#6 - . . | . . . .',
+  'A6 - . . | . . . . | E6 - . . | . . . .',
 ];
 
-// --- Haunting 90s Dungeon-Synth Dark Choir ("Aah" undead scribes chanting!) ---
-const choirBars = [
-  'Dm - - - | - - - - | - - - - | - - - -',
-  'Dm - - - | - - - - | - - - - | - - - .',
-  'Bb - - - | - - - - | - - - - | - - - .',
-  'A - - - | - - - - | - - - - | - - . .',
-  '.', '.', '.', '.',
-  'Dm - - - | - - - - | - - - - | - - - .',
-  'Bb - - - | - - - - | - - - - | - - - .',
-  'Edim - - - | - - - - | - - - - | - - - .',
-  'A - - - | - - - - | - - . . | . . . .',
-  'A - - - | - - - - | - - - - | - - - .',
-  'Bb - - - | - - - - | - - - - | - - - .',
-  'Gm - - - | - - - - | - - - - | - - - .',
-  'A - - - | - - - - | - - - - | - - - .',
-  'Dm - - - | - - - - | - - - - | - - - .',
-  'Bb - - - | - - - - | - - - - | - - - .',
-  'Edim - - - | - - - - | - - - - | - - - .',
-  'A - . . | . . A . | . . . . | . . . .',
-  'Dm - - - | - - - - | - - - - | - - - .',
-  'Bb - - - | - - - - | - - - - | - - - .',
-  'Gm - - - | - - - - | - - - - | - - - .',
-  'A - - - | - - - - | - - - - | - - . .',
-  'Dm - - - | - - - - | - - - - | - - - .',
-  'Bb - - - | - - - - | - - - - | - - - .',
-  'Gm - - - | - - - - | - - - - | - - - .',
-  'A - - - | - - - - | - - - - | - - - .',
-  'Dm - - - | - - - - | - - - - | - - - .',
-  'Gm - - - | - - - - | - - - - | - - - .',
-  'Edim - - - | - - - - | - - - - | - - - .',
-  'A - - - | - - - - | - - . . | . . . .',
+// --- Thin 0.125 Pulse Shimmering 16th-Note Arp (exact 00-menu.js [0 2 4 7 9 7 4 2]*2 pattern!) ---
+const arpDm = 'D4 F4 A4 D5 | E5 D5 A4 F4 | D4 F4 A4 D5 | E5 D5 A4 F4';
+const arpBb = 'Bb3 D4 F4 Bb4 | C5 Bb4 F4 D4 | Bb3 D4 F4 Bb4 | C5 Bb4 F4 D4';
+const arpGm = 'G3 Bb3 D4 G4 | A4 G4 D4 Bb3 | G3 Bb3 D4 G4 | A4 G4 D4 Bb3';
+const arpA  = 'A3 C#4 E4 A4 | Bb4 A4 E4 C#4 | A3 C#4 E4 A4 | Bb4 A4 E4 C#4';
+const arpF  = 'F3 A3 C4 F4 | G4 F4 C4 A3 | F3 A3 C4 F4 | G4 F4 C4 A3';
+const arpC  = 'C4 E4 G4 C5 | D5 C5 G4 E4 | C4 E4 G4 C5 | D5 C5 G4 E4';
+
+const arpBars = [
+  // Intro (1-4)
+  arpDm, arpBb, arpGm, arpA,
+  // Phase I (5-12)
+  arpDm, arpBb, arpGm, arpA,
+  arpDm, arpBb, arpF, arpA,
+  // Phase II (13-20): mutes cleanly so buzzy stabs & Lustre tremolo wall take center stage!
+  '.', '.', '.', '.', '.', '.', '.', '.',
+  // Break (21-24): sparkles back in!
+  arpDm, arpBb, arpGm, arpA,
+  // Finale (25-32): mutes for massive stabs + wall climax, returns bar 32 to link seamlessly to intro!
+  '.', '.', '.', '.', '.', '.', '.', arpA,
 ];
 
-// --- Cathedral Tolling Bell (massive ominous boss bell strikes!) ---
-const bellBars = [
-  'D3! - - - | - - - - | - - - - | - - - -', '.',
-  'Bb2! - - - | - - - - | - - - - | - - - .', 'A2! - - - | - - - - | . . . . | . . . .',
-  'D3! - - - | - - - - | - - - - | - - - .', '.', '.', '.',
-  'D3! - - - | - - - - | - - - - | - - - .', '.', '.', 'A2! - - - | - - - - | . . . . | . . . .',
-  'A2! - - - | - - - - | - - - - | - - - .', '.', '.', '.',
-  'D3! - - - | - - - - | - - - - | - - - .', '.', '.', 'A2! . . . | . . A2! . | . . . . | . . . .',
-  'D3! - - - | - - - - | - - - - | - - - .', '.', '.', '.',
-  'D3! - - - | - - - - | - - - - | - - - .', '.', '.', '.',
-  'D3! - - - | - - - - | - - - - | - - - .', '.', '.', 'A2! - - - | - - - - | . . . . | . . . .',
-];
-
-// --- Haunted Music-Box Triangle (exact Main Menu memory D -> A -> Bb -> A in Breakdown!) ---
-const boxBars = [
+// --- Exact 00-menu.js Fast Buzzy Square Chord Stabs (in Phase II & Finale!) ---
+const st = sym => `${sym} - . ${sym} | - . ${sym} . | ${sym} - . ${sym} | - . ${sym} .`;
+const stabBars = [
   '.', '.', '.', '.',
   '.', '.', '.', '.', '.', '.', '.', '.',
-  '.', '.', '.', '.', '.', '.', '.', '.',
-  // Breakdown (21-24): ghostly memory of the main menu before the ALL CAPS storm!
-  'D5! - . A5 | Bb5 - - A5 | - - . . | . . . .',
-  'F5 - . A5 | Bb5 - - D6 | - - . . | . . . .',
-  'G5! - . Bb5 | D6 - - Bb5 | - - . . | . . . .',
-  'A5! - . C#6 | E6 - - C#6 | A5 - . . | . . . .',
-  '.', '.', '.', '.', '.', '.', '.', '.',
+  st('Bb'), st('C'), st('Dm'), st('Dm'),
+  st('Bb'), st('C'), st('Gm'), st('A'),
+  '.', '.', '.', '.',
+  st('Dm'), st('Bb'), st('F'), st('C'),
+  st('Bb'), st('Gm'), st('A'), 'A - . A | - . . . | . . . . | . . . .',
 ];
 
-// --- Crushing Dark Dungeon Moog-Pulse Bass (heavy ominous war-march propulsion!) ---
+// --- Lustre Cold Atmospheric Tremolo Wall (wide freezing atmo-black guitar-synth haze!) ---
+const hold = sym => `${sym} - - - | - - - - | - - - - | - - - -`;
+const wallBars = [
+  // Subtle cold citadel fog in intro
+  'Dm_ - - - | - - - - | - - - - | - - - -',
+  'Bb_ - - - | - - - - | - - - - | - - - -',
+  'Gm_ - - - | - - - - | - - - - | - - - -',
+  'A_ - - - | - - - - | - - - - | - - - .',
+  // Phase I: breathes softly bars 5-8, builds subtly bars 9-12
+  '.', '.', '.', '.',
+  'Dm_ - - - | - - - - | - - - - | - - - -',
+  'Bb_ - - - | - - - - | - - - - | - - - -',
+  'F_ - - - | - - - - | - - - - | - - - -',
+  'A_ - - - | - - - - | - - - - | - - - .',
+  // Phase II — Night Spirit: FULL FREEZING LUSTRE WALL BLOOM!
+  hold('Bb'), hold('C'), hold('Dm'), hold('Dm'),
+  hold('Bb'), hold('C'), hold('Gm'), 'A - - - | - - - - | - - - - | - - - .',
+  // Break (21-24): drops out for huge dynamic release!
+  '.', '.', '.', '.',
+  // Finale — Eternal Reign: MASSIVE FULL WALL!
+  hold('Dm'), hold('Bb'), hold('F'), hold('C'),
+  hold('Bb'), hold('Gm'), hold('A'), 'A - - - | - - - - | - - - - | - - - .',
+];
+
+// --- Exact 00-menu.ogg Resonant Snappy Pulse Bass ---
+const longB  = (r, o) => `${r} - - - | - - - - | - - . . | ${r} - ${o} -`;
+const driveB = (r, o, f) => `${r} . ${r} ${o} | . ${r} ${o} . | ${r} . ${r} ${o} | . ${f} ${o} .`;
+const gallB  = (r, o) => `${r} ${r} ${o} ${r} | ${r} ${o} ${r} ${r} | ${r} ${r} ${o} ${r} | ${r} ${o} ${r} ${o}`;
+
 const bassBars = [
-  // Intro (1-4)
-  'D2! - - - | - - - - | - - - - | - - - -',
-  'D2! - - - | - - - - | D2! . D2 . | F2 . E2 .',
-  'Bb1! . Bb1 . | Bb1 . Bb2 . | Bb1 . Bb1 . | A1 . G1 .',
-  'A1! . A1 A2 | . A1 C#2 . | E2 A1 C#2 E2 | A2! . . .',
-
-  // Phase I (5-12): heavy galloping dark dungeon bassline!
-  'D2! . D2 D2 | . D2 A1 . | D2! . D2 D2 | . F2 E2 .',
-  'Bb1! . Bb1 Bb1 | . Bb1 F1 . | Bb1! . Bb1 Bb1 | . C2 D2 .',
-  'G1! . G1 G1 | . G1 D2 . | G1! . G1 G1 | . Bb1 A1 .',
-  'A1! . A1 A1 | . A1 E2 . | A1! . C#2 E2 | G2 . E2 C#2',
-  'D2! . D2 D2 | . D2 D3 . | D2! . D2 D2 | . C2 Bb1 .',
-  'Bb1! . Bb1 Bb1 | . Bb1 Bb2 . | Bb1! . Bb1 Bb1 | . A1 G1 .',
-  'E1! . E1 E1 | . E1 Bb1 . | E1! . G1 Bb1 | C#2 . Bb1 G1',
-  'A1! . A1 A2 | . A1 C#2 . | E2! . G2 E2 | C#2 . A1 .',
-
-  // Phase II — Wrath of the Citadel (13-20): driving dark 8th/16th Phrygian Dominant bass!
-  'A1! A1 A2 . | A1 A1 Bb1 . | A1 A1 A2 . | G1 A1 C#2 .',
-  'Bb1! Bb1 Bb2 . | Bb1 Bb1 F1 . | Bb1 Bb1 Bb2 . | A1 G1 F1 .',
-  'G1! G1 G2 . | G1 G1 D2 . | G1 G1 G2 . | A1 Bb1 A1 .',
-  'A1! A1 A2 . | A1 A1 E2 . | A1 A1 C#2 . | E2 G2 E2 .',
-  'D2! D2 D3 . | D2 D2 A1 . | D2 D2 D3 . | C2 Bb1 A1 .',
-  'Bb1! Bb1 Bb2 . | Bb1 Bb1 F1 . | Bb1 Bb1 Bb2 . | C2 D2 C2 .',
-  'E1! E1 E2 . | G1 Bb1 C#2 . | E2 C#2 Bb1 . | G1 E1 G1 .',
-  'A1! . . . | . . A1! . | A1 A1 C#2 C#2 | E2 E2 A2! .',
-
-  // Breakdown (21-24): ominous deep pedal -> sinister chromatic climb!
-  'D2! - - - | - - - - | D2 - . A1 | D2 - . .',
-  'Bb1! - - - | - - - - | Bb1 - . F1 | Bb1 - . .',
-  'G1! . G1 . | G1 . G1 . | G1 . G#1 . | A1 . Bb1 .',
-  'A1! . A1 A2 | Bb1 . B1 . | C2 C2 C#2 C#2 | E2 E2 A2! .',
-
-  // Finale — ALL CAPS (25-32): unstoppable heavy war-march bass!
-  'D2! D2 D3 . | D2 D2 A1 . | D2 D2 D3 . | F2 E2 D2 .',
-  'Bb1! Bb1 Bb2 . | Bb1 Bb1 F1 . | Bb1 Bb1 Bb2 . | C2 D2 C2 .',
-  'G1! G1 G2 . | G1 G1 D2 . | G1 G1 G2 . | Bb1 A1 G1 .',
-  'A1! A1 A2 . | A1 C#2 E2 . | G2 E2 C#2 . | A1 C#2 E2 .',
-  'D2! D2 D3 . | D2 D2 A1 . | D2 D2 D3 . | C2 Bb1 A1 .',
-  'G1! G1 G2 . | G1 G1 D2 . | G1 G1 G2 . | Bb1 A1 G1 .',
-  'E1! E1 E2 . | G1 Bb1 C#2 . | E2 C#2 Bb1 . | G1 E1 C#1 .',
-  'A1! . A2 . | G2 F2 E2 . | A1 A1 C#2 C#2 | E2! . . .',
+  // Intro (1-4): deep moody notes -> building bar 4
+  longB('D2', 'D3'), longB('Bb1', 'Bb2'), longB('G1', 'G2'),
+  'A1 - - - | . . A1 A2 | A1 . C#2 . | E2 . A2 .',
+  // Phase I (5-12): exact 00-menu full-time driving groove!
+  driveB('D2', 'D3', 'A2'), driveB('Bb1', 'Bb2', 'F2'), driveB('G1', 'G2', 'D2'), driveB('A1', 'A2', 'E2'),
+  driveB('D2', 'D3', 'A2'), driveB('Bb1', 'Bb2', 'F2'), driveB('F1', 'F2', 'C2'), driveB('A1', 'A2', 'E2'),
+  // Phase II — Night Spirit (13-20): relentless hypnotic 16th-note pulse!
+  gallB('Bb1', 'Bb2'), gallB('C2', 'C3'), gallB('D2', 'D3'), gallB('D2', 'D3'),
+  gallB('Bb1', 'Bb2'), gallB('C2', 'C3'), gallB('G1', 'G2'),
+  'A1 A1 A2 A1 | A1 A2 C#2 E2 | A1 A1 A2 A1 | G2 E2 C#2 A1',
+  // Break (21-24): half-time brooding pulse + turnaround run!
+  'D2 . . . | . . D2 . | . . . D2 | D3 . D2 .',
+  'Bb1 . . . | . . Bb1 . | . . . Bb1 | Bb2 . Bb1 .',
+  'G1 . . . | . . G1 . | . . . G1 | G2 . G1 .',
+  'A1 . A1 A2 | . A1 A2 . | A1 C#2 E2 G2 | A2 G2 E2 C#2',
+  // Finale — Eternal Reign (25-32): unstoppable driving bass + seamless bar 32 turnaround!
+  gallB('D2', 'D3'), gallB('Bb1', 'Bb2'), gallB('F1', 'F2'), gallB('C2', 'C3'),
+  gallB('Bb1', 'Bb2'), gallB('G1', 'G2'), gallB('A1', 'A2'),
+  'A1 . A1 A2 | . A1 A2 . | A1 C#2 E2 A2 | G2 E2 C#2 A1',
 ];
 
-// --- Colossal Dungeon War-Drums, Frame Drums & Boss Percussion ---
-const bossMarch = 'D . . K | S . f K | D . K K | S . . g';
-const bossMrch2 = 'D . . K | S . K . | D . K K | S . f .';
-const bossStorm = 'D . K K | S . K . | D . K K | S . K .';
-const bossFury  = 'D K K K | S . K K | D K K K | S . f K';
+// --- Crisp 00-menu.ogg Tight Chiptune Drums + Atmospheric Black-Metal Ride & Double-Kick Finale ---
+const fullK  = 'K . . K | . . K . | . . K . | . K . .';
+const driveK = 'H . K K | . . K . | H . K K | . K . .';
+const dblK   = 'H K K K | . K K K | H K K K | . K K .';
+const halfK  = 'H . . . | . . K . | . . . K | . . . .';
+const backS  = '. . . . | S . . . | . . . . | S . . .';
+const halfS  = '. . . . | . . . . | S . . . | . . . .';
 
-const kickSnare = [
-  // Intro (1-4)
-  'D . . . | . . . . | . . . . | . . t4 .',
-  'D . . . | . . . . | D . . . | f . t3 t4',
-  'D . . f | . . D . | f . D . | f . t2 t3',
-  'D . S . | D . S . | t1 t1 t2 t2 | t3 t4 S! .',
-
-  // Phase I (5-12)
-  bossMarch, bossMrch2, bossMarch, 'D . . K | S . f K | t1 t2 t3 t4 | S! . S .',
-  bossMarch, bossMrch2, bossMarch, 'D . . K | S . t1 t1 | t2 t2 t3 t4 | S! . . .',
-
-  // Phase II (13-20)
-  bossStorm, bossMrch2, bossStorm, 'D . K K | S . K . | D . t2 t3 | S . S! .',
-  bossStorm, bossMrch2, bossStorm, 'D! . . . | . . D! . | t1 t2 t3 t4 | S+S S! . .',
-
-  // Breakdown (21-24): oppressive doom heartbeat -> war-drum crescendo!
-  'D! . . . | . . K_ . | . . . . | . . f_ .',
-  'D! . . . | . . K_ . | S_ . . . | . . f .',
-  'D . . f | D . . f | D . f . | D . f f',
-  'D . S . | D . S . | t1 t2 t3 t4 | S+S S+S S! .',
-
-  // Finale — ALL CAPS (25-32): heavy cathedral boss fury!
-  bossFury, bossStorm, bossFury, 'D . K K | S . t1 t2 | t2 t3 t4 . | S! . K .',
-  bossFury, bossStorm, bossFury, 'D! . S . | t1 t1 t2 t2 | t3 t3 t4 t4 | S! . . .',
+const kickLane = [
+  '.', '.', '.', 'K . . . | . . . . | K . . . | K . K .',
+  fullK, fullK, fullK, fullK, fullK, fullK, fullK, fullK,
+  driveK, driveK, driveK, driveK, driveK, driveK, driveK, driveK,
+  halfK, halfK, halfK, fullK,
+  dblK, driveK, dblK, driveK,
+  dblK, driveK, dblK, fullK,
 ];
 
-const hatDark8  = 'h_ . h_ . | h_ . o_ . | h_ . h_ . | h_ . o_ .';
-const hatDark16 = 'h_ h_ h_ h_ | h_ . o_ h_ | h_ h_ h_ h_ | h_ . o_ h_';
-const hatChain  = 'h_ m_ h_ h_ | h_ m_ o_ h_ | h_ m_ h_ h_ | h_ m_ o_ h_';
+const snareLane = [
+  '.', '.', '.', '. . . . | . . . . | . . S . | t1 t2 t3 t4',
+  backS, backS, backS, '. . . . | S . . . | . . S . | S . S S',
+  backS, backS, backS, '. . . . | S . . . | t1 t2 t3 t4 | S . . .',
+  backS, backS, backS, backS,
+  backS, backS, backS, '. . . . | S . . . | t1 t1 t2 t2 | t3 t4 S .',
+  halfS, halfS, halfS, '. . . . | S . . S | . S . . | t1 t2 t3 t4',
+  backS, backS, backS, '. . . . | S . . . | . . S . | t1 t2 t3 t4',
+  backS, backS, backS, '. . . . | S . . . | t1 t1 t2 t2 | t3 t4 S .',
+];
 
-const hatsAndFx = [
-  // Intro (1-4)
-  'C . . . | . . . . | . . . . | . . . .',
-  '. . . . | . . . . | C . . . | . . . .',
-  'W . . . | . . . . | . . . . | . . . .',
-  'C . . . | C . . . | . . . . | . . . .',
+const hat8  = 'h . h_ . | h . h_ . | h . h_ . | h . h_ .';
+const hat16 = 'h h_ h h_ | h h_ h h_ | h h_ h h_ | h h_ h h_';
+const ride8 = 'd . d_ . | d . d_ . | d . d_ . | d . d_ .';
 
-  // Phase I (5-12)
-  'C . h_ . | h_ . o_ . | h_ . h_ . | h_ . o_ .',
-  hatDark8, hatDark8, 'h_ . h_ . | h_ . o_ . | . . . . | . . . .',
-  'C h_ h_ h_ | h_ . o_ h_ | h_ h_ h_ h_ | h_ . o_ h_',
-  hatDark16, hatDark16, 'h_ . h_ . | . . . . | . . . . | . . . .',
+const hatLane = [
+  hat8, hat8, hat8, hat8,
+  'C h_ h h_ | h h_ h h_ | h h_ h h_ | h h_ h h_', hat16, hat16, hat16,
+  'C h_ h h_ | h h_ h h_ | h h_ h h_ | h h_ h h_', hat16, hat16, hat16,
+  'C h_ h h_ | h h_ h h_ | h h_ h h_ | h h_ h h_', hat16, hat16, hat16,
+  'C h_ h h_ | h h_ h h_ | h h_ h h_ | h h_ h h_', hat16, hat16, hat16,
+  'C h_ h h_ | h h_ h h_ | h h_ h h_ | h h_ h h_', hat16, hat16, hat16,
+  'C h_ h h_ | h h_ h h_ | h h_ h h_ | h h_ h h_', hat16, hat16, hat16,
+  'C h_ h h_ | h h_ h h_ | h h_ h h_ | h h_ h h_', hat16, hat16, hat16,
+];
 
-  // Phase II (13-20)
-  'C m_ h_ h_ | h_ m_ o_ h_ | h_ m_ h_ h_ | h_ m_ o_ h_',
-  hatChain, hatChain, hatChain,
-  'C m_ h_ h_ | h_ m_ o_ h_ | h_ m_ h_ h_ | h_ m_ o_ h_',
-  hatChain, hatChain, 'C . . . | . . C . | . . . . | . . . .',
-
-  // Breakdown (21-24)
-  'C . . . | . . . . | . . m_ . | . . . .',
-  '. . . . | . . . . | . . m_ . | . . . .',
-  'W . . . | . . . . | . . . . | . . . .',
-  'h_ . h_ . | h_ . h_ . | . . . . | . . . .',
-
-  // Finale — ALL CAPS (25-32)
-  'C m_ h_ h_ | h_ m_ o_ h_ | C m_ h_ h_ | h_ m_ o_ h_',
-  hatChain, hatChain, 'C m_ h_ h_ | . . . . | . . . . | . . . .',
-  'C m_ h_ h_ | h_ m_ o_ h_ | C m_ h_ h_ | h_ m_ o_ h_',
-  hatChain, hatChain, 'C . . . | . . . . | . . . . | . . . .',
+const rideLane = [
+  '.', '.', '.', '.',
+  '.', '.', '.', '.', '.', '.', '.', '.',
+  ride8, ride8, ride8, ride8, ride8, ride8, ride8, ride8,
+  '.', '.', '.', '.',
+  ride8, ride8, ride8, ride8, ride8, ride8, ride8, ride8,
 ];
 
 export default {
   id: '10-caps-lord',
-  title: 'X - THE CAPS LORD - "THRONE OF CAPS"',
-  info: 'dungeon-synth boss chiptune: D harmonic minor / A Phrygian dominant, 122 bpm (cathedral organ, choir, harpsichord, war-drums)',
+  title: 'X - THE CAPS LORD - "ASHES OF THE CROWN"',
+  info: 'chiptune / atmospheric boss: D minor & harmonic minor, 118 bpm (00-menu palette + Lustre tremolo wall)',
   bpm,
   bars,
   targetLoudDb: -17.0,
   delayStepsL: 3,
-  delayStepsR: 6,
-  delayFeedback: 0.30,
-  reverbDecay: 0.74,
-  reverbWet: 0.40,
+  delayStepsR: 3,
+  delayFeedback: 0.38,
+  reverbDecay: 0.78,
+  reverbWet: 0.38,
   sections: [
-    { name: 'The Lich Awakens', bar: 1 },
-    { name: 'Phase I: March', bar: 5 },
-    { name: 'Phase II: Citadel', bar: 13 },
-    { name: 'The Silent Key', bar: 21 },
-    { name: 'ALL CAPS Finale', bar: 25 },
+    { name: 'Cold Citadel', bar: 1 },
+    { name: 'Phase I: Crown', bar: 5 },
+    { name: 'Phase II: Night Spirit', bar: 13 },
+    { name: 'Ashes Break', bar: 21 },
+    { name: 'Eternal Reign', bar: 25 },
   ],
   drums: {
-    gain: 1.04,
-    pitchScale: 0.94,
-    lanes: [kickSnare, hatsAndFx],
+    gain: 1.06,
+    kickHz: 55, // exact 00-menu.ogg kick pitch!
+    lanes: [kickLane, snareLane, hatLane, rideLane],
   },
   channels: [
     {
       id: 'lead',
-      name: 'Gothic Boss Lead',
-      type: 'gothicLead',
+      name: 'Pulse Lead',
+      type: 'pulse',
       bars: leadBars,
-      pwMacro: [0.16, 0.25, 0.38],
-      pwRate: 48,
+      pwByBar: b => ((b % bars) < 12 ? 0.25 : 0.5),
       attack: 0.005,
-      decay: 0.16,
+      decay: 0.10,
       sustain: 0.78,
-      release: 0.07,
-      vibRate: 5.4,
-      vibDepth: 0.22,
-      vibDelay: 0.15,
-      slideTime: 0.05,
-      hpf: 190,
-      lpf: 4400,
-      lpQ: 1.0,
-      pan: -0.08,
-      gain: 0.54,
-      delaySend: 0.26,
-      reverbSend: 0.38,
-    },
-    {
-      id: 'harmony',
-      name: 'Dark VRC6 Harmony',
-      type: 'vrc6saw',
-      bars: harmonyBars,
-      attack: 0.015,
-      decay: 0.18,
-      sustain: 0.74,
-      release: 0.09,
-      vibRate: 5.2,
-      vibDepth: 0.18,
-      vibDelay: 0.18,
-      detune: 6,
-      hpf: 170,
-      lpf: 2800,
-      lpQ: 0.9,
-      pan: 0.34,
-      gain: 0.31,
-      reverbSend: 0.42,
-    },
-    {
-      id: 'harpsichord',
-      name: 'Baroque Toccata',
-      type: 'harpsichord',
-      bars: harpBars,
-      attack: 0.002,
-      decay: 0.20,
-      sustain: 0.15,
-      release: 0.11,
-      hpf: 280,
-      lpf: 5200,
-      pan: -0.38,
-      gain: 0.28,
-      delaySend: 0.20,
-      reverbSend: 0.42,
-      duck: 0.22,
-    },
-    {
-      id: 'organ',
-      name: 'Cathedral Pipe Organ',
-      kind: 'chord',
-      mode: 'cathedralOrgan',
-      baseOctave: 3,
-      bars: organBars,
-      attack: 0.025,
-      decay: 0.30,
-      sustain: 0.84,
-      release: 0.18,
-      hpf: 130,
-      lpf: 2900,
+      release: 0.06,
+      vibRate: 5.6,
+      vibDepth: 0.15,
+      vibDelay: 0.14,
+      hpf: 210,
+      lpf: 8600,
       pan: 0.0,
-      gain: 0.34,
-      duck: 0.34,
-      reverbSend: 0.48,
+      gain: 0.46,
+      delaySend: 0.32,
+      reverbSend: 0.26,
     },
     {
-      id: 'choir',
-      name: 'Undead Dungeon Choir',
-      kind: 'chord',
-      mode: 'darkChoir',
-      vowel: 'aah',
-      baseOctave: 4,
-      bars: choirBars,
-      attack: 0.22,
-      decay: 0.38,
-      sustain: 0.85,
-      release: 0.36,
-      hpf: 220,
-      lpf: 2600,
-      pan: 0.20,
-      gain: 0.30,
-      duck: 0.32,
-      reverbSend: 0.62,
-    },
-    {
-      id: 'bell',
-      name: 'Cathedral Toll Bell',
-      type: 'tollBell',
-      bars: bellBars,
-      attack: 0.003,
-      decay: 1.8,
-      sustain: 0.08,
-      release: 0.9,
-      hpf: 110,
-      lpf: 4800,
-      pan: -0.24,
-      gain: 0.40,
-      reverbSend: 0.72,
-    },
-    {
-      id: 'box',
-      name: 'Haunted Menu Box',
-      type: 'nesTri',
-      bars: boxBars,
-      attack: 0.010,
-      decay: 0.32,
-      sustain: 0.45,
-      release: 0.26,
-      vibRate: 4.8,
-      vibDepth: 0.18,
+      id: 'starBell',
+      name: 'Starry Bell Hook',
+      type: 'starBell',
+      bars: starBellBars,
+      attack: 0.006,
+      decay: 0.34,
+      sustain: 0.42,
+      release: 0.24,
+      vibRate: 5.0,
+      vibDepth: 0.10,
       vibDelay: 0.18,
-      hpf: 260,
-      lpf: 3600,
-      pan: 0.12,
-      gain: 0.38,
+      hpf: 280,
+      lpf: 6200,
+      pan: 0.18,
+      gain: 0.29,
       delaySend: 0.48,
-      reverbSend: 0.60,
+      reverbSend: 0.52,
+    },
+    {
+      id: 'arp',
+      name: '12.5% Shimmer Arp',
+      type: 'pulse',
+      pw: 0.125,
+      bars: arpBars,
+      attack: 0.003,
+      decay: 0.09,
+      sustain: 0.30,
+      release: 0.04,
+      hpf: 300,
+      lpf: 8200,
+      pan: -0.35,
+      gain: 0.22,
+      delaySend: 0.42,
+      reverbSend: 0.28,
+    },
+    {
+      id: 'stabs',
+      name: 'Buzz Chord Stabs',
+      kind: 'chord',
+      mode: 'buzzStab',
+      baseOctave: 4,
+      arpRate: 44,
+      pw: 0.5,
+      bars: stabBars,
+      attack: 0.003,
+      decay: 0.10,
+      sustain: 0.72,
+      release: 0.03,
+      hpf: 320,
+      lpf: 6800,
+      pan: 0.44,
+      gain: 0.20,
+      duck: 0.25,
+    },
+    {
+      id: 'tremWall',
+      name: 'Lustre Tremolo Wall',
+      kind: 'chord',
+      mode: 'tremWall',
+      baseOctave: 3,
+      tremDepth: 0.25,
+      grit: 1.6,
+      bars: wallBars,
+      attack: 0.14,
+      decay: 0.28,
+      sustain: 0.85,
+      release: 0.32,
+      hpf: 300,
+      lpf: 2600,
+      lpQ: 0.75,
+      gain: 0.29,
+      duck: 0.32,
+      reverbSend: 0.68,
     },
     {
       id: 'bass',
-      name: 'Dungeon Moog-Pulse Bass',
-      type: 'dungeonBass',
+      name: 'Resonant Pulse Bass',
+      type: 'menuBass',
+      pw: 0.4,
       bars: bassBars,
       attack: 0.003,
-      decay: 0.14,
-      sustain: 0.68,
-      release: 0.035,
-      lpf: 280,
-      lpEnv: 1050,
-      lpDecay: 0.11,
-      lpQ: 2.1,
+      decay: 0.18,
+      sustain: 0.62,
+      release: 0.04,
+      lpf: 380,
+      lpEnv: 1400,
+      lpDecay: 0.13,
+      lpQ: 4.6,
       hpf: 34,
       pan: 0.0,
       gain: 0.86,
-      duck: 0.32,
+      duck: 0.22,
     },
   ],
 };
