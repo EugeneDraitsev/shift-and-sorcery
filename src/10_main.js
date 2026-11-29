@@ -131,7 +131,7 @@ function toTitle() {   // the main menu, over a drifting view of chapter I
   show('title'); volSync(); if (AU.on && (!MUS.on || MUS.cfg !== MENU_MUSIC)) musPlay(MENU_MUSIC);
 }
 function goFull() { if (!IN.touch || document.fullscreenElement) return; try { const p = document.documentElement.requestFullscreen({ navigationUI: 'hide' }); if (p && p.then) p.then(() => { try { screen.orientation.lock('landscape').catch(() => { }); } catch (e) { } }).catch(() => { }); } catch (e) { } }
-function startGame() { if (G.state !== 'title') return; goFull(); auInit(); musPlay(MENU_MUSIC); SFX.shiftOn(); flash(0.25, [1, 0.85, 0.5]); toSelect(); }
+function startGame() { if (G.state !== 'title') return; goFull(); auInit(); if (!MUS.on || MUS.cfg !== MENU_MUSIC) musPlay(MENU_MUSIC); SFX.shiftOn(); flash(0.25, [1, 0.85, 0.5]); toSelect(); }   // the tune is usually playing already (the first click anywhere wakes it): do not start it over
 function toSelect() { G.state = 'select'; musPreload(LEVELS[Math.max(0, LEVELS.findIndex((_, k) => !G.done[k]))].music); show('select'); document.querySelectorAll('.char').forEach(el => el.classList.toggle('sel', el.dataset.c === G.char)); }
 function choose(c) { G.char = c; store.set('char', c); auInit(); SFX.shiftOn(); playNext(); }
 function toIssues() {
@@ -566,7 +566,7 @@ function loop(now) {
     if (still > 0.4 && lim('tick', 520)) SFX.tick();
     G.desat = smooth(G.desat, !P.alive && G.state !== 'title' ? 0.6 : inc ? 0.5 : ['title', 'select', 'issues'].includes(G.state) ? 0.45 : still, inc ? 14 : 4, rdt); G.vig = smooth(G.vig, inc ? 1.75 : 1.15, 10, rdt);
     { const a = G.L.amb, la = (a[0] + a[1] + a[2]) / 3, up = P.up || 0, lc = G.L.P.c.LampC, sh = G.L.P.c.Sh, k = 0.13 + 0.5 * la; for (let i = 0; i < 3; i++) G.sky[i] = lerp(k * (0.6 + 0.4 * lc[i]), sh[i] * 0.45, up * 0.6); }
-    musMix(P.upper && P.alive && G.state === 'play', G.ts, G.state === 'paused' || inc, !P.alive && ['play', 'dead'].includes(G.state));
+    musMix(P.upper && P.alive && G.state === 'play', G.ts, G.state === 'paused', !P.alive && ['play', 'dead'].includes(G.state));   // the Conjurer's raised pen is not a pause for the music: her CAPITAL sounds like the others'
     hudUpdate(rdt); padDraw();
     G.fdt = rdt; render();
   } catch (e) { if (errs++ < 5) console.error(e); }

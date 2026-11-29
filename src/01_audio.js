@@ -169,7 +169,7 @@ function musPlay(cfg) {
 function musStop() { MUS.on = false; trkStop(); if (AU.on) AU.mus.gain.setTargetAtTime(0.0001, AU.ctx.currentTime, 0.25); }
 function musTick() {
   if (!AU.on || !MUS.on || !MUS.cfg) return;
-  if (TRK.src) {   // a rendered track: follow the game's slow motion like a tape, pulse the beat from its tempo
+  if (TRK.src) {   // a rendered track: wind down like a tape on death, pulse the beat from its tempo
     const now = AU.ctx.currentTime, dt = now - TRK.t; TRK.t = now;
     if (Math.abs(MUS.rate - TRK.rate) > 0.01) { TRK.rate = MUS.rate; TRK.src.playbackRate.setTargetAtTime(MUS.rate, now, 0.05); }
     const ph = TRK.phase + dt * TRK.rate * (MUS.cfg.fbpm || 100) / 60; if (Math.floor(ph) !== Math.floor(TRK.phase)) MUS.beat = 1; TRK.phase = ph;
@@ -188,11 +188,11 @@ function musTick() {
 function musMix(up, ts, paused, dead) {
   if (!AU.on || !MUS.cfg) return;
   const file = !!TRK.src, base = file ? 6500 : MUS.cfg.lp || 2600;   // a rendered track is already mixed dark: muffle it less
-  let lp = up ? 16000 : base; if (ts < 0.7) lp *= 0.55; if (paused) lp = 380; if (dead) lp = 260;
+  let lp = up ? 16000 : base; if (ts < 0.7) lp = up ? lp * 0.55 : Math.min(lp, 700 + 2600 * ts / 0.7); if (paused) lp = 380; if (dead) lp = 260;   // slowed time never slows the music: a CAPITAL stays open, a little duller (the same for every letter); in lowercase it goes behind a wall, duller the slower time runs
   const t = AU.ctx.currentTime;
   if (Math.abs(lp - MUS.lpT) / Math.max(lp, 1) > 0.04) { AU.musLP.frequency.setTargetAtTime(lp, t, 0.06); MUS.lpT = lp; }
   const dv = up && !paused ? (file ? 0.12 : 0.3) : 0; if (dv !== MUS.drvT) { AU.driveG.gain.setTargetAtTime(dv, t, 0.05); AU.cleanG.gain.setTargetAtTime(up ? 0.85 : 1, t, 0.05); MUS.drvT = dv; }
-  MUS.up = up; MUS.rate = clamp(lerp(MUS.rate, dead ? 0.6 : Math.max(0.55, ts), 0.08), 0.5, 1);
+  MUS.up = up; MUS.rate = clamp(lerp(MUS.rate, dead ? 0.6 : 1, 0.08), 0.5, 1);   // only death winds the tape down
 }
 function musStep(step, t) {
   const C = MUS.cfg, s = step % 16, bar = Math.floor(step / 16), up = MUS.up;

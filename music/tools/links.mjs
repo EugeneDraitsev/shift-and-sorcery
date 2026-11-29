@@ -1,75 +1,112 @@
-// Writes music/README.md: one row per sketch in music/strudel, with a link that opens it in the Strudel editor
-// (the code itself rides in the link, as base64 after the #).   node music/tools/links.mjs
+// Writes music/README.md: one row per track across music/strudel (*.js) and music/chip (*.mjs).
+//   node music/tools/links.mjs
 import { readFileSync, readdirSync, writeFileSync, existsSync, statSync } from 'node:fs';
 import { dirname, join } from 'node:path';
-import { fileURLToPath } from 'node:url';
-const DIR = join(dirname(fileURLToPath(import.meta.url)), '..'), SK = join(DIR, 'strudel');
+import { fileURLToPath, pathToFileURL } from 'node:url';
+
+const DIR = join(dirname(fileURLToPath(import.meta.url)), '..');
+const SK = join(DIR, 'strudel');
+const CHIP = join(DIR, 'chip');
 const link = code => 'https://strudel.cc/#' + encodeURIComponent(Buffer.from(code, 'utf8').toString('base64'));
-const rows = readdirSync(SK).filter(f => f.endsWith('.js')).sort().map(f => {
-  const code = readFileSync(join(SK, f), 'utf8').replace(/\r\n/g, '\n'), lines = code.split('\n'), ogg = join(DIR, 'audio', f.replace(/\.js$/, '.ogg'));
-  const bars = +(/form \((\d+) bars/.exec(code) || [0, 24])[1], cpm = Function('return ' + /setcpm\(([^)]+)\)/.exec(code)[1])();
-  return { f, title: lines[0].replace('// SHIFT & SORCERY - ', ''), info: lines[1].replace('// ', ''), url: link(code),
-    len: Math.round(bars / cpm * 60), kb: existsSync(ogg) ? Math.round(statSync(ogg).size / 1024) : 0 };
-});
-// a sketch names its style at the start of its second line
-const chip = rows.filter(r => r.info.startsWith('chiptune')).length, dark = rows.length - chip, some = n => n === rows.length ? 'all of them' : n + ' of ' + rows.length;
-const styles = [
-  chip && `**Chiptune** (${some(chip)}): pulse waves, a pulse bass through a filter that snaps shut, drums made of noise, and
-chords whose three notes take turns so fast that they buzz, as on an old console. Quick, with a beat and a tune.
-Nothing is sampled: every sound is one of Strudel's oscillators or its noise.`,
-  dark && `**Dungeon synth** (${some(dark)}): dark and slow, in a family of dark modes (phrygian, harmonic minor, hirajoshi).
-No drum kit: a heartbeat, frame drums, a concert bass drum, timpani, a gong. Every track has wind or a rumble,
-tape hiss, and a typewriter somewhere far away (wood clicks, a triangle for its bell).`
-].filter(Boolean).join('\n\n');
-const sources = [
-  chip && `The chiptune tracks use no samples at all: every sound is one of Strudel's oscillators (pulse, square, triangle) or
-white noise, some of it crushed to a few bits or played at a low sample rate, the way an old console would.`,
-  dark && `The dungeon-synth tracks play the samples that ship with Strudel: [VCSL](https://github.com/sgossner/VCSL) (CC0) for the recorders,
-ocarina, harp, psaltery, glass, bells and most of the percussion; General MIDI soundfonts (FluidR3_GM where there is one)
-for the strings, brass, woodwinds, choir, organ, harpsichord and music box; the TR-808 and TR-909 drum machines for the
-kick, toms and ticks; and a few of the Dirt-Samples (crows, wind, insects).`
-].filter(Boolean).join('\n\n');
+
+const byStem = new Map();
+
+if (existsSync(SK)) {
+  for (const f of readdirSync(SK).filter(f => f.endsWith('.js')).sort()) {
+    const stem = f.replace(/\.js$/, '');
+    const code = readFileSync(join(SK, f), 'utf8').replace(/\r\n/g, '\n'), lines = code.split('\n');
+    const ogg = join(DIR, 'audio', stem + '.ogg');
+    const bars = +(/form \((\d+) bars/.exec(code) || [0, 24])[1];
+    const cpm = Function('return ' + /setcpm\(([^)]+)\)/.exec(code)[1])();
+    byStem.set(stem, {
+      stem,
+      source: 'strudel',
+      f,
+      path: `strudel/${f}`,
+      title: lines[0].replace('// SHIFT & SORCERY - ', ''),
+      info: lines[1].replace('// ', ''),
+      url: link(code),
+      len: Math.round(bars / cpm * 60),
+      kb: existsSync(ogg) ? Math.round(statSync(ogg).size / 1024) : 0,
+    });
+  }
+}
+
+if (existsSync(CHIP)) {
+  for (const f of readdirSync(CHIP).filter(f => /^\d\d-.*\.mjs$/.test(f)).sort()) {
+    const stem = f.replace(/\.mjs$/, '');
+    const mod = await import(pathToFileURL(join(CHIP, f)).href);
+    const t = mod.default;
+    const ogg = join(DIR, 'audio', stem + '.ogg');
+    byStem.set(stem, {
+      stem,
+      source: 'chip',
+      f,
+      path: `chip/${f}`,
+      title: t.title,
+      info: t.info,
+      url: null,
+      len: Math.round((t.bars * (t.beatsPerBar ?? 4)) / t.bpm * 60),
+      kb: existsSync(ogg) ? Math.round(statSync(ogg).size / 1024) : 0,
+    });
+  }
+}
+
+const rows = [...byStem.values()].sort((a, b) => a.stem.localeCompare(b.stem));
+const strudelCount = rows.filter(r => r.source === 'strudel').length;
+const chipCount = rows.filter(r => r.source === 'chip').length;
+const row = (r, n) => `| ${n} | ${r.title} | ${r.info} | ${r.len} s | ${r.url ? `[Strudel](${r.url})` : 'chip engine'} | [${r.f}](${r.path}) | ${r.kb ? `[${r.kb} KB](audio/${r.stem}.ogg)` : 'not yet'} |`;
+
 const md = `# Music
 
 Eleven tracks, the main menu and one per chapter. They share one step, d up to a, which the menu plays first and
-every chapter picks up in its own key.
+every chapter picks up in its own key. All of them can be played side by side at \`/music/\` (\`music/index.html\`,
+copied into \`dist/music/\` on build), through the game's own filters.
 
-${styles}
+**Chiptune** (all of them): pulse waves, triangles, noise, and in the chapters written for the chip engine the
+two-operator FM of an AdLib card and bells. Percussion is made of the chapter's own world (a keyboard in V, a
+typewriter in IX): the game is drawn in text, so the music sounds like the machines text ran on.
+Nothing is sampled: every sound is synthesized from code.
 
-Each track is a [Strudel](https://strudel.cc) sketch in \`strudel/\`. Open a link below, press **ctrl+enter** to play,
-edit, press it again; **ctrl+.** stops.${dark ? ' The first pass through a dungeon-synth track may drop notes while its samples load.' : ''}
-To mute a layer, put \`//\` in front of its name in \`stack(...)\` at the bottom of the sketch.
+- **Strudel sketches** (${strudelCount} tracks in \`strudel/\`): open a link below, press **ctrl+enter** to play, edit, press it again; **ctrl+.** stops.
+- **Scores for the chip engine** (${chipCount} tracks in \`chip/\`): notes typed into a grid of sixteenths, one line per bar, synthesized by \`chip/engine.mjs\`.
 
-| # | track | what it is | length | open in Strudel | sketch | rendered |
+| # | track | what it is | length | play / engine | source | rendered |
 |---|---|---|---|---|---|---|
-${rows.map((r, i) => `| ${i} | ${r.title} | ${r.info} | ${r.len} s | [play](${r.url}) | [${r.f}](strudel/${r.f}) | ${r.kb ? `[${r.kb} KB](audio/${r.f.replace(/\.js$/, '.ogg')})` : 'not yet'} |`).join('\n')}
+${rows.map((r, i) => row(r, i)).join('\n')}
 
-## From a sketch to the game
+## From code to the game
 
 \`\`\`
-node music/tools/mix.mjs <folder> --export     # balance every sketch and render it to music/audio/NN-name.ogg
-node music/tools/mix.mjs <folder> --only 04 --keep 04 --export   # re-render one track without touching its levels
+node music/chip/lint.mjs 05-arcane-wards --chords   # proof-read a score: clashes, collisions, the harmony bar by bar
+node music/chip/render.mjs --levels            # music/chip/NN-*.mjs -> music/audio/NN-*.ogg (needs only Node + ffmpeg)
+node music/tools/mix.mjs <folder> --export     # balance & render music/strudel/*.js -> music/audio/*.ogg
 node music/tools/links.mjs                     # rebuild this file
-python3 build.py                               # copies music/audio/*.ogg to dist/music/
+python3 build.py                               # copies music/audio/*.ogg and music/index.html to dist/music/
 \`\`\`
 
+### The chip engine (\`music/chip/\`)
+- A track is a module: tempo, bars, and channels whose \`bars\` are strings, one token per sixteenth
+  (\`C5\` a note, \`-\` hold, \`.\` rest, \`C4,Eb4,G4\` a chord, \`A4>C5\` a slide, \`C5+D5\` a split step, \`!\` \`_\` louder and softer, \`*\` staccato).
+- \`engine.mjs\` has the voices (band-limited pulse with duty sweeps and pulse-width modulation, triangle, saws, two-operator
+  FM, the menu's resonant pulse bass, a bell made of partials, plucked strings, a noise kit with key clicks and a
+  typewriter bell), a dotted-eighth ping-pong echo, a sixteen-line feedback-delay hall and a look-ahead limiter.
+- Nobody mixes by ear: every layer has a role (lead, bass, arp, kick, ...) and is brought to that role's level, the same
+  targets \`tools/mix.mjs\` balances the Strudel sketches to. The loudest four bars of a track land at -17 dBFS rms like the others.
+- \`render.mjs\` renders two passes and keeps the second, so the echoes and the hall of the last bar are already
+  sounding in the first: the loop has no seam. Everything random is seeded, so a render is reproducible.
+- \`lint.mjs\` reads a score for what the ear would catch: two layers a semitone apart for an eighth note or longer,
+  two tunes on the same note, and (\`--chords\`) which notes sound over which bass note on every beat.
+
+### Strudel sketches (\`music/strudel/\`)
 \`<folder>\` is any folder where \`npm i @strudel/transpiler playwright-core\` was run; \`mix.mjs\` also needs Chrome and
-\`ffmpeg\`. It drives strudel.cc's own engine in a headless Chrome:
-
-- every layer of a sketch is one \`const name = ...\` line with one \`.gain(x)\`. The layer's name gives it a role (kick,
-  bass, lead, arp, ...; the tables are at the top of \`mix.mjs\`), and each role has a target level;
-- a layer is rendered alone over the four bars where it plays the most, measured, and its gain is scaled to its target;
-- the whole track is rendered, and the \`.postgain()\` at the end of the sketch is set so the loudest bar peaks at -1 dBFS;
-- with \`--export\` the track's second pass is rendered to a file, so echoes wrap around the loop point.
-
-After editing a sketch by ear, re-render it with \`--keep\` so the tool leaves your levels alone.
+\`ffmpeg\`. It drives strudel.cc's own engine in a headless Chrome, balances every layer to its role target, and exports
+the second pass to \`music/audio/*.ogg\`. A sketch can say \`// stereo width .6\` to bring in the sides of widely
+recorded samples in the exported file.
 
 The game loops the file of the current chapter (\`src/01_audio.js\`, \`TRACKS\` in \`src/04_levels.js\`). Strudel itself is
 not bundled into the game (it is AGPL-3.0): only the rendered audio is.
-
-## Where the sounds come from
-
-${sources}
 `;
+
 writeFileSync(join(DIR, 'README.md'), md);
-console.log(rows.map(r => `${r.f} ${r.len}s ${r.kb}KB link ${r.url.length}`).join('\n'));
+console.log(rows.map(r => `${r.stem} [${r.source}] ${r.len}s ${r.kb}KB`).join('\n'));

@@ -13,7 +13,7 @@ heightfield that the view ray is marched through, so walls, crystal, furniture a
 parallax, the map floats above an abyss, and the air does Rayleigh scattering (blue scatters ~5.7× more than red, so
 depth turns to blue haze and torchlight reddens with distance). On top: per-cell lighting with raymarched shadows,
 decals and bloom. Monsters are fat outlined letters, roguelike-style. No images. The sound effects are synthesized with
-WebAudio; the soundtrack is dungeon synth written as code (see [Music](#music)).
+WebAudio; the soundtrack is written as code (see [Music](#music)).
 
 ## Play
 Serve `dist/` over http (`python -m http.server --directory dist`, or the deployed site) and open it in a browser with
@@ -73,27 +73,26 @@ back when she shrinks again.
 ## Build
 ```
 python3 tools/maps.py   # levels are built here -> src/03_maps.js
-python3 build.py        # bundles src/*.js + fonts into dist/index.html, copies music/audio/*.ogg to dist/music/ (or `npm run build`)
+python3 build.py        # bundles src/*.js + fonts into dist/index.html, copies music/audio/*.ogg + music/index.html to dist/music/ (or `npm run build`)
 ```
 To put the game on itch.io, zip the contents of `dist/` (`index.html` and the `music` folder).
 
 ## Music
-Eleven tracks, the main menu and one per chapter: dungeon synth, dark and slow, all in one family of modes and all
-built around the same step (the menu hook's d up to a). Each is a [Strudel](https://strudel.cc) sketch in
-`music/strudel/`; [music/README.md](music/README.md) has a link that opens each of them in the Strudel editor.
+Eleven chiptune tracks, the main menu and one per chapter, all built around the same step (the menu hook's d up to a)
+and synthesized entirely from code with no samples. See [music/README.md](music/README.md) for the full track list, or
+open `/music/` on any served build (`music/index.html`) to listen to every track side-by-side.
 
-- `music/tools/mix.mjs` balances and renders them, using strudel.cc's own engine in a headless Chrome: it measures every
-  layer of a sketch on its own, scales its gain to the level its role should have (kick, bass, lead, pad...), sets the
-  master volume so the loudest bar peaks at -1 dBFS, and with `--export` writes `music/audio/NN-name.ogg`. It renders
-  a track's second pass, so reverb tails wrap around the loop point. It needs `@strudel/transpiler` and
-  `playwright-core` installed somewhere (`npm i @strudel/transpiler playwright-core` in a scratch folder, pass that
-  folder as the first argument), Chrome, and `ffmpeg`.
+- `music/chip/` holds the scores of chapters V and X and the zero-dependency synth that plays them (`engine.mjs`): notes typed
+  into a grid of sixteenths, chip voices (pulse, triangle, saw, two-operator FM, bells, a noise kit with key clicks and the scratch
+  of a quill), an echo, a hall and a limiter, every layer balanced to its role by measurement. `node music/chip/render.mjs` (needs only Node + `ffmpeg`) renders
+  `music/chip/NN-*.mjs` to `music/audio/NN-*.ogg`; `node music/chip/lint.mjs <track> --chords` proof-reads a score.
+- `music/strudel/` holds the [Strudel](https://strudel.cc) sketches for the remaining tracks; `music/tools/mix.mjs` balances
+  and renders them via strudel.cc in headless Chrome (needs `@strudel/transpiler`, `playwright-core`, Chrome, and `ffmpeg`).
 - The game loops the `.ogg` of the current chapter through the same filter, drive and volume as before: the music still
-  muffles on pause and on death, opens up when you go CAPITAL, and slows down like a tape whenever time does. The old
+  muffles on pause and on death, opens up when you go CAPITAL, and goes dull, at full tempo, whenever time slows (only
+  death winds it down like a tape). The old
   step sequencer and its patterns (`src/01_audio.js`, `M_(...)` in `src/04_levels.js`) stay as the fallback for when a
   file cannot be loaded.
-- The instruments are samples that ship with Strudel: VCSL (CC0), General MIDI soundfonts (FluidR3_GM and others),
-  the TR-808 and TR-909 drum machines, and a few of the Dirt-Samples (crows, wind, insects).
 
 ## Deploy
 Cloudflare Pages, https://shift-and-sorcery.pages.dev:
