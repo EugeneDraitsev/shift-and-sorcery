@@ -13,7 +13,10 @@ fonts = [
     ('EB Garamond', 700, 'normal', 'eb-garamond-latin-700-normal.woff2'),
     ('EB Garamond', 400, 'italic', 'eb-garamond-latin-400-italic.woff2'),
 ]
-css = '/* JetBrains Mono, Noto Sans Runic, Blankenburg, EB Garamond: SIL Open Font License 1.1 */\n' + '\n'.join("@font-face{font-family:'%s';font-weight:%d;font-style:%s;font-display:block;src:url(data:font/woff2;base64,%s) format('woff2')}" % (f, w, st, base64.b64encode(open(os.path.join(root, 'fonts', n), 'rb').read()).decode()) for f, w, st, n in fonts)
+# the licence asks that every copy of a font carries its copyright notice: the full texts are in fonts/OFL-*.txt
+css = ('/* Fonts, each under the SIL Open Font License 1.1 (https://openfontlicense.org):'
+       ' JetBrains Mono, Copyright 2020 The JetBrains Mono Project Authors; Noto Sans Runic, Copyright 2022 The Noto Project Authors;'
+       ' Blankenburg, Copyright (c) 2009 Peter Wiegel; EB Garamond, Copyright (c) 2010-2013 Georg Duffner */\n') + '\n'.join("@font-face{font-family:'%s';font-weight:%d;font-style:%s;font-display:block;src:url(data:font/woff2;base64,%s) format('woff2')}" % (f, w, st, base64.b64encode(open(os.path.join(root, 'fonts', n), 'rb').read()).decode()) for f, w, st, n in fonts)
 out = tpl.replace('/*__FONTS__*/', css).replace('/*__JS__*/', js)
 dist = os.environ.get('OUT', 'dist')
 os.makedirs(os.path.join(root, dist), exist_ok=True)

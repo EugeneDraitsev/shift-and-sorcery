@@ -121,4 +121,6 @@ The bot reads bullet paths and blast rings, so it dodges better than a person an
 difficulty signal. `tools/test-music.mjs` plays through the menu and every chapter and checks the right track is looping.
 `window.__SH` exposes debug hooks (`play`, `god`, `sim`, `freeze`, `shiftKey`, `lock`, `tp`, `state`…).
 
-Fonts: JetBrains Mono, Noto Sans Runic, Blankenburg, and EB Garamond, SIL Open Font License 1.1, embedded.
+Fonts, embedded, each under the SIL Open Font License 1.1: JetBrains Mono (The JetBrains Mono Project Authors), Noto Sans
+Runic (The Noto Project Authors), Blankenburg (Peter Wiegel) and EB Garamond (Georg Duffner). The licence and the
+copyright notice of each are in `fonts/OFL-*.txt`.
