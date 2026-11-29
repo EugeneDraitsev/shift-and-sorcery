@@ -78,10 +78,9 @@ python3 build.py        # bundles src/*.js + fonts into dist/index.html, copies 
 To put the game on itch.io, zip the contents of `dist/` (`index.html` and the `music` folder).
 
 ## Music
-Eleven tracks, the main menu and one per chapter, all built around the same step (the menu hook's d up to a) and all
-written as code. Ten are chiptune, synthesized with no samples; chapter IX is a piece for recorded instruments (a piano,
-a bowed psaltery, a recorder, a harp) with the game's typewriter in the room. See [music/README.md](music/README.md)
-for the full track list, or open `/music/` on any served build (`music/index.html`) to listen to every track side-by-side.
+Eleven chiptune tracks, the main menu and one per chapter, all built around the same step (the menu hook's d up to a)
+and synthesized entirely from code with no samples. See [music/README.md](music/README.md) for the full track list, or
+open `/music/` on any served build (`music/index.html`) to listen to every track side-by-side.
 
 - `music/chip/` holds the scores of chapters V and X and the zero-dependency synth that plays them (`engine.mjs`): notes typed
   into a grid of sixteenths, chip voices (pulse, triangle, saw, two-operator FM, bells, a noise kit with key clicks and the scratch
@@ -123,5 +122,3 @@ difficulty signal. `tools/test-music.mjs` plays through the menu and every chapt
 `window.__SH` exposes debug hooks (`play`, `god`, `sim`, `freeze`, `shiftKey`, `lock`, `tp`, `state`…).
 
 Fonts: JetBrains Mono, Noto Sans Runic, Blankenburg, and EB Garamond, SIL Open Font License 1.1, embedded.
-Recorded instruments in chapter IX's music: the Salamander Grand Piano V3 by Alexander Holm
-([CC BY 3.0](http://creativecommons.org/licenses/by/3.0/)) and the Versilian Community Sample Library (CC0), as shipped with Strudel.
