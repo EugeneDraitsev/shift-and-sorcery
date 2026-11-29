@@ -188,7 +188,7 @@ function musTick() {
 function musMix(up, ts, paused, dead) {
   if (!AU.on || !MUS.cfg) return;
   const file = !!TRK.src, base = file ? 6500 : MUS.cfg.lp || 2600;   // a rendered track is already mixed dark: muffle it less
-  let lp = up ? 16000 : base; if (ts < 0.7) lp = Math.min(lp, 700 + 2600 * ts / 0.7); if (paused) lp = 380; if (dead) lp = 260;   // slow motion: the music keeps its tempo and goes behind a wall, duller the slower time runs
+  let lp = up ? 16000 : base; if (ts < 0.7) lp = up ? lp * 0.55 : Math.min(lp, 700 + 2600 * ts / 0.7); if (paused) lp = 380; if (dead) lp = 260;   // slowed time never slows the music: a CAPITAL stays open, a little duller (the same for every letter); in lowercase it goes behind a wall, duller the slower time runs
   const t = AU.ctx.currentTime;
   if (Math.abs(lp - MUS.lpT) / Math.max(lp, 1) > 0.04) { AU.musLP.frequency.setTargetAtTime(lp, t, 0.06); MUS.lpT = lp; }
   const dv = up && !paused ? (file ? 0.12 : 0.3) : 0; if (dv !== MUS.drvT) { AU.driveG.gain.setTargetAtTime(dv, t, 0.05); AU.cleanG.gain.setTargetAtTime(up ? 0.85 : 1, t, 0.05); MUS.drvT = dv; }

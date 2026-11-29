@@ -23,9 +23,15 @@ const beats = await page.evaluate(async () => { let n = 0, was = 0; const t0 = p
 assert.ok(beats >= 3 && beats <= 6, `the picture should pulse at 108 bpm: ${beats} beats in 2.5 s`);
 
 await page.evaluate(() => __SH.god(true));
-await page.keyboard.down('ShiftLeft');   // CAPITAL: a little drive; time crawls for the Assassin, so the music goes dull but keeps its tempo
-await until(() => __SH.P.upper && __SH.MUS.lpT > 500 && __SH.MUS.lpT < 2500, null, 'the slow-motion mix');
+await page.keyboard.down('ShiftLeft');   // CAPITAL: the filter opens, a little drive; time crawls for the Assassin, and the music keeps its tempo
+await until(() => __SH.P.upper && __SH.MUS.lpT > 8000, null, 'the CAPITAL mix');
 m = await mus(); assert.equal(m.drive, 0.12); assert.equal(m.rate, 1, 'slow motion must not slow the track'); console.log('CAPITAL  ', JSON.stringify(m));
+await page.keyboard.up('ShiftLeft');
+// the Conjurer's CAPITAL is the same mix: her raised pen must not muffle the music the way a pause does
+await page.evaluate(() => { __SH.play(0, 'c'); __SH.god(true); });
+await page.keyboard.down('ShiftLeft');
+await until(() => __SH.P.upper && __SH.G.inc && __SH.MUS.lpT > 8000, null, "the Conjurer's CAPITAL mix");
+m = await mus(); assert.equal(m.drive, 0.12); assert.equal(m.rate, 1); console.log('CAPITAL c', JSON.stringify(m));
 await page.keyboard.up('ShiftLeft');
 await page.keyboard.press('Escape');     // pause: muffled
 await until(() => __SH.G.state === 'paused' && __SH.MUS.lpT === 380, null, 'the paused mix');
