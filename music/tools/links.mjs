@@ -67,10 +67,9 @@ copied into \`dist/music/\` on build), through the game's own filters.
 two-operator FM of an AdLib card, bells, and percussion made of the chapter's own world (a keyboard in V): the game is
 drawn in text, so the music sounds like the machines text ran on. Nothing in them is sampled: every sound is synthesized from code.
 
-**Chapter IX** is the exception: a piece for recorded instruments (a grand piano, a bowed psaltery, an alto recorder, a
-harp, a pipe organ), written as code like the rest and played by Strudel, with the typing, the typewriter's bell and a
-square wave of the other chapters in the room. The piano is the Salamander Grand Piano V3 by Alexander Holm (CC BY 3.0);
-everything else recorded comes from the Versilian Community Sample Library (CC0).
+**Chapter IX** pairs a recorded grand piano, bowed psaltery and harp with a triangle sub bass and half-time drums.
+A woodblock taps against the scratch of a quill. Strudel plays the score. The piano is the Salamander Grand Piano V3
+by Alexander Holm (CC BY 3.0). The other recordings come from the Versilian Community Sample Library (CC0).
 
 - **Strudel sketches** (${strudelCount} tracks in \`strudel/\`): open a link below, press **ctrl+enter** to play, edit, press it again; **ctrl+.** stops.
 - **Scores for the chip engine** (${chipCount} tracks in \`chip/\`): notes typed into a grid of sixteenths, one line per bar, synthesized by \`chip/engine.mjs\`.

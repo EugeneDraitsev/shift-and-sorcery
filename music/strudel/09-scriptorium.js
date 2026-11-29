@@ -1,87 +1,102 @@
-// SHIFT & SORCERY - IX - THE HAUNTED SCRIPTORIUM - "the last reader"
-// a piece for a real piano, with a bowed psaltery, a recorder and a harp: F minor, 69 bpm in twelve-eight
-// who plays: recorded instruments, not oscillators: a grand piano (the tune in the right hand, broken chords in the
-//            left), a bowed psaltery holding long notes, an alto recorder that takes the tune up an octave, a concert
-//            harp, a quiet pipe organ, a frame drum, a tubular bell. From the game's own world: somebody typing in the
-//            room, the typewriter's bell, and a thin square wave that says the menu's hook back, like text on a screen
-// form (16 bars, 56 s, then it loops):
-//   8 bars the piano alone, then with the organ and the psaltery: the tune starts as the menu's hook (f up to c,
-//     d-flat, c) over a bass that walks down a whole octave, f e-flat d-flat c b-flat a-flat g, and stops on c
-//   -> 8 bars the tune again with the recorder, the harp and the drum; this time it climbs instead, through A-flat
-//     and a G-flat chord a semitone above home to its top note, and comes down onto the dominant
-// ctrl+enter = play / apply changes, ctrl+. = stop
-// to mute a layer, put // in front of its name in stack(...) at the very bottom
-// the piano was recorded with two microphones far apart; for the game's file music/tools/mix.mjs brings the sides in:
-// stereo width .6
-setcpm(69/4)
+// SHIFT & SORCERY - IX - THE HAUNTED SCRIPTORIUM - "wet ink"
+// half-time piano and sub bass in F minor, 144 bpm (felt at 72)
+// form (32 bars, 53.3 s, then it loops):
+//   1–4 the nib touches down; 5–12 the hook and its bowed reply; 13–16 the page turns in an empty room;
+//   17–24 the piano climbs through G-flat; 25–32 the first line returns, with a pickup across the loop.
+// ctrl+enter plays the score. Mute any part in the final stack.
+// stereo width .68
+setcpm(144/4)
 
-// --- the tune, in eighths, twelve to a bar. @3 holds a note for three of them (one beat), ~ is a rest
-const head = '[f4@2 c5 db5@3 c5@3 ab4@2 bb4] [c5@3 eb5@2 d5 c5@3 g4@2 bb4] [ab4@2 c5 f5@3 eb5@2 db5 c5@3]'
-const first = mini('<' + head + ' [c5@6 ~@3 g4@2 c5] [db5@2 f5 ab5@3 f5@3 db5@2 eb5] [f5@3 eb5@2 c5 bb4@3 c5@2 eb5] [db5@3 bb4@2 g4 bb4@3 db5@2 c5] [c5@6 bb4@3 ab4@2 g4]>')
-const second = mini('<' + head + ' [bb4@3 eb5@2 f5 g5@3 f5@2 eb5] [ab5@3 g5@2 eb5 c5@3 eb5@2 ab5] [bb5@3 ab5@2 gb5 db5@3 gb5@2 bb5] [c6@6 bb5@3 ab5@3] [g5@3 e5@3 c5@6]>')
+// Each row lasts a bar. The first three attacks are F, its fifth C, and the D-flat sliding back onto C.
+const phrase = (...rows) => mini('<' + rows.flat().map(row => '[' + row + ']').join(' ') + '>')
+const margin = [
+  'f4@3 ~ c5@2 ~ db5 c5@5 ~@3',
+  '~@4 ab4@3 ~ f4@4 ~@2 eb4@2',
+  'db4@3 ~ ab4@3 ~ bb4@4 f4@3 ~',
+  'g4@4 ~@3 f4 e4@4 ~@2 c4 eb4',
+]
+const ink = [
+  'f4@3 ~ c5@2 ~ db5 c5@4 ~@2 ab4 bb4',
+  'ab4@3 f4 ~@2 eb4@2 f4@5 ~ c4 eb4',
+  'f4@2 ~ ab4 bb4@4 db5@3 c5 bb4@2 ab4@2',
+  'g4@4 ~@2 bb4@2 g4@3 f4 e4@3 ~',
+]
+const lift = [
+  'ab4@3 ~ eb5@2 ~ f5 eb5@4 c5@3 ~',
+  'db5@4 ~@2 bb4@2 gb4@4 ~@2 bb4 db5',
+  'c5@3 ~ f5@3 ~ ab5@4 g5@2 f5@2',
+  'eb5@6 c5@2 g4@5 ~@2 ab4',
+]
+const solo = note(phrase(margin, ink, ink.slice(0, 3), 'g4@4 bb4@3 ~ c5@4 ~@4',
+  'f4@8 ~@8', '~@8 ab4@4 f4@4', 'gb4@6 db5@2 bb4@6 ~@2', '~@8 g4@3 f4 e4@4',
+  lift, lift.slice(0, 3), 'g5@6 f5@2 e5@4 ~@2 c5 eb5',
+  ink, ink.slice(0, 3), '~@4 g4@3 f4 e4@5 ~ c4 eb4'))
+  .s("piano").clip(1.12).release(.34).velocity("[1 .81 .92 .76]*2").room(.22).roomsize(3).orbit(3).gain(1.2)
 
-// --- the piano. The right hand sings, each note held a little into the next; the left hand rolls each chord up and
-// back, twice a bar. Nobody plays like a grid: every note is a touch louder or softer and a few milliseconds late.
-// chords: Fm Cm/Eb Dbmaj7 Csus-C | Bbm7 Ab Gdim7 C7sus-C7     then: Fm Cm/Eb Dbmaj7 Eb | Ab Gb Fm/C C7
-const solo = note(arrange([8, first], [8, second])).s("piano").clip(1.5).release(.6)
-  .velocity(rand.range(.93, 1.05).mul(arrange([8, "<.8 .78 .88 .7 .92 .86 .82 .75>"], [8, "<.9 .88 .95 .97 1 1 .98 .85>"])))
-  .nudge(rand.fast(7.3).range(0, .012)).room(.28).roomsize(3).orbit(3).gain(2)
-const left = '[[f2 c3 f3 ab3 f3 c3]*2] [[eb2 c3 g3 bb3 g3 c3]*2] [[db2 ab2 f3 c4 f3 ab2]*2]'
-const figure = note(arrange(
-  [8, mini('<' + left + ' [[c2 g2 f3 g3 f3 g2] [c2 g2 e3 g3 e3 g2]] [[bb1 f2 db3 ab3 db3 f2]*2] [[ab1 eb2 bb2 c3 bb2 eb2]*2] [[g1 db2 bb2 f3 bb2 db2]*2] [[c2 g2 f3 bb3 f3 g2] [c2 g2 e3 bb3 e3 g2]]>')],
-  [8, mini('<' + left + ' [[eb2 bb2 g3 bb3 g3 bb2]*2] [[ab1 eb2 c3 eb3 c3 eb2]*2] [[gb1 db2 bb2 db3 bb2 db2]*2] [[c2 ab2 f3 c4 f3 ab2]*2] [[c2 g2 e3 bb3 e3 g2] [c2 g2 e3 g3 c3 g2]]>')]
-)).s("piano").clip(2).release(.4).velocity(rand.range(.92, 1.06).mul("[.8 .6 .66 .72 .66 .6]*2"))
-  .nudge(rand.fast(5.1).range(0, .01)).room(.16).roomsize(3).orbit(3).gain(1.1)
+// Left-hand voicings sit above the sub. Offbeat chords leave the thump of the kick exposed.
+const close = [
+  '[ab3,c4,g4]@4 ~@5 [ab3,eb4]@2 ~@5', '~@2 [ab3,c4,f4]@4 ~@4 [f3,c4]@3 ~@3',
+  '[db3,ab3,c4]@5 ~@4 [db4,f4]@2 ~@5', '~@2 [g3,bb3,f4]@4 ~@2 [g3,bb3,e4]@5 ~@3',
+]
+const open = [
+  '[ab3,c4,eb4]@6 ~@4 [c4,g4]@3 ~@3', '[gb3,bb3,db4]@6 ~@4 [bb3,db4]@3 ~@3',
+  '[ab3,c4,f4]@6 ~@4 [c4,ab4]@3 ~@3', '[g3,c4,eb4]@6 ~@4 [g3,bb3]@3 ~@3',
+]
+const figure = note(phrase(close, close, close,
+  '[f3,c4]@10 ~@6', '~', '[gb3,db4]@8 ~@8', '[g3,bb3,e4]@6 ~@10',
+  open, open.slice(0, 3), close[3], close, close))
+  .s("piano").clip(.83).release(.24).nudge(.009).hpf(145).lpf(3400).pan(.4).room(.16).roomsize(3).orbit(3).gain(.72)
 
-// --- the bowed psaltery: one long note to a bow. Its last two bars are the oldest thing in music, a fourth that
-// gives way to a third (f, then e over the C chord)
-const ghost = note(arrange(
-  [8, "<~ ~ ~ ~ [ab5@6 ab5@6] [ab5@6 g5@6] [f5@6 f5@6] [f5@6 e5@6]>"],
-  [8, "<[ab5@6 ab5@6] [g5@6 g5@6] [ab5@6 f5@6] [g5@6 bb5@6] [c6@6 c6@6] [db6@6 db6@6] [f5@6 f5@6] [e5@6 e5@6]>"]
-)).s("psaltery_bow").clip(1).attack(.25).release(.9).room(.4).roomsize(3).orbit(3).gain(2.2)
+// The psaltery only answers after the right hand has spoken. On the page turn its bow hangs over the room alone.
+const reply = ['~@10 ab4@6', '~@8 c5@6 ~@2', '~@12 db5@4', 'bb4@7 ~ f4@4 e4@4']
+const ghost = note(phrase('~', '~', '~', '~', reply, reply,
+  'c5@12 ~@4', 'ab4@12 ~@4', 'bb4@8 gb4@8', 'g4@8 ~@8',
+  'c5@8 ~@8', 'db5@6 ~@10', '~@8 c6@8', 'bb4@8 g4@8',
+  'eb5@8 ~@8', 'db5@8 ~@8', '~@8 c6@8', 'bb4@8 e5@6 ~@2',
+  reply, reply.slice(0, 3), 'g4@6 ~@10'))
+  .s("psaltery_bow").attack(.13).clip(.94).release(.36).lpf(3300).pan(.61).room(.38).roomsize(3).orbit(3).gain(11)
+const glints = phrase('~@12 [ab5 eb5 c5]@4', '~', '~@12 [f5 db5 bb4]@4', '~@10 [g5 e5 c5]@6')
+const harp = note(arrange([8, "~"], [4, glints], [4, "~"], [8, phrase('~@12 [g5 eb5 c5]@4',
+  '~@12 [gb5 db5 bb4]@4', '~', '~@10 [g5 c5 g4]@6')], [8, glints]))
+  .s("harp").clip(1.4).release(.38).lpf(5300).pan(.67).delay(.18).delaytime(.3125).delayfeedback(.21).orbit(3).gain(2)
 
-// --- the recorder: the tune an octave over the piano, then with it as it climbs
-const pipe = note(arrange([8, "~"],
-  [8, "<[f5@2 c6 db6@3 c6@3 ab5@2 bb5] [c6@3 eb6@2 d6 c6@3 g5@2 bb5] [ab5@2 c6 f6@3 eb6@2 db6 c6@3] [~@6 g5@3 f5@2 eb5] [ab5@3 g5@2 eb5 c5@3 eb5@2 ab5] [bb5@3 ab5@2 gb5 db5@3 gb5@2 bb5] [c6@6 bb5@3 ab5@3] [g5@3 e5@3 c5@6]>"]
-)).s("recorder_alto_vib").clip(1).attack(.04).release(.2).room(.35).roomsize(3).orbit(3).gain(.63)
+const tread = [
+  'f1@5 ~@2 c2 f1@3 ~@2 ab1@2 eb2', 'db2@6 ~@2 ab1@3 ~ f2@2 ~@2',
+  'bb1@5 ~@2 f2 bb1@4 ~@2 db2@2', 'c2@5 ~@2 g1 c2@3 ~@2 bb1 b1 c2',
+]
+const climb = [
+  'ab1@6 ~@2 eb2@4 ~@2 ab1@2', 'gb1@6 ~@2 db2@3 ~ gb2@2 ~@2',
+  'f1@6 ~ c2 f2@3 ~@2 eb2@3', 'eb2@5 ~@3 bb1@4 ~@2 eb2@2',
+]
+const bass = note(phrase('f1@7 ~@9', 'db2@6 ~@10', tread[2], tread[3], tread, tread,
+  'f1@8 ~@8', '~', 'gb1@7 ~@9', 'c2@4 ~@12', climb, climb.slice(0, 3), tread[3],
+  tread, tread.slice(0, 3), 'c2@7 ~ g1@4 ~@2 c2 eb2'))
+  .s("triangle").attack(.009).decay(.17).sustain(.78).release(.065).shape(.24).lpf(730).gain(.47)
 
-// --- the harp: each chord spilled downwards on the last beat of the bar
-const harp = note(arrange(
-  [8, "<~!5 [~@9 [eb6 c6 ab5 eb5 c5 ab4]@3] ~ [~@9 [e6 c6 bb5 e5 c5 bb4]@3]>"],
-  [8, "<[~@9 [f6 c6 ab5 f5 c5 ab4]@3] [~@9 [eb6 c6 g5 eb5 c5 g4]@3] [~@9 [f6 c6 ab5 f5 c5 ab4]@3] [~@9 [g6 eb6 bb5 g5 eb5 bb4]@3] [~@9 [ab6 eb6 c6 ab5 eb5 c5]@3] [~@9 [bb6 gb6 db6 bb5 gb5 db5]@3] [~@9 [ab6 f6 c6 ab5 f5 c5]@3] [~@9 [e6 c6 bb5 g5 e5 c5]@3]>"]
-)).s("harp").clip(8).release(.6).room(.35).roomsize(3).delay(.3).delaytime(.435).delayfeedback(.35).orbit(3).gain(2.6)
+// One deep snare on three. The kick answers on either side of it; a soft second stroke turns every fourth bar.
+const foot = phrase('x ~@5 x ~@3 x ~@3 x ~', 'x ~@6 x ~@3 x ~@4',
+  'x ~@4 x ~@4 x ~@3 x ~', 'x ~@6 x ~@3 x ~@2 x ~')
+const kick = s("sine").note("f1").struct(arrange([2, "x ~@15"], [10, foot],
+  [1, "x ~@15"], [2, "~"], [1, "~@12 x ~@3"], [16, foot]))
+  .penv(26).pdecay(.045).decay(.21).sustain(0).release(.07).gain(2)
+const backbeat = phrase('~@8 x ~@7', '~@8 x ~@5 x ~', '~@8 x ~@7', '~@8 x ~@7')
+const snare = s("white").struct(arrange([2, "~"], [10, backbeat], [4, "~"], [16, backbeat]))
+  .attack(.003).decay(.115).sustain(0).release(.05).hpf(850).lpf(6200)
+  .velocity("1@12 [.46 .46 .46 .46]@4").nudge(.012).room(.14).roomsize(2).orbit(2).gain(1.1)
+const frame = s("framedrum").n(5).struct(arrange([2, "~"], [10, "~@8 x ~@7"], [4, "~"],
+  [16, "~@8 x ~@7"])).nudge(.008).hpf(115).lpf(2600).room(.12).roomsize(2).orbit(2).gain(7.3)
 
-// --- a quiet pipe organ under it all, two breaths to a bar
-const stops = note(arrange(
-  [8, "<~ ~ [[f3,ab3,c4] [f3,ab3,c4]] [[f3,g3,c4] [e3,g3,c4]] [[f3,ab3,db4] [f3,ab3,db4]] [[eb3,ab3,c4] [eb3,ab3,c4]] [[f3,bb3,db4] [f3,bb3,db4]] [[f3,bb3,c4] [e3,bb3,c4]]>"],
-  [8, "<[[f3,ab3,c4] [f3,ab3,c4]] [[eb3,g3,c4] [eb3,g3,c4]] [[f3,ab3,c4] [f3,ab3,c4]] [[eb3,g3,bb3] [eb3,g3,bb3]] [[eb3,ab3,c4] [eb3,ab3,c4]] [[gb3,bb3,db4] [gb3,bb3,db4]] [[f3,ab3,c4] [f3,ab3,c4]] [[e3,bb3,c4] [e3,bb3,c4]]>"]
-)).s("pipeorgan_quiet").clip(1).attack(.3).release(.8).lpf(1800).room(.2).roomsize(3).orbit(3).gain(1.3)
-
-// --- weight under the left hand from the fifth bar on: a sine on the piano's lowest note of the bar, and the pulse
-// of the room on the same note, twice a bar: a sine that drops onto it from an octave above, like a soft drum
-const roots = arrange([4, "~"], [4, "<bb1 ab1 g1 c2>"], [8, "<f2 eb2 db2 eb2 ab1 gb1 c2 c2>"])
-const lows = note(roots).s("sine").attack(.08).release(.5).gain(.15)
-const pulse = note(roots).struct("x ~ ~ ~ ~ ~ x ~ ~ ~ ~ ~").s("sine").clip(2).penv(12).pdecay(.05).attack(.003).decay(.3).sustain(0).gain(.84)
-
-// --- a frame drum once the recorder is in, a far drum and a bell where the tune begins
-const frame = s(arrange([8, "~"], [8, "framedrum ~ ~ framedrum ~ framedrum framedrum ~ ~ framedrum ~ framedrum"])).n(5)
-  .velocity("[1 .5 .5 .8 .5 .6]*2").room(.15).roomsize(3).orbit(3).gain(6.4)
-const doom = s("<~!8 bassdrum1 ~!3 bassdrum1 ~!3>").room(.3).roomsize(3).orbit(3).gain(5.1)
-const toll = note("<f3 ~!7 f3 ~!7>").s("tubularbells").room(.35).roomsize(3).orbit(3).gain(6.5)
-
-// --- the game's own world: somebody typing (wood clicks at random), the typewriter's bell at the end of a line,
-// and the menu's hook said back by a thin, crushed square wave while the piano holds a long note: on f where the
-// harmony waits on a fourth, and on c, over the dominant, to hand the loop back to its beginning
-const keys = s("woodblock*12").n(irand(10)).degradeBy(.72).mask("<1!8 0!7 1>").hpf(1200).room(.2).roomsize(3).delay(.3).delaytime(.435).delayfeedback(.35).orbit(3).pan(.7).gain(1.8)
-const bell = s("<~!7 [~@10 triangles:17 ~] ~!7 [~@10 triangles:17 ~]>").room(.3).roomsize(3).orbit(3).gain(2)
-const calls = note("<~!3 [[f5 c6 db6 c6]@6 ~@6] ~!3 [[f5 c6 db6 c6]@6 ~@6] ~!7 [~@6 [c5 g5 ab5 g5]@6]>")
-  .s("square").crush(6).lpf(2600).decay(.12).sustain(.3).release(.1).room(.3).roomsize(3).delay(.5).delaytime(.435).delayfeedback(.35).orbit(3).pan(.3).gain(1.4)
+// A wooden tap and a filtered scrape make the pen stroke. The last two taps act as the pickup to bar one.
+const nib = phrase('~ x ~@4 x ~@5 ~ x ~@2', '~@3 x ~@3 x ~@3 x ~@4',
+  '~ x ~@4 x ~@5 ~ x ~@2', '~@3 x ~@7 x ~@2 x x')
+const keys = s("woodblock").n("<2 6 3 1>").struct(arrange([12, nib], [3, "~"], [1, nib], [16, nib]))
+  .velocity("[.65 1 .5 .78]*2").nudge(.016).hpf(850).pan(.62).room(.13).roomsize(2).orbit(2).gain(.25)
+const quill = s("white").struct(arrange([4, "~@6 x ~@9"], [8, "~@2 x ~@3 x ~@6 x ~@2"],
+  [4, "~@10 x ~@5"], [16, "~@2 x ~@3 x ~@6 x ~@2"]))
+  .attack(.024).decay(.055).sustain(0).release(.025).bpf(3600).bpq(2.1).pan(.3).gain(1.2)
 
 stack(
-  solo, figure,
-  ghost, pipe, harp, stops, lows,
-  pulse, frame, doom, toll,
-  keys, bell, calls
+  solo, figure, ghost, harp,
+  bass, kick, snare, frame, keys, quill
 )
-// master volume: the whole mix should peak just under the ceiling; raise it and the loud bars start to clip
-.postgain(.73)
+.postgain(.58)

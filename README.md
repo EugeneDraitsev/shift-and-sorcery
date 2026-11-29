@@ -79,8 +79,8 @@ To put the game on itch.io, zip the contents of `dist/` (`index.html` and the `m
 
 ## Music
 Eleven tracks, the main menu and one per chapter, all built around the same step (the menu hook's d up to a) and all
-written as code. Ten are chiptune, synthesized with no samples; chapter IX is a piece for recorded instruments (a piano,
-a bowed psaltery, a recorder, a harp) with the game's typewriter in the room. See [music/README.md](music/README.md)
+written as code. Ten are synthesized chiptunes. In chapter IX a recorded grand piano trades phrases with a bowed psaltery over
+sub bass and a half-time beat. A woodblock and filtered noise give the quill its tap and scratch. See [music/README.md](music/README.md)
 for the full track list, or open `/music/` on any served build (`music/index.html`) to listen to every track side-by-side.
 
 - `music/chip/` holds the scores of chapters V and X and the zero-dependency synth that plays them (`engine.mjs`): notes typed
