@@ -1,10 +1,10 @@
 // SHIFT & SORCERY - IX - THE HAUNTED SCRIPTORIUM - "dead letters"
-// chiptune, a fight: F minor (f g a-flat b-flat c d-flat e-flat, e natural over the dominant), 148 bpm
+// chiptune, a fight: F minor (f g a-flat b-flat c d-flat e-flat, e natural over the dominant), 138 bpm
 // who plays: a typewriter (clicks of noise, a bell at the end of every other line) and a wraith that types the
 //            menu's hook on a thin pulse wave, one line per chord; a lead whose tune climbs chord by chord, later
 //            with a second voice under it; a galloping bass, a thin pulse running through each chord, chords that
 //            buzz, and a kit made of noise
-// form (36 bars, 58 s, then it loops):
+// form (36 bars, 63 s, then it loops):
 //   4 bars lowercase: the wraith types the hook on f, a-flat, b-flat and c; a roll
 //   -> 8 bars the theme -> 8 bars the storm: sixteenths falling through a circle of fifths, a second voice
 //      joins them, three hits and a fill
@@ -12,7 +12,7 @@
 //   -> 4 bars CAPITAL: the whole band types the hook
 // ctrl+enter = play / apply changes, ctrl+. = stop
 // to mute a layer, put // in front of its name in stack(...) at the very bottom
-setcpm(148/4)
+setcpm(138/4)
 
 // harmony, as steps of the scale (0 = f, 1 = g, 2 = a-flat, -1 = e-flat below, -2 = d-flat, -3 = c, -4 = b-flat).
 // One chord per bar. hook: Fm Ab Bbm C     theme: Fm Db Ab Eb | Fm Db Bbm C     storm: Bbm Eb Ab Db | Gdim C Fm C
@@ -53,7 +53,7 @@ const crash = s("white").struct("<~!4 x ~!7 x ~!7 x ~!3 x ~!7 x ~!3>").decay(1.1
 const toms = note("<~!19 [~@8 c3 c3 g2 g2 e2 e2 c2 c2] ~!13 [~@12 ab3 eb3 c3 ab2] ~ [~@12 c3 g2 e2 c2]>")
   .s("triangle").penv(14).pdecay(.09).decay(.15).sustain(0).gain(1.2)
 const roll = s("white").struct("<~!3 x*16 ~!18 x*8 x*16 ~!12>").velocity(saw.range(.2, 1).slow(2)).decay(.08).sustain(0).hpf(1000).gain(1)
-const riser = s("<~!3 white ~!19 white ~!12>").attack(1.4).hpf(300).hpenv(5).hpa(1.5).gain(1.1)
+const riser = s("<~!3 white ~!19 white ~!12>").attack(1.5).hpf(300).hpenv(5).hpa(1.6).gain(1.1)
 
 // --- the typewriter: clicks of noise in the lowercase bars and under the last four, a bell before the carriage returns
 const keys = s("white").struct(arrange([4, typing], [16, "~"], [2, typing], [10, "~"], [4, typing]))
@@ -71,7 +71,7 @@ const bass = n(arrange([3, "0@2 ~@6 0@2 ~@6"], [1, "[0 0 7 0]*4"], [8, gallop], 
 // --- chords. arp runs through each chord in sixteenths (over c it leaves the third to the tune);
 // stabs play the notes of a chord in turn, so fast it buzzes: off the beat in the storm, typing at the end
 const arp = n(arrange([4, "~"], [8, "[0 4 7 4]*4"], [12, "~"], [7, "[0 2 4 7 4 2 0 2]*2"], [1, "[0 4 7 4]*4"], [4, "~"]).add(roots)).scale("F4:minor")
-  .s("pulse").pw(.125).decay(.07).sustain(.25).delay(.35).delaytime(.304).delayfeedback(.35).pan(.3).gain(.49)
+  .s("pulse").pw(.125).decay(.07).sustain(.25).delay(.35).delaytime(.326).delayfeedback(.35).pan(.3).gain(.49)
 const shapes = arrange([12, "~"], [5, "[0,2,4]"], [1, "[0,4,7]"], [1, "[0,2,4]"], [1, "[0,4,7]"], [12, "~"], [3, "[0,2,4]"], [1, "[0,4,7]"])
 const stabs = n(shapes.add(roots)).struct(arrange([12, "~"], [7, "[~ x]*4"], [1, "x ~ ~ x ~ ~ x ~ ~!8"], [12, "~"], [4, typing]))
   .arp("[0 1 2]*32").scale("F4:minor").s("square").pan(.7).gain(.45)
@@ -79,7 +79,7 @@ const stabs = n(shapes.add(roots)).struct(arrange([12, "~"], [7, "[~ x]*4"], [1,
 // --- the wraith: the hook typed on a thin pulse wave that trembles, with a long echo. It is all there is to hear of
 // the tune in lowercase
 const box = note(arrange([4, typed], [16, "~"], [2, held], [14, "~"]))
-  .s("pulse").pw(.125).vib(7).vibmod(.2).decay(.09).sustain(.5).release(.06).delay(.5).delaytime(.304).delayfeedback(.45).pan(.4).gain(.7)
+  .s("pulse").pw(.125).vib(7).vibmod(.2).decay(.09).sustain(.5).release(.06).delay(.5).delaytime(.326).delayfeedback(.45).pan(.4).gain(.7)
 
 // --- the lead, its echo (a second, quieter channel three sixteenths late), and the voice under it: a third or a
 // sixth below in the storm and in the second theme, an octave below when everybody types
@@ -98,4 +98,4 @@ stack(
   lead, echo, shadow
 )
 // master volume: the whole mix should peak just under the ceiling; raise it and the loud bars start to clip
-.postgain(.69)
+.postgain(.72)
