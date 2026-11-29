@@ -64,8 +64,7 @@ every chapter picks up in its own key. All of them can be played side by side at
 copied into \`dist/music/\` on build), through the game's own filters.
 
 **Chiptune** (all of them): pulse waves, triangles, noise, and in the chapters written for the chip engine the
-two-operator FM of an AdLib card, bells, and percussion made of the chapter's own world (a keyboard in V, quills and
-whispers in IX): the game is drawn in text, so the music sounds like the machines text ran on.
+two-operator FM of an AdLib card, bells, and percussion made of the chapter's own world (a keyboard in V, a quill in IX): the game is drawn in text, so the music sounds like the machines text ran on.
 Nothing is sampled: every sound is synthesized from code.
 
 - **Strudel sketches** (${strudelCount} tracks in \`strudel/\`): open a link below, press **ctrl+enter** to play, edit, press it again; **ctrl+.** stops.
