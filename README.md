@@ -13,7 +13,7 @@ heightfield that the view ray is marched through, so walls, crystal, furniture a
 parallax, the map floats above an abyss, and the air does Rayleigh scattering (blue scatters ~5.7× more than red, so
 depth turns to blue haze and torchlight reddens with distance). On top: per-cell lighting with raymarched shadows,
 decals and bloom. Monsters are fat outlined letters, roguelike-style. No images. The sound effects are synthesized with
-WebAudio; the soundtrack is dungeon synth written as code (see [Music](#music)).
+WebAudio; the soundtrack is written as code (see [Music](#music)).
 
 ## Play
 Serve `dist/` over http (`python -m http.server --directory dist`, or the deployed site) and open it in a browser with
@@ -78,11 +78,12 @@ python3 build.py        # bundles src/*.js + fonts into dist/index.html, copies 
 To put the game on itch.io, zip the contents of `dist/` (`index.html` and the `music` folder).
 
 ## Music
-Eleven chiptune tracks, the main menu and one per chapter, all built around the same step (the menu hook's d up to a)
-and synthesized entirely from code with no samples. See [music/README.md](music/README.md) for the full track list, or
-open `/music/` on any served build (`music/index.html`) to listen to every track side-by-side.
+Eleven tracks, the main menu and one per chapter, all built around the same step (the menu hook's d up to a) and all
+written as code. Ten are chiptune, synthesized with no samples; chapter IX is a piece for recorded instruments (a piano,
+a bowed psaltery, a recorder, a harp) with the game's typewriter in the room. See [music/README.md](music/README.md)
+for the full track list, or open `/music/` on any served build (`music/index.html`) to listen to every track side-by-side.
 
-- `music/chip/` holds the scores of chapters V, IX and X and the zero-dependency synth that plays them (`engine.mjs`): notes typed
+- `music/chip/` holds the scores of chapters V and X and the zero-dependency synth that plays them (`engine.mjs`): notes typed
   into a grid of sixteenths, chip voices (pulse, triangle, saw, two-operator FM, bells, a noise kit with key clicks and the scratch
   of a quill), an echo, a hall and a limiter, every layer balanced to its role by measurement. `node music/chip/render.mjs` (needs only Node + `ffmpeg`) renders
   `music/chip/NN-*.mjs` to `music/audio/NN-*.ogg`; `node music/chip/lint.mjs <track> --chords` proof-reads a score.
@@ -122,3 +123,5 @@ difficulty signal. `tools/test-music.mjs` plays through the menu and every chapt
 `window.__SH` exposes debug hooks (`play`, `god`, `sim`, `freeze`, `shiftKey`, `lock`, `tp`, `state`…).
 
 Fonts: JetBrains Mono, Noto Sans Runic, Blankenburg, and EB Garamond, SIL Open Font License 1.1, embedded.
+Recorded instruments in chapter IX's music: the Salamander Grand Piano V3 by Alexander Holm
+([CC BY 3.0](http://creativecommons.org/licenses/by/3.0/)) and the Versilian Community Sample Library (CC0), as shipped with Strudel.

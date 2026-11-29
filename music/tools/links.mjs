@@ -63,9 +63,14 @@ Eleven tracks, the main menu and one per chapter. They share one step, d up to a
 every chapter picks up in its own key. All of them can be played side by side at \`/music/\` (\`music/index.html\`,
 copied into \`dist/music/\` on build), through the game's own filters.
 
-**Chiptune** (all of them): pulse waves, triangles, noise, and in the chapters written for the chip engine the
-two-operator FM of an AdLib card, bells, and percussion made of the chapter's own world (a keyboard in V, a quill in IX): the game is drawn in text, so the music sounds like the machines text ran on.
-Nothing is sampled: every sound is synthesized from code.
+**Chiptune** (ten of them): pulse waves, triangles, noise, and in the chapters written for the chip engine the
+two-operator FM of an AdLib card, bells, and percussion made of the chapter's own world (a keyboard in V): the game is
+drawn in text, so the music sounds like the machines text ran on. Nothing in them is sampled: every sound is synthesized from code.
+
+**Chapter IX** is the exception: a piece for recorded instruments (a grand piano, a bowed psaltery, an alto recorder, a
+harp, a pipe organ), written as code like the rest and played by Strudel, with the typing, the typewriter's bell and a
+square wave of the other chapters in the room. The piano is the Salamander Grand Piano V3 by Alexander Holm (CC BY 3.0);
+everything else recorded comes from the Versilian Community Sample Library (CC0).
 
 - **Strudel sketches** (${strudelCount} tracks in \`strudel/\`): open a link below, press **ctrl+enter** to play, edit, press it again; **ctrl+.** stops.
 - **Scores for the chip engine** (${chipCount} tracks in \`chip/\`): notes typed into a grid of sixteenths, one line per bar, synthesized by \`chip/engine.mjs\`.
@@ -100,7 +105,8 @@ python3 build.py                               # copies music/audio/*.ogg and mu
 ### Strudel sketches (\`music/strudel/\`)
 \`<folder>\` is any folder where \`npm i @strudel/transpiler playwright-core\` was run; \`mix.mjs\` also needs Chrome and
 \`ffmpeg\`. It drives strudel.cc's own engine in a headless Chrome, balances every layer to its role target, and exports
-the second pass to \`music/audio/*.ogg\`.
+the second pass to \`music/audio/*.ogg\`. A sketch can say \`// stereo width .6\` to bring in the sides of widely
+recorded samples (chapter IX's piano) in the exported file.
 
 The game loops the file of the current chapter (\`src/01_audio.js\`, \`TRACKS\` in \`src/04_levels.js\`). Strudel itself is
 not bundled into the game (it is AGPL-3.0): only the rendered audio is.
